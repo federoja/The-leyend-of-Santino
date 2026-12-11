@@ -2,12 +2,18 @@
 const MODELOS = "../vista-previa/modelos/";
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
+// celulares con poca memoria (iPhone 11 y anteriores, o ?liviano=1): texturas a 1024 en vez de 2048
+// (las copias _m las arma herramientas/achicar_texturas.py) y calidad baja de arranque
+const LIVIANO = /[?&]liviano=1/.test(location.search) || (navigator.deviceMemory !== undefined && navigator.deviceMemory <= 4) ||
+  ((/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) && devicePixelRatio < 3);
+const CON_LIVIANO = new Set(["santino_rig", "mama_rig", "papa_rig", "abuela_rig", "abuelo_rig", "tio_rig", "seno_rig", "kira_tripo", "lola_tripo", "bosque_a_j", "bosque_b_j"]);
+const archivo = (file) => MODELOS + file + (LIVIANO && CON_LIVIANO.has(file) ? "_m" : "") + ".glb";
 const gradSuave = new THREE.DataTexture(new Uint8Array([150, 215, 255]), 3, 1, THREE.RedFormat);
 gradSuave.minFilter = gradSuave.magFilter = THREE.NearestFilter; gradSuave.needsUpdate = true;
 
 // Devuelve un pivote: el pivote gira y se mueve, el modelo adentro queda mirando hacia +Z
 async function personaje(file, altura) {
-  const g = (await loader.loadAsync(MODELOS + file + ".glb")).scene;
+  const g = (await loader.loadAsync(archivo(file))).scene;
   const caja = new THREE.Box3().setFromObject(g);
   const escala = altura / (caja.max.y - caja.min.y);
   g.scale.setScalar(escala);

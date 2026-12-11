@@ -267,5 +267,5 @@ function aparte() {
     if (!ver && o.visible) { o.visible = false; o.userData.aparteOff = true; } else if (ver && o.userData.aparteOff) { o.visible = true; o.userData.aparteOff = false; }
   }
 }
-if (OP.calidad === 0 || OP.calidad === 1 || OP.calidad === 2) ponerCalidad(OP.calidad); else OP.calidad = "auto";
+if (OP.calidad === 0 || OP.calidad === 1 || OP.calidad === 2) ponerCalidad(OP.calidad); else { OP.calidad = "auto"; if (LIVIANO) ponerCalidad(2); }
 if (PRUEBA) import("./prueba.js?" + Date.now()).catch((e) => console.error("prueba", e));

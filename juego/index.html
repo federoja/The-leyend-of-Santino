@@ -1037,12 +1037,18 @@ const suave = (k) => k * k * (3 - 2 * k);
 const MODELOS = "../vista-previa/modelos/";
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
+// celulares con poca memoria (iPhone 11 y anteriores, o ?liviano=1): texturas a 1024 en vez de 2048
+// (las copias _m las arma herramientas/achicar_texturas.py) y calidad baja de arranque
+const LIVIANO = /[?&]liviano=1/.test(location.search) || (navigator.deviceMemory !== undefined && navigator.deviceMemory <= 4) ||
+  ((/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) && devicePixelRatio < 3);
+const CON_LIVIANO = new Set(["santino_rig", "mama_rig", "papa_rig", "abuela_rig", "abuelo_rig", "tio_rig", "seno_rig", "kira_tripo", "lola_tripo", "bosque_a_j", "bosque_b_j"]);
+const archivo = (file) => MODELOS + file + (LIVIANO && CON_LIVIANO.has(file) ? "_m" : "") + ".glb";
 const gradSuave = new THREE.DataTexture(new Uint8Array([150, 215, 255]), 3, 1, THREE.RedFormat);
 gradSuave.minFilter = gradSuave.magFilter = THREE.NearestFilter; gradSuave.needsUpdate = true;
 
 // Devuelve un pivote: el pivote gira y se mueve, el modelo adentro queda mirando hacia +Z
 async function personaje(file, altura) {
-  const g = (await loader.loadAsync(MODELOS + file + ".glb")).scene;
+  const g = (await loader.loadAsync(archivo(file))).scene;
   const caja = new THREE.Box3().setFromObject(g);
   const escala = altura / (caja.max.y - caja.min.y);
   g.scale.setScalar(escala);
@@ -2861,7 +2867,7 @@ function entradaTienda() {
 // Cada tipo de pieza se dibuja de una sola vez para todo el mundo (InstancedMesh), asi no pesa en el celular.
 const PIEZAS = {};
 for (const hoja of ["bosque_a_j", "bosque_b_j"]) {
-  const g = (await loader.loadAsync(MODELOS + hoja + ".glb")).scene; g.updateMatrixWorld(true);
+  const g = (await loader.loadAsync(archivo(hoja))).scene; g.updateMatrixWorld(true);
   let mat = null;
   g.traverse((o) => {
     if (!o.isMesh) return;
@@ -7306,7 +7312,7 @@ const LUZ = (() => {
   const puede = !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
   let activo = puede, composer = null, bloom = null, grado = null;
   if (puede) {
-    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: LIVIANO ? 0 : 4 });
     composer = new EffectComposer(renderer, rt);
     composer.addPass(new RenderPass(scene, camera));
     bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.4, 0.5, 1.0);
@@ -8682,7 +8688,7 @@ function aparte() {
     if (!ver && o.visible) { o.visible = false; o.userData.aparteOff = true; } else if (ver && o.userData.aparteOff) { o.visible = true; o.userData.aparteOff = false; }
   }
 }
-if (OP.calidad === 0 || OP.calidad === 1 || OP.calidad === 2) ponerCalidad(OP.calidad); else OP.calidad = "auto";
+if (OP.calidad === 0 || OP.calidad === 1 || OP.calidad === 2) ponerCalidad(OP.calidad); else { OP.calidad = "auto"; if (LIVIANO) ponerCalidad(2); }
 if (PRUEBA) import("./prueba.js?" + Date.now()).catch((e) => console.error("prueba", e));
 </script>
 </body>

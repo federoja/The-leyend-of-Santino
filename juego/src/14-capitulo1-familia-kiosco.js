@@ -167,7 +167,7 @@ function entradaTienda() {
 // Cada tipo de pieza se dibuja de una sola vez para todo el mundo (InstancedMesh), asi no pesa en el celular.
 const PIEZAS = {};
 for (const hoja of ["bosque_a_j", "bosque_b_j"]) {
-  const g = (await loader.loadAsync(MODELOS + hoja + ".glb")).scene; g.updateMatrixWorld(true);
+  const g = (await loader.loadAsync(archivo(hoja))).scene; g.updateMatrixWorld(true);
   let mat = null;
   g.traverse((o) => {
     if (!o.isMesh) return;
