@@ -1348,14 +1348,22 @@ const KKR = {
 // lo que esta muy lejos de la camara no se dibuja (los lugares nuevos quedan a mas de 200 m de la pradera)
 const LEJANOS = [];
 function lejano(o, x, z) { let c = TIERRAS[0].c; for (const t of TIERRAS) if (Math.hypot(x - t.c[0], z - t.c[1]) < Math.hypot(x - c[0], z - c[1])) c = t.c; if (Math.hypot(x - c[0], z - c[1]) > 130) c = [x, z]; LEJANOS.push({ o, c }); }
-const kkCache = new Map(), kkMat = new Map(), kkBorde = new Map();
+const kkCache = new Map(), kkMat = new Map(), kkBorde = new Map(), kkTex = new Map();
 // carga un modelo de KayKit y le pone el sombreado de dibujo animado del juego
 function kk(ruta) {
   if (!kkCache.has(ruta)) kkCache.set(ruta, loader.loadAsync(KK + ruta).then((g) => {
     const s = g.scene; s.updateMatrixWorld(true);
     s.traverse((o) => {
       if (!o.isMesh) return;
-      const m = o.material, clave = m.map ? m.map.uuid : m.color.getHexString();
+      const m = o.material;
+      // cada .gltf trae su propia copia de la misma imagen (hexagons_medieval.png, forest_texture.png...):
+      // se usa una sola textura por carpeta e imagen, si no el iPhone se queda sin memoria y todo sale negro
+      if (m.map && m.map.name) {
+        const kt = ruta.slice(0, ruta.lastIndexOf("/")) + "|" + m.map.name;
+        if (!kkTex.has(kt)) kkTex.set(kt, m.map);
+        else if (kkTex.get(kt) !== m.map) { const sobra = m.map; m.map = kkTex.get(kt); if (sobra.image && sobra.image.close) sobra.image.close(); sobra.dispose(); }
+      }
+      const clave = m.map ? m.map.uuid : m.color.getHexString();
       if (!kkMat.has(clave)) kkMat.set(clave, new THREE.MeshToonMaterial({ map: m.map || null, color: m.map ? 0xffffff : m.color, gradientMap: gradSuave }));
       o.material = kkMat.get(clave); o.castShadow = true; o.receiveShadow = true;
     });
@@ -5907,7 +5915,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   #mensaje.piensa { font-style: italic; }
   #mensaje.piensa::before { background-image: url(hud/ret_santino.webp); animation: santinoPiensa 1.4s ease-in-out infinite alternate; }
   @keyframes santinoPiensa { to { transform: translateY(-54%) rotate(4deg); } }
-  body:not(.cine) #dialogo { bottom: auto; top: calc(var(--k) * 72px); width: min(50%, calc(var(--k) * 500px)); font-size: calc(var(--k) * 16px); }
+  body:not(.cine) #dialogo { box-sizing: border-box; bottom: calc(var(--k) * 6px + env(safe-area-inset-bottom)); left: 27.5%; transform: none; width: min(47%, calc(var(--k) * 520px)); font-size: calc(var(--k) * 15px); } /* abajo, entre la palanca y los botones */
   #b-ayuda { left: calc(var(--k) * 44px); top: calc(var(--k) * 206px); width: calc(var(--k) * 48px); height: calc(var(--k) * 48px); background: url(hud/ret_chispa.webp) center / contain no-repeat; border: 0; box-shadow: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
   #b-ayuda::after { content: "?"; position: absolute; right: calc(var(--k) * -4px); bottom: calc(var(--k) * -4px); width: calc(var(--k) * 20px); height: calc(var(--k) * 20px); border-radius: 50%; background: #3f7fd9; color: #fff; font: bold calc(var(--k) * 14px)/calc(var(--k) * 20px) "Trebuchet MS", sans-serif; text-align: center; border: 2px solid #fff; }
 </style>`);

@@ -7,7 +7,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   #mensaje.piensa { font-style: italic; }
   #mensaje.piensa::before { background-image: url(hud/ret_santino.webp); animation: santinoPiensa 1.4s ease-in-out infinite alternate; }
   @keyframes santinoPiensa { to { transform: translateY(-54%) rotate(4deg); } }
-  body:not(.cine) #dialogo { bottom: auto; top: calc(var(--k) * 72px); width: min(50%, calc(var(--k) * 500px)); font-size: calc(var(--k) * 16px); }
+  body:not(.cine) #dialogo { box-sizing: border-box; bottom: calc(var(--k) * 6px + env(safe-area-inset-bottom)); left: 27.5%; transform: none; width: min(47%, calc(var(--k) * 520px)); font-size: calc(var(--k) * 15px); } /* abajo, entre la palanca y los botones */
   #b-ayuda { left: calc(var(--k) * 44px); top: calc(var(--k) * 206px); width: calc(var(--k) * 48px); height: calc(var(--k) * 48px); background: url(hud/ret_chispa.webp) center / contain no-repeat; border: 0; box-shadow: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
   #b-ayuda::after { content: "?"; position: absolute; right: calc(var(--k) * -4px); bottom: calc(var(--k) * -4px); width: calc(var(--k) * 20px); height: calc(var(--k) * 20px); border-radius: 50%; background: #3f7fd9; color: #fff; font: bold calc(var(--k) * 14px)/calc(var(--k) * 20px) "Trebuchet MS", sans-serif; text-align: center; border: 2px solid #fff; }
 </style>`);

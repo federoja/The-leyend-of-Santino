@@ -7,14 +7,22 @@ const KKR = {
 // lo que esta muy lejos de la camara no se dibuja (los lugares nuevos quedan a mas de 200 m de la pradera)
 const LEJANOS = [];
 function lejano(o, x, z) { let c = TIERRAS[0].c; for (const t of TIERRAS) if (Math.hypot(x - t.c[0], z - t.c[1]) < Math.hypot(x - c[0], z - c[1])) c = t.c; if (Math.hypot(x - c[0], z - c[1]) > 130) c = [x, z]; LEJANOS.push({ o, c }); }
-const kkCache = new Map(), kkMat = new Map(), kkBorde = new Map();
+const kkCache = new Map(), kkMat = new Map(), kkBorde = new Map(), kkTex = new Map();
 // carga un modelo de KayKit y le pone el sombreado de dibujo animado del juego
 function kk(ruta) {
   if (!kkCache.has(ruta)) kkCache.set(ruta, loader.loadAsync(KK + ruta).then((g) => {
     const s = g.scene; s.updateMatrixWorld(true);
     s.traverse((o) => {
       if (!o.isMesh) return;
-      const m = o.material, clave = m.map ? m.map.uuid : m.color.getHexString();
+      const m = o.material;
+      // cada .gltf trae su propia copia de la misma imagen (hexagons_medieval.png, forest_texture.png...):
+      // se usa una sola textura por carpeta e imagen, si no el iPhone se queda sin memoria y todo sale negro
+      if (m.map && m.map.name) {
+        const kt = ruta.slice(0, ruta.lastIndexOf("/")) + "|" + m.map.name;
+        if (!kkTex.has(kt)) kkTex.set(kt, m.map);
+        else if (kkTex.get(kt) !== m.map) { const sobra = m.map; m.map = kkTex.get(kt); if (sobra.image && sobra.image.close) sobra.image.close(); sobra.dispose(); }
+      }
+      const clave = m.map ? m.map.uuid : m.color.getHexString();
       if (!kkMat.has(clave)) kkMat.set(clave, new THREE.MeshToonMaterial({ map: m.map || null, color: m.map ? 0xffffff : m.color, gradientMap: gradSuave }));
       o.material = kkMat.get(clave); o.castShadow = true; o.receiveShadow = true;
     });
