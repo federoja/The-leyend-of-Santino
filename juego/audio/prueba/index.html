@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba de voces — Tierras de Primaria</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #fdf6e3; color: #3b2f2f; margin: 0; padding: 24px; }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  p.sub { margin: 0 0 24px; color: #7a6a5a; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  .card { background: #fff; border-radius: 16px; padding: 16px 18px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  .card h2 { margin: 0 0 6px; font-size: 19px; }
+  .frase { font-style: italic; color: #6b5b4b; margin: 0 0 12px; font-size: 14px; }
+  .fila { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+  .fila span { width: 120px; font-size: 13px; font-weight: 600; }
+  audio { flex: 1; height: 36px; }
+</style>
+</head>
+<body>
+<h1>Prueba de voces y efectos</h1>
+<p class="sub">Voces de fábrica de ElevenLabs (la cuenta gratis no deja usar voces argentinas). <b>v2</b> = modelo multilingüe, <b>v3</b> = modelo nuevo que actúa más.</p>
+<div class="grid">
+  <div class="card"><h2>La seño</h2><p class="frase">"¡Chicos, vengan a la ronda! … ¡van a ir a primaria!"</p>
+    <div class="fila"><span>v2 (Jessica)</span><audio controls src="seno_v2.mp3"></audio></div>
+    <div class="fila"><span>v3 (Jessica)</span><audio controls src="seno_v3.mp3"></audio></div></div>
+  <div class="card"><h2>Papá</h2><p class="frase">"¡Santino! Con estas tres maderas te armé una espada…"</p>
+    <div class="fila"><span>v2 (Chris)</span><audio controls src="papa_v2.mp3"></audio></div>
+    <div class="fila"><span>v3 (Chris)</span><audio controls src="papa_v3.mp3"></audio></div></div>
+  <div class="card"><h2>La Nube de los Nervios</h2><p class="frase">"Yo… yo no era mala. Solo estaba muy nerviosa…"</p>
+    <div class="fila"><span>v2 (Lily)</span><audio controls src="nube_v2.mp3"></audio></div>
+    <div class="fila"><span>v3 (Lily)</span><audio controls src="nube_v3.mp3"></audio></div></div>
+  <div class="card"><h2>Martina</h2><p class="frase">"¡Santi, Santi! … ¿Lo dibujamos?"</p>
+    <div class="fila"><span>v2 (Laura)</span><audio controls src="martina_v2.mp3"></audio></div>
+    <div class="fila"><span>v3 (Laura)</span><audio controls src="martina_v3.mp3"></audio></div></div>
+  <div class="card"><h2>Efectos</h2>
+    <div class="fila"><span>Espada</span><audio controls src="fx_espada.mp3"></audio></div>
+    <div class="fila"><span>Moneda</span><audio controls src="fx_moneda.mp3"></audio></div>
+    <div class="fila"><span>Borrón limpiado</span><audio controls src="fx_borron.mp3"></audio></div></div>
+</div>
+</body>
+</html>

@@ -1,0 +1,171 @@
+{
+ "sfx": {
+  "arbusto": [
+   "arbusto_1.mp3",
+   "arbusto_2.mp3"
+  ],
+  "aterriza": [
+   "aterriza_1.mp3",
+   "aterriza_2.mp3"
+  ],
+  "ay": [
+   "ay_1.mp3",
+   "ay_2.mp3"
+  ],
+  "cofre": [
+   "cofre_1.mp3",
+   "cofre_2.mp3"
+  ],
+  "espada": [
+   "espada_1.mp3",
+   "espada_2.mp3",
+   "espada_3.mp3"
+  ],
+  "estrella": [
+   "estrella_1.mp3",
+   "estrella_2.mp3",
+   "estrella_3.mp3"
+  ],
+  "fiesta": [
+   "fiesta_1.mp3",
+   "fiesta_2.mp3"
+  ],
+  "golpe": [
+   "golpe_1.mp3",
+   "golpe_2.mp3",
+   "golpe_3.mp3"
+  ],
+  "guau_kira": [
+   "guau_kira_1.mp3",
+   "guau_kira_2.mp3",
+   "guau_kira_3.mp3"
+  ],
+  "guau_lola": [
+   "guau_lola_1.mp3",
+   "guau_lola_2.mp3",
+   "guau_lola_3.mp3"
+  ],
+  "jingle_jefe": [
+   "jingle_jefe_1.mp3",
+   "jingle_jefe_2.mp3"
+  ],
+  "jingle_premio": [
+   "jingle_premio_1.mp3",
+   "jingle_premio_2.mp3"
+  ],
+  "lamida": [
+   "lamida_1.mp3",
+   "lamida_2.mp3"
+  ],
+  "magia": [
+   "magia_1.mp3",
+   "magia_2.mp3"
+  ],
+  "mal": [
+   "mal_1.mp3",
+   "mal_2.mp3"
+  ],
+  "moneda": [
+   "moneda_1.mp3",
+   "moneda_2.mp3",
+   "moneda_3.mp3"
+  ],
+  "ohh": [
+   "ohh_1.mp3"
+  ],
+  "paso_agua": [
+   "paso_agua_1.mp3",
+   "paso_agua_2.mp3",
+   "paso_agua_3.mp3",
+   "paso_agua_4.mp3"
+  ],
+  "paso_madera": [
+   "paso_madera_1.mp3",
+   "paso_madera_2.mp3",
+   "paso_madera_3.mp3",
+   "paso_madera_4.mp3"
+  ],
+  "paso_nieve": [
+   "paso_nieve_1.mp3",
+   "paso_nieve_2.mp3",
+   "paso_nieve_3.mp3",
+   "paso_nieve_4.mp3"
+  ],
+  "paso_pasto": [
+   "paso_pasto_1.mp3",
+   "paso_pasto_2.mp3",
+   "paso_pasto_3.mp3",
+   "paso_pasto_4.mp3"
+  ],
+  "paso_piedra": [
+   "paso_piedra_1.mp3",
+   "paso_piedra_2.mp3",
+   "paso_piedra_3.mp3",
+   "paso_piedra_4.mp3"
+  ],
+  "paso_tierra": [
+   "paso_tierra_1.mp3",
+   "paso_tierra_2.mp3",
+   "paso_tierra_3.mp3",
+   "paso_tierra_4.mp3"
+  ],
+  "puf": [
+   "puf_1.mp3",
+   "puf_2.mp3",
+   "puf_3.mp3"
+  ],
+  "raya": [
+   "raya_1.mp3",
+   "raya_2.mp3",
+   "raya_3.mp3"
+  ],
+  "salto": [
+   "salto_1.mp3",
+   "salto_2.mp3",
+   "salto_3.mp3"
+  ],
+  "splash": [
+   "splash_1.mp3",
+   "splash_2.mp3"
+  ],
+  "timbre": [
+   "timbre_1.mp3"
+  ],
+  "ui_abrir": [
+   "ui_abrir_1.mp3"
+  ],
+  "ui_cerrar": [
+   "ui_cerrar_1.mp3"
+  ],
+  "ui_toque": [
+   "ui_toque_1.mp3",
+   "ui_toque_2.mp3"
+  ],
+  "vasija": [
+   "vasija_1.mp3",
+   "vasija_2.mp3"
+  ]
+ },
+ "amb": {
+  "bosque": "amb_bosque.mp3",
+  "cueva": "amb_cueva.mp3",
+  "laguna": "amb_laguna.mp3",
+  "montes": "amb_montes.mp3",
+  "pradera": "amb_pradera.mp3",
+  "pueblo": "amb_pueblo.mp3"
+ },
+ "mus": {
+  "bosque": "mus_bosque.mp3",
+  "egreso": "mus_egreso.mp3",
+  "fin": "mus_fin.mp3",
+  "jefe": "mus_jefe.mp3",
+  "laguna": "mus_laguna.mp3",
+  "menu": "mus_menu.mp3",
+  "montes": "mus_montes.mp3",
+  "pradera": "mus_pradera.mp3",
+  "pueblo": "mus_pueblo.mp3",
+  "salita": "mus_salita.mp3",
+  "torre": "mus_torre.mp3",
+  "valle": "mus_valle.mp3"
+ }
+}

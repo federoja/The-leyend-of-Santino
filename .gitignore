@@ -1,0 +1,23 @@
+# Solo se sube lo que el juego necesita para correr
+/*
+!/.gitignore
+!/README.md
+!/juego/
+!/vendor/
+!/vista-previa/
+!/herramientas/
+
+/juego/artifacts/
+/juego/captura*.jpg
+/vista-previa/*.jpg
+/vista-previa/index.html
+
+# KayKit: el juego usa los .gltf; se dejan afuera los otros formatos
+*.fbx
+*.obj
+*.mtl
+*.blend
+*.blend1
+*.pdf
+*.url
+__pycache__/

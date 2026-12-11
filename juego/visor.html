@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8"><title>Visor de modelos</title>
+<style>html,body{margin:0;height:100%;background:#cfe6f5;overflow:hidden;font:14px sans-serif}</style>
+<script type="importmap">
+{ "imports": { "three": "../vendor/three-r187/build/three.module.js", "three/addons/": "../vendor/three-r187/examples/jsm/" } }
+</script>
+<script type="module">
+// Visor simple: ?m=borron,nube&lado=1 muestra los modelos en fila (lado=1 los gira de perfil)
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+const q = new URLSearchParams(location.search), nombres = (q.get("m") || "borron").split(","), giro = +(q.get("giro") || 0);
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); document.body.append(r.domElement);
+const scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 2.2)); const sol = new THREE.DirectionalLight(0xffffff, 1.5); sol.position.set(2, 4, 5); scene.add(sol);
+const cam = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 100);
+const loader = new GLTFLoader(), n = nombres.length;
+await Promise.all(nombres.map(async (nom, i) => {
+  const g = (await loader.loadAsync("../vista-previa/modelos/" + nom + ".glb")).scene;
+  g.position.x = (i - (n - 1) / 2) * 1.35; g.rotation.y = giro; scene.add(g);
+  // ?hoja=1: el archivo trae varias piezas en el origen; se muestran en grilla, en orden
+  if (q.get("hoja")) { const hijos = [...g.children].sort((a, b) => a.name.localeCompare(b.name)); hijos.forEach((h, k) => { h.position.set((k % 7 - 3) * 0.42, 0.62 - Math.floor(k / 7) * 0.6, 0); }); }
+  const eje = new THREE.AxesHelper(0.3); eje.position.set(g.position.x, 0, 0.6); scene.add(eje);
+}));
+const alto = +(q.get("alto") || 0.9);
+cam.position.set(0, alto, Math.max(3, n * 1.25) / (innerWidth / innerHeight) * 1.3 + 1.2); cam.lookAt(0, 0.45, 0);
+r.render(scene, cam); window.__listo = true;
+</script>

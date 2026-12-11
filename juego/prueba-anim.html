@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Prueba de animaciones</title>
+<style>body{margin:0;overflow:hidden;background:#cfe6f5;font:16px sans-serif}#t{position:fixed;left:10px;top:8px;background:#fff;padding:4px 10px;border-radius:8px}</style></head>
+<body><div id="t">cargando…</div>
+<script type="importmap">
+{ "imports": { "three": "../vendor/three-r187/build/three.module.js", "three/addons/": "../vendor/three-r187/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { reanimar, fuente } from "./reanimar.js";
+const q = new URLSearchParams(location.search);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(innerWidth, innerHeight); document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 100);
+cam.position.set(+(q.get("cx") ?? 2.2), 1.3, +(q.get("cz") ?? 3.2)); cam.lookAt(0, 0.6, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x667755, 2.2));
+const sol = new THREE.DirectionalLight(0xffffff, 1.5); sol.position.set(3, 5, 4); scene.add(sol);
+scene.add(new THREE.GridHelper(10, 20, 0x888888, 0xaaaaaa));
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+const M = "../vista-previa/modelos/";
+async function modelo(file, altura) {
+  const g = (await loader.loadAsync(M + file + ".glb")).scene;
+  const caja = new THREE.Box3().setFromObject(g), e = altura / (caja.max.y - caja.min.y);
+  g.scale.setScalar(e); g.position.y = -caja.min.y * e; g.rotation.y = -Math.PI / 2;
+  g.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+  const p = new THREE.Group(); p.add(g); scene.add(p); return { p, g };
+}
+const quien = (q.get("m") || "santino_rig").split(",");
+const lista = (q.get("a") || "MovementBasic:Jump_Full_Short,MovementAdvanced:Dodge_Forward,CombatMelee:Melee_1H_Attack_Slice_Diagonal,CombatMelee:Melee_1H_Attack_Slice_Horizontal,CombatMelee:Melee_1H_Attack_Stab,CombatMelee:Melee_2H_Attack_Spin,General:Hit_A,Simulation:Cheering,Simulation:Waving,General:Idle_A").split(",");
+const actores = [];
+for (const [i, f] of quien.entries()) {
+  const { p, g } = await modelo(f, f.startsWith("santino") ? 1.17 : 1.7);
+  p.position.x = (i - (quien.length - 1) / 2) * 1.4;
+  const mix = new THREE.AnimationMixer(g), clips = [];
+  for (const s of lista) { const [paq, nom] = s.split(":"); const c = reanimar(g, await fuente(loader, paq), nom); if (c) clips.push(c); }
+  actores.push({ mix, clips });
+}
+// el maniqui de KayKit al lado, para comparar
+const kay = await fuente(loader, "General");
+let mq = null;
+if (q.has("maniqui")) {
+  const gl = await loader.loadAsync("../vista-previa/modelos/asset%20kaykit/KayKit_Character_Animations_1.1/Mannequin%20Character/characters/Mannequin_Medium.glb");
+  mq = { g: gl.scene, mix: new THREE.AnimationMixer(gl.scene), gltfs: {} };
+  gl.scene.position.x = -1.6; scene.add(gl.scene);
+  for (const s of lista) { const paq = s.split(":")[0]; mq.gltfs[paq] = await fuente(loader, paq); }
+}
+let idx = +(q.get("i") ?? 0), tFijo = q.has("t") ? +q.get("t") : null;
+function poner() {
+  const nom = lista[idx];
+  document.getElementById("t").textContent = `${idx}: ${nom}`;
+  for (const a of actores) { a.mix.stopAllAction(); const ac = a.mix.clipAction(a.clips[idx]); ac.play(); if (tFijo != null) a.mix.setTime(tFijo * a.clips[idx].duration); }
+  if (mq) { const [paq, n] = nom.split(":"); mq.mix.stopAllAction(); const ac = mq.mix.clipAction(mq.gltfs[paq].animations.find((x) => x.name === n)); ac.play(); if (tFijo != null) mq.mix.setTime(tFijo * ac.getClip().duration); }
+}
+poner();
+window.ir = (i, t) => { idx = i; tFijo = t ?? null; poner(); renderer.render(scene, cam); };
+addEventListener("keydown", (e) => { if (e.key === "ArrowRight") { idx = (idx + 1) % lista.length; poner(); } if (e.key === "ArrowLeft") { idx = (idx + lista.length - 1) % lista.length; poner(); } });
+const reloj = new THREE.Clock();
+renderer.setAnimationLoop(() => { const dt = reloj.getDelta(); if (tFijo == null) { for (const a of actores) a.mix.update(dt); mq?.mix.update(dt); } renderer.render(scene, cam); });
+window.listo = true;
+</script></body></html>
