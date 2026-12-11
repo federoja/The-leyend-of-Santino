@@ -35,9 +35,14 @@ function llamarLola() {
   if (P.lana) { decir("¡Guau, guau! Lola mueve la colita."); return; }
   if (Math.hypot(PASO_LOLA[0][0] - J.x, PASO_LOLA[0][1] - J.z) > 9) { decir("Lola es chiquitita: se mete por lugares donde vos no entrás."); return; }
   decir("💭 ¡Dale, Lola! ¡Traé la lana de la abuela!");
-  const ida = [PASO_LOLA[0], PASO_LOLA[1], ...ovillos.map((o) => [o.x, o.z]), PASO_LOLA[1], PASO_LOLA[0]];
+  // si Lola esta del otro lado de la huerta, primero la rodea por afuera hasta la entrada (lado este)
+  const enHuerta = (x, z) => Math.abs(x - HUE.x) < 3.6 && Math.abs(z - HUE.z) < 3.6;
+  const cruza = Array.from({ length: 24 }, (_, i) => i / 23).some((f) => enHuerta(PL.x + (PASO_LOLA[0][0] - PL.x) * f, PL.z + (PASO_LOLA[0][1] - PL.z) * f));
+  const zz = PL.z > HUE.z ? HUE.z + 4.4 : HUE.z - 4.4;
+  const rodeo = !cruza ? [] : PL.x < HUE.x - 3.6 ? [[HUE.x - 4.4, zz], [HUE.x + 3.8, zz]] : [[HUE.x + 3.8, zz]];
+  const ida = [...rodeo, PASO_LOLA[0], PASO_LOLA[1], ...ovillos.map((o) => [o.x, o.z]), PASO_LOLA[1], PASO_LOLA[0]];
   mandar(PL, ida, (i) => {
-    const o = ovillos[i - 2];
+    const o = ovillos[i - 2 - rodeo.length];
     if (o) { o.m.visible = false; sonido.estrella(); puf(o.x, o.m.position.y, o.z, 0xffffff, 6, 0.6); }
   }, () => {
     P.lana = true; guardar(); sonido.fiesta();

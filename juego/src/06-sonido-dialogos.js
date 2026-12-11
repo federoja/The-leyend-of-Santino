@@ -3,7 +3,7 @@
 const PRUEBA = new URLSearchParams(location.search).has("prueba");
 const CLAVE_OP = PRUEBA ? "santino-prueba-opciones" : "santino-opciones";
 // en la prueba, si la pestaña está escondida el navegador no dibuja: se lo obliga antes de que arranque el bucle
-if (PRUEBA && document.hidden) {
+if ((PRUEBA || /[?&]siempre/.test(location.search)) && document.hidden) { // ?siempre: lo mismo, sin el robot
   Object.defineProperty(document, "hidden", { get: () => false }); Object.defineProperty(document, "visibilityState", { get: () => "visible" });
   window.requestAnimationFrame = (cb) => setTimeout(() => cb(performance.now()), 16);
 }

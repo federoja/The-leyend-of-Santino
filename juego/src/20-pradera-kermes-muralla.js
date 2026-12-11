@@ -19,7 +19,7 @@ const haciaCamino = (x, z) => Math.atan2(pathX(z) - x, 0);
   F.push(ponerCol(taller, 4, -35, 6.5, haciaCamino(4, -35) + 0.3, 4.2));
   F.push(ponerCol(troncos, 12.5, -29, 2.2, 0.4, 1.1), ponerCol(tablas, -1.5, -29.5, 2.2, -0.3, 1.0)); // al costado del taller, sin tapar a papá
   F.push(ponerCol(mirador, 46, -86, 5.5, -0.6, 3.6));
-  F.push(ponerKK(granja, -50, -66, 3.6, 0.8), ponerCol(casaAbu, -31, -86.5, 8, haciaCamino(-31, -86.5), 3.2));
+  F.push(ponerCol(granja, -50, -66, 3.6, 0.8, 3.6), ponerCol(casaAbu, -31, -86.5, 8, haciaCamino(-31, -86.5), 3.2));
   F.push(ponerCol(reloj, 14.5, -118.5, 5.5, -0.4, 3.6));
   // cosas del kiosco y de la casa
   [[barril, 13.5, -52.5, 4.5], [cajon, 12.2, -54, 4.5], [bolsa, 7.2, -47.6, 4.5], [barril, -20.5, -38.5, 4.5], [cajon, -31.5, -29.5, 4.5]].forEach(([pl, x, z, e]) => F.push(ponerCol(pl, x, z, e, x * 0.3, 0.6)));

@@ -296,7 +296,7 @@ function actualizar(dt, t) {
       k.rumbo += difAng(Math.atan2(dx, dz), k.rumbo) * Math.min(1, dt * 10);
     } else k.rumbo += difAng(J.rumbo, k.rumbo) * Math.min(1, dt * 3);
     if (enCueva && !k.tarea) [k.x, k.z] = fueraCueva(k.x, k.z);
-    else if (!enCueva && d < 30) [k.x, k.z] = fueraDeCol(k.x, k.z, 0.3);
+    else if (!enCueva && d < 30 && !k.tarea) [k.x, k.z] = fueraDeCol(k.x, k.z, 0.3); // en una mision siguen su ruta (huecos y tuneles)
     k.gesto = Math.max(0, k.gesto - dt);
     const cava = k.tarea && k.tarea.espera > 0 && !k.tarea.sinCavar;
     // patas, cola y orejas (11b-perras-cuerpo.js); el cuerpo sube y baja al ritmo de las patas
