@@ -59,4 +59,29 @@ function hBase(x, z) {
   return h * f - d * 0.034;
 }
 const pathX = (z) => 7 * Math.sin(z * 0.028) * smooth(0, 30, -z);
+// todos los caminos: el principal y los caminitos al Pueblo y a la Laguna. Encima de un camino no se pone nada
+const CAMINITOS = [
+  [[pathX(-42) - 1.5, -42], [-45, -38], [-90, -52], [-125, -44], [TIERRAS[0].c[0] + 46, TIERRAS[0].c[1] + 2]],
+  [[pathX(-58) + 1.5, -58], [60, -66], [120, -52], [180, -56], [TIERRAS[1].c[0] - 40, TIERRAS[1].c[1] + 2]],
+];
+const CAM_GRILLA = new Map();
+for (const ps of CAMINITOS) {
+  const c = new THREE.CatmullRomCurve3(ps.map(([x, z]) => new THREE.Vector3(x, 0, z)));
+  for (const p of c.getSpacedPoints(Math.ceil(c.getLength() / 1.2))) {
+    const k = Math.floor(p.x / 4) + "," + Math.floor(p.z / 4);
+    if (!CAM_GRILLA.has(k)) CAM_GRILLA.set(k, []);
+    CAM_GRILLA.get(k).push([p.x, p.z]);
+  }
+}
+// m: lo que hay que dejar libre a cada lado, ademas del ancho del camino
+function enCamino(x, z, m = 0) {
+  if (z < 14 && z > -260 && Math.abs(x - pathX(z)) < 1.5 + m) return true;
+  const R = 1.3 + 0.7 + m;
+  for (let i = Math.floor((x - R) / 4); i <= Math.floor((x + R) / 4); i++)
+    for (let j = Math.floor((z - R) / 4); j <= Math.floor((z + R) / 4); j++) {
+      const l = CAM_GRILLA.get(i + "," + j); if (!l) continue;
+      for (const [px, pz] of l) if (Math.hypot(x - px, z - pz) < R) return true;
+    }
+  return false;
+}
 

@@ -8,6 +8,25 @@ const LIVIANO = /[?&]liviano=1/.test(location.search) || (navigator.deviceMemory
   ((/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) && devicePixelRatio < 3);
 const CON_LIVIANO = new Set(["santino_rig", "mama_rig", "papa_rig", "abuela_rig", "abuelo_rig", "tio_rig", "seno_rig", "kira_tripo", "lola_tripo", "bosque_a_j", "bosque_b_j"]);
 const archivo = (file) => MODELOS + file + (LIVIANO && CON_LIVIANO.has(file) ? "_m" : "") + ".glb";
+// en modo liviano toda textura de modelo se achica a 512 al cargarla (KayKit, personajes, monstruos):
+// el iPhone 11 pinta de negro lo que ya no le entra en la memoria de video
+function achicarTex(t, max = 512) {
+  const im = t && t.image;
+  if (!im || t.userData.achicada || !im.width || Math.max(im.width, im.height) <= max) return;
+  const k = max / Math.max(im.width, im.height), c = document.createElement("canvas");
+  c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+  c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+  if (im.close) im.close();
+  t.image = c; t.userData.achicada = true; t.needsUpdate = true;
+}
+if (LIVIANO) {
+  const cargarGLTF = loader.loadAsync.bind(loader);
+  loader.loadAsync = async (url, ...r) => {
+    const g = await cargarGLTF(url, ...r);
+    g.scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) for (const k of ["map", "emissiveMap"]) if (m[k]) achicarTex(m[k]); });
+    return g;
+  };
+}
 const gradSuave = new THREE.DataTexture(new Uint8Array([150, 215, 255]), 3, 1, THREE.RedFormat);
 gradSuave.minFilter = gradSuave.magFilter = THREE.NearestFilter; gradSuave.needsUpdate = true;
 
@@ -165,7 +184,7 @@ const clipNPC = acciones.quieto
   ? new THREE.AnimationClip("quietoNPC", -1, acciones.quieto.getClip().tracks.filter((tr) => tr.name.endsWith(".quaternion")))
   : null;
 const FIJOS = [
-  ["papa", "Papá", 1.76, 6, -24, "espada"], ["mama", "Mamá", 1.62, -21.3, -29.7, "mochila"], ["abuelo", "Abuelo", 1.70, 39, -79, "mapa"],
+  ["papa", "Papá", 1.76, 6, -24, "espada"], ["mama", "Mamá", 1.62, -19.4, -35.4, "mochila"], ["abuelo", "Abuelo", 1.70, 39, -79, "mapa"],
   ["abuela", "Abuela", 1.56, -35.2, -76.2, "capa"], ["tio", "Tío", 1.78, 8, -116], ["seno", "Seño", 1.64, 3, 4],
 ];
 FIJOS[4].push("reloj");

@@ -34,7 +34,7 @@ const grassMat = new THREE.ShaderMaterial({
   while (n < COUNT) {
     const far = rnd() < 0.350;
     const x = far ? R(-110, 110) : R(-34, 34), z = far ? R(-170, 14) : R(-55, 12);
-    if (Math.abs(x - pathX(z)) < 1.700) continue;
+    if (enCamino(x, z, 0.2)) continue;
     if (Math.hypot(x - 62, z + 128) < 18.8) continue; // adentro del patio del Valle no hay pasto
     const y = hT(x, z);
     if (y < -6.500) continue;
@@ -155,14 +155,14 @@ function tree(x, z, s, leaf, leaf2) {
 }
 for (let i = 0; i < 90; i++) {
   const x = R(-230, 230), z = R(-330, -14);
-  if (Math.abs(x - pathX(z)) < 9 || hT(x, z) < -6.500) continue;
+  if (enCamino(x, z, 7.5) || hT(x, z) < -6.500) continue;
   if ((z > -75 && Math.abs(x) < 34) || enClaro(x, z)) continue;
   tree(x, z, R(1.100, 2.200));
 }
 tree(-15, -19, 1.150); tree(19, -30, 1.300); tree(-24, -52, 1.500); tree(26, -58, 1.400);
 for (let i = 0; i < 26; i++) {
   const x = R(-60, 60), z = R(-110, 6);
-  if (Math.abs(x - pathX(z)) < 3) continue;
+  if (enCamino(x, z, 1.5)) continue;
   const m = new THREE.Mesh(KIT.piedras[i % 3], matPiedra); m.position.set(x, hT(x, z) + 0.05, z); m.scale.set(R(0.4, 1.300) * 1.1, R(0.3, 0.800) * 1.2, R(0.4, 1.100) * 1.1);
   m.rotation.y = R(0, 3); m.castShadow = m.receiveShadow = true; m.add(new THREE.Mesh(m.geometry, KIT.bordePiedra)); scene.add(m);
 }

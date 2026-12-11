@@ -17,8 +17,7 @@ function caminito(puntos, ancho = 1.3, color = 0xecd9a4) {
   const m = new THREE.Mesh(g, toon(color, { side: THREE.DoubleSide })); m.receiveShadow = true; scene.add(m);
   return curva;
 }
-caminito([[pathX(-42) - 1.5, -42], [-45, -38], [-90, -52], [-125, -44], [PC[0] + 46, PC[1] + 2]]);
-caminito([[pathX(-58) + 1.5, -58], [60, -66], [120, -52], [180, -56], [LC[0] - 40, LC[1] + 2]]);
+for (const c of CAMINITOS) caminito(c);
 const PUENTES_TIERRA = [];
 function puenteTierra(puntos) {
   const seg = [];
@@ -62,7 +61,7 @@ poste(pathX(-42) - 3.5, -40, "🏫"); poste(pathX(-58) + 3.5, -60, "🌈");
     const y = hT(x, z);
     if (y < -6.4) continue;
     if (Math.hypot(x - 150, z + 212) < 46 || Math.hypot(x - PATIO[0], z - PATIO[1]) < 19 || Math.hypot(x - TORRE[0], z - TORRE[1]) < 27 || Math.hypot(x - MESETA[0], z - MESETA[1]) < 25) continue;
-    if (Math.abs(x - pathX(z)) < 1.7) continue;
+    if (enCamino(x, z, 0.2)) continue;
     d.position.set(x, y, z); d.rotation.set(0, az() * 3.14, 0);
     const s = 0.55 + az() * 0.45; d.scale.set(s * 2.0, s * 1.15, s); d.updateMatrix(); mesh.setMatrixAt(n, d.matrix); rand[n] = az(); n++;
   }
@@ -78,7 +77,7 @@ poste(pathX(-42) - 3.5, -40, "🏫"); poste(pathX(-58) + 3.5, -60, "🌈");
   let n = 0, intentos = 0;
   while (n < N && intentos++ < N * 6) {
     const t = TIERRAS[n % 2], a = az() * 6.283, rr = Math.sqrt(az()) * t.r * 0.9, x = t.c[0] + Math.cos(a) * rr, z = t.c[1] + Math.sin(a) * rr, y = hT(x, z);
-    if (y < -5.8) continue;
+    if (y < -5.8 || enCamino(x, z, 0.2)) continue;
     if (t.id === "pueblo" && Math.hypot(x - PC[0], z - PC[1]) < 15) continue;
     if (t.id === "laguna" && y < AGUA + 0.25) continue;
     d.position.set(x, y, z); d.rotation.set(0, az() * 3.14, 0);

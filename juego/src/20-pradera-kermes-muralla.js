@@ -36,7 +36,7 @@ const haciaCamino = (x, z) => Math.atan2(pathX(z) - x, 0);
   const az = mulberry32(303), L = [[], [], [], [], [], []];
   for (let i = 0; i < 520; i++) {
     const x = -55 + az() * 115, z = 8 - az() * 125;
-    if (Math.abs(x - pathX(z)) < 3.5 || hT(x, z) < -5.5 || enClaro(x, z) || Math.hypot(x + 26, z + 34) < 12) continue;
+    if (enCamino(x, z, 2) || hT(x, z) < -5.5 || enClaro(x, z) || Math.hypot(x + 26, z + 34) < 12) continue;
     if (Object.values(LUG).some(([lx, lz]) => Math.hypot(x - lx, z - lz) < 7)) continue;
     if (Math.hypot(x - VALLE.porton[0], z - VALLE.porton[1]) < 8) continue; // el camino al portón del Valle queda libre
     if (colisiones.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 1.2)) continue;

@@ -11,7 +11,7 @@ const kkCache = new Map(), kkMat = new Map(), kkBorde = new Map(), kkTex = new M
 // carga un modelo de KayKit y le pone el sombreado de dibujo animado del juego
 function kk(ruta) {
   if (!kkCache.has(ruta)) kkCache.set(ruta, loader.loadAsync(KK + ruta).then((g) => {
-    const s = g.scene; s.updateMatrixWorld(true);
+    const s = g.scene; s.updateMatrixWorld(true); s.userData.planta = ruta.startsWith(KKR.bosque);
     s.traverse((o) => {
       if (!o.isMesh) return;
       const m = o.material;
@@ -32,8 +32,8 @@ function kk(ruta) {
 }
 const bordeKK = (esc) => { const th = Math.round(0.03 / esc * 1000) / 1000; if (!kkBorde.has(th)) kkBorde.set(th, outlineMat(th)); return kkBorde.get(th); };
 // pone una copia, con contorno, parada en el suelo
-function ponerKK(pl, x, z, esc, giro = 0, y) {
-  if (!pl) return null;
+function ponerKK(pl, x, z, esc, giro = 0, y, forzar = false) {
+  if (!pl || (!forzar && pl.userData.planta && enCamino(x, z, 0.4 * esc))) return null;
   const g = pl.clone(true), mallas = [];
   g.traverse((o) => o.isMesh && mallas.push(o));
   for (const o of mallas) o.add(new THREE.Mesh(o.geometry, bordeKK(esc)));
@@ -79,12 +79,13 @@ function ponerTam(pl, x, z, ancho, giro = 0, y) {
   if (!pl) return null;
   cajaKK.setFromObject(pl); cajaKK.getSize(tamKK); cajaKK.getCenter(cenKK);
   const esc = ancho / Math.max(tamKK.x, tamKK.z), cx = cenKK.x * esc, cz = cenKK.z * esc, c = Math.cos(giro), sn = Math.sin(giro);
-  const g = ponerKK(pl, x, z, esc, giro, 0);
+  const g = ponerKK(pl, x, z, esc, giro, 0, true); // rocas de los secretos: van siempre
   g.position.set(x - (cx * c + cz * sn), (y ?? suelo(x, z)) - cajaKK.min.y * esc, z - (-cx * sn + cz * c));
   return g;
 }
 // muchas copias de una pieza de una sola malla, en una sola llamada de dibujo (arboles, piedras, arbustos)
 function sembrarKK(pl, lista, borde = 0.035, siempre = false) {
+  if (pl && pl.userData.planta) lista = lista.filter(([x, z, s]) => !enCamino(x, z, 0.4 * s));
   if (!pl || !lista.length) return;
   let malla = null; pl.traverse((o) => { if (o.isMesh && !malla) malla = o; });
   if (!malla) return;

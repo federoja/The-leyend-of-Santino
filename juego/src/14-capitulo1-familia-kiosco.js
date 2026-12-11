@@ -193,8 +193,8 @@ function sembrar(clave, lista, th = 0, sombra = false) {
   for (const k in porTipo) sembrar(k, porTipo[k], 0.0045, true);
   // lo demas se riega por la pradera y el bosque, sin tapar el camino ni los lugares de los desafios
   const az = mulberry32(77), A = (a, b) => a + (b - a) * az();
-  const LIBRES = [[6, -24], [-21.3, -29.7], [39, -79], [-35.2, -76.2], [8, -112], [10, -50], [62, -128, 20], [142, -192, 26], [-87, -169], [-113, -173], [-121, -178], [-46, -184]];
-  const ocupado = (x, z, m) => hT(x, z) < -5.6 || Math.abs(x - pathX(z)) < 3.5 + m * 6 || enClaro(x, z) || Math.hypot(x, z - 2) < 9
+  const LIBRES = [[6, -24], [-19.4, -35.4], [39, -79], [-35.2, -76.2], [8, -112], [10, -50], [62, -128, 20], [142, -192, 26], [-87, -169], [-113, -173], [-121, -178], [-46, -184]];
+  const ocupado = (x, z, m) => hT(x, z) < -5.6 || enCamino(x, z, 2 + m * 6) || enClaro(x, z) || Math.hypot(x, z - 2) < 9
     || LIBRES.some(([a, b, r = 8]) => Math.hypot(x - a, z - b) < r + m * 6) || colisiones.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 0.9 + m * 3);
   const regar = (clave, n, alto, { th = 0, choque = 0, zona } = {}) => {
     const l = [];

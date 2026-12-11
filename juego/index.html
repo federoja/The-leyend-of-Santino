@@ -152,6 +152,31 @@ function hBase(x, z) {
   return h * f - d * 0.034;
 }
 const pathX = (z) => 7 * Math.sin(z * 0.028) * smooth(0, 30, -z);
+// todos los caminos: el principal y los caminitos al Pueblo y a la Laguna. Encima de un camino no se pone nada
+const CAMINITOS = [
+  [[pathX(-42) - 1.5, -42], [-45, -38], [-90, -52], [-125, -44], [TIERRAS[0].c[0] + 46, TIERRAS[0].c[1] + 2]],
+  [[pathX(-58) + 1.5, -58], [60, -66], [120, -52], [180, -56], [TIERRAS[1].c[0] - 40, TIERRAS[1].c[1] + 2]],
+];
+const CAM_GRILLA = new Map();
+for (const ps of CAMINITOS) {
+  const c = new THREE.CatmullRomCurve3(ps.map(([x, z]) => new THREE.Vector3(x, 0, z)));
+  for (const p of c.getSpacedPoints(Math.ceil(c.getLength() / 1.2))) {
+    const k = Math.floor(p.x / 4) + "," + Math.floor(p.z / 4);
+    if (!CAM_GRILLA.has(k)) CAM_GRILLA.set(k, []);
+    CAM_GRILLA.get(k).push([p.x, p.z]);
+  }
+}
+// m: lo que hay que dejar libre a cada lado, ademas del ancho del camino
+function enCamino(x, z, m = 0) {
+  if (z < 14 && z > -260 && Math.abs(x - pathX(z)) < 1.5 + m) return true;
+  const R = 1.3 + 0.7 + m;
+  for (let i = Math.floor((x - R) / 4); i <= Math.floor((x + R) / 4); i++)
+    for (let j = Math.floor((z - R) / 4); j <= Math.floor((z + R) / 4); j++) {
+      const l = CAM_GRILLA.get(i + "," + j); if (!l) continue;
+      for (const [px, pz] of l) if (Math.hypot(x - px, z - pz) < R) return true;
+    }
+  return false;
+}
 
 // ---------- escena ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -362,7 +387,7 @@ const grassMat = new THREE.ShaderMaterial({
   while (n < COUNT) {
     const far = rnd() < 0.350;
     const x = far ? R(-110, 110) : R(-34, 34), z = far ? R(-170, 14) : R(-55, 12);
-    if (Math.abs(x - pathX(z)) < 1.700) continue;
+    if (enCamino(x, z, 0.2)) continue;
     if (Math.hypot(x - 62, z + 128) < 18.8) continue; // adentro del patio del Valle no hay pasto
     const y = hT(x, z);
     if (y < -6.500) continue;
@@ -483,14 +508,14 @@ function tree(x, z, s, leaf, leaf2) {
 }
 for (let i = 0; i < 90; i++) {
   const x = R(-230, 230), z = R(-330, -14);
-  if (Math.abs(x - pathX(z)) < 9 || hT(x, z) < -6.500) continue;
+  if (enCamino(x, z, 7.5) || hT(x, z) < -6.500) continue;
   if ((z > -75 && Math.abs(x) < 34) || enClaro(x, z)) continue;
   tree(x, z, R(1.100, 2.200));
 }
 tree(-15, -19, 1.150); tree(19, -30, 1.300); tree(-24, -52, 1.500); tree(26, -58, 1.400);
 for (let i = 0; i < 26; i++) {
   const x = R(-60, 60), z = R(-110, 6);
-  if (Math.abs(x - pathX(z)) < 3) continue;
+  if (enCamino(x, z, 1.5)) continue;
   const m = new THREE.Mesh(KIT.piedras[i % 3], matPiedra); m.position.set(x, hT(x, z) + 0.05, z); m.scale.set(R(0.4, 1.300) * 1.1, R(0.3, 0.800) * 1.2, R(0.4, 1.100) * 1.1);
   m.rotation.y = R(0, 3); m.castShadow = m.receiveShadow = true; m.add(new THREE.Mesh(m.geometry, KIT.bordePiedra)); scene.add(m);
 }
@@ -1043,6 +1068,25 @@ const LIVIANO = /[?&]liviano=1/.test(location.search) || (navigator.deviceMemory
   ((/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) && devicePixelRatio < 3);
 const CON_LIVIANO = new Set(["santino_rig", "mama_rig", "papa_rig", "abuela_rig", "abuelo_rig", "tio_rig", "seno_rig", "kira_tripo", "lola_tripo", "bosque_a_j", "bosque_b_j"]);
 const archivo = (file) => MODELOS + file + (LIVIANO && CON_LIVIANO.has(file) ? "_m" : "") + ".glb";
+// en modo liviano toda textura de modelo se achica a 512 al cargarla (KayKit, personajes, monstruos):
+// el iPhone 11 pinta de negro lo que ya no le entra en la memoria de video
+function achicarTex(t, max = 512) {
+  const im = t && t.image;
+  if (!im || t.userData.achicada || !im.width || Math.max(im.width, im.height) <= max) return;
+  const k = max / Math.max(im.width, im.height), c = document.createElement("canvas");
+  c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+  c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+  if (im.close) im.close();
+  t.image = c; t.userData.achicada = true; t.needsUpdate = true;
+}
+if (LIVIANO) {
+  const cargarGLTF = loader.loadAsync.bind(loader);
+  loader.loadAsync = async (url, ...r) => {
+    const g = await cargarGLTF(url, ...r);
+    g.scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) for (const k of ["map", "emissiveMap"]) if (m[k]) achicarTex(m[k]); });
+    return g;
+  };
+}
 const gradSuave = new THREE.DataTexture(new Uint8Array([150, 215, 255]), 3, 1, THREE.RedFormat);
 gradSuave.minFilter = gradSuave.magFilter = THREE.NearestFilter; gradSuave.needsUpdate = true;
 
@@ -1200,7 +1244,7 @@ const clipNPC = acciones.quieto
   ? new THREE.AnimationClip("quietoNPC", -1, acciones.quieto.getClip().tracks.filter((tr) => tr.name.endsWith(".quaternion")))
   : null;
 const FIJOS = [
-  ["papa", "Papá", 1.76, 6, -24, "espada"], ["mama", "Mamá", 1.62, -21.3, -29.7, "mochila"], ["abuelo", "Abuelo", 1.70, 39, -79, "mapa"],
+  ["papa", "Papá", 1.76, 6, -24, "espada"], ["mama", "Mamá", 1.62, -19.4, -35.4, "mochila"], ["abuelo", "Abuelo", 1.70, 39, -79, "mapa"],
   ["abuela", "Abuela", 1.56, -35.2, -76.2, "capa"], ["tio", "Tío", 1.78, 8, -116], ["seno", "Seño", 1.64, 3, 4],
 ];
 FIJOS[4].push("reloj");
@@ -1352,7 +1396,7 @@ const kkCache = new Map(), kkMat = new Map(), kkBorde = new Map(), kkTex = new M
 // carga un modelo de KayKit y le pone el sombreado de dibujo animado del juego
 function kk(ruta) {
   if (!kkCache.has(ruta)) kkCache.set(ruta, loader.loadAsync(KK + ruta).then((g) => {
-    const s = g.scene; s.updateMatrixWorld(true);
+    const s = g.scene; s.updateMatrixWorld(true); s.userData.planta = ruta.startsWith(KKR.bosque);
     s.traverse((o) => {
       if (!o.isMesh) return;
       const m = o.material;
@@ -1373,8 +1417,8 @@ function kk(ruta) {
 }
 const bordeKK = (esc) => { const th = Math.round(0.03 / esc * 1000) / 1000; if (!kkBorde.has(th)) kkBorde.set(th, outlineMat(th)); return kkBorde.get(th); };
 // pone una copia, con contorno, parada en el suelo
-function ponerKK(pl, x, z, esc, giro = 0, y) {
-  if (!pl) return null;
+function ponerKK(pl, x, z, esc, giro = 0, y, forzar = false) {
+  if (!pl || (!forzar && pl.userData.planta && enCamino(x, z, 0.4 * esc))) return null;
   const g = pl.clone(true), mallas = [];
   g.traverse((o) => o.isMesh && mallas.push(o));
   for (const o of mallas) o.add(new THREE.Mesh(o.geometry, bordeKK(esc)));
@@ -1420,12 +1464,13 @@ function ponerTam(pl, x, z, ancho, giro = 0, y) {
   if (!pl) return null;
   cajaKK.setFromObject(pl); cajaKK.getSize(tamKK); cajaKK.getCenter(cenKK);
   const esc = ancho / Math.max(tamKK.x, tamKK.z), cx = cenKK.x * esc, cz = cenKK.z * esc, c = Math.cos(giro), sn = Math.sin(giro);
-  const g = ponerKK(pl, x, z, esc, giro, 0);
+  const g = ponerKK(pl, x, z, esc, giro, 0, true); // rocas de los secretos: van siempre
   g.position.set(x - (cx * c + cz * sn), (y ?? suelo(x, z)) - cajaKK.min.y * esc, z - (-cx * sn + cz * c));
   return g;
 }
 // muchas copias de una pieza de una sola malla, en una sola llamada de dibujo (arboles, piedras, arbustos)
 function sembrarKK(pl, lista, borde = 0.035, siempre = false) {
+  if (pl && pl.userData.planta) lista = lista.filter(([x, z, s]) => !enCamino(x, z, 0.4 * s));
   if (!pl || !lista.length) return;
   let malla = null; pl.traverse((o) => { if (o.isMesh && !malla) malla = o; });
   if (!malla) return;
@@ -1779,7 +1824,7 @@ const arbustos = [];
   const az = mulberry32(99);
   for (let i = 0; i < 800 && arbustos.length < 32; i++) {
     const x = -46 + 98 * az(), z = -122 + 114 * az();
-    if (Math.abs(x - pathX(z)) < 3 || Math.hypot(x + 26, z + 34) < 9) continue;
+    if (enCamino(x, z, 1.5) || Math.hypot(x + 26, z + 34) < 9) continue;
     if (Math.abs(x - HUE.x) < 5 && Math.abs(z - HUE.z) < 5) continue;
     if (Object.values(LUG).some(([lx, lz]) => Math.hypot(x - lx, z - lz) < 6)) continue;
     if (arbustos.some((a) => Math.hypot(x - a.x, z - a.z) < 5)) continue;
@@ -2901,8 +2946,8 @@ function sembrar(clave, lista, th = 0, sombra = false) {
   for (const k in porTipo) sembrar(k, porTipo[k], 0.0045, true);
   // lo demas se riega por la pradera y el bosque, sin tapar el camino ni los lugares de los desafios
   const az = mulberry32(77), A = (a, b) => a + (b - a) * az();
-  const LIBRES = [[6, -24], [-21.3, -29.7], [39, -79], [-35.2, -76.2], [8, -112], [10, -50], [62, -128, 20], [142, -192, 26], [-87, -169], [-113, -173], [-121, -178], [-46, -184]];
-  const ocupado = (x, z, m) => hT(x, z) < -5.6 || Math.abs(x - pathX(z)) < 3.5 + m * 6 || enClaro(x, z) || Math.hypot(x, z - 2) < 9
+  const LIBRES = [[6, -24], [-19.4, -35.4], [39, -79], [-35.2, -76.2], [8, -112], [10, -50], [62, -128, 20], [142, -192, 26], [-87, -169], [-113, -173], [-121, -178], [-46, -184]];
+  const ocupado = (x, z, m) => hT(x, z) < -5.6 || enCamino(x, z, 2 + m * 6) || enClaro(x, z) || Math.hypot(x, z - 2) < 9
     || LIBRES.some(([a, b, r = 8]) => Math.hypot(x - a, z - b) < r + m * 6) || colisiones.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 0.9 + m * 3);
   const regar = (clave, n, alto, { th = 0, choque = 0, zona } = {}) => {
     const l = [];
@@ -4131,8 +4176,7 @@ function caminito(puntos, ancho = 1.3, color = 0xecd9a4) {
   const m = new THREE.Mesh(g, toon(color, { side: THREE.DoubleSide })); m.receiveShadow = true; scene.add(m);
   return curva;
 }
-caminito([[pathX(-42) - 1.5, -42], [-45, -38], [-90, -52], [-125, -44], [PC[0] + 46, PC[1] + 2]]);
-caminito([[pathX(-58) + 1.5, -58], [60, -66], [120, -52], [180, -56], [LC[0] - 40, LC[1] + 2]]);
+for (const c of CAMINITOS) caminito(c);
 const PUENTES_TIERRA = [];
 function puenteTierra(puntos) {
   const seg = [];
@@ -4176,7 +4220,7 @@ poste(pathX(-42) - 3.5, -40, "🏫"); poste(pathX(-58) + 3.5, -60, "🌈");
     const y = hT(x, z);
     if (y < -6.4) continue;
     if (Math.hypot(x - 150, z + 212) < 46 || Math.hypot(x - PATIO[0], z - PATIO[1]) < 19 || Math.hypot(x - TORRE[0], z - TORRE[1]) < 27 || Math.hypot(x - MESETA[0], z - MESETA[1]) < 25) continue;
-    if (Math.abs(x - pathX(z)) < 1.7) continue;
+    if (enCamino(x, z, 0.2)) continue;
     d.position.set(x, y, z); d.rotation.set(0, az() * 3.14, 0);
     const s = 0.55 + az() * 0.45; d.scale.set(s * 2.0, s * 1.15, s); d.updateMatrix(); mesh.setMatrixAt(n, d.matrix); rand[n] = az(); n++;
   }
@@ -4192,7 +4236,7 @@ poste(pathX(-42) - 3.5, -40, "🏫"); poste(pathX(-58) + 3.5, -60, "🌈");
   let n = 0, intentos = 0;
   while (n < N && intentos++ < N * 6) {
     const t = TIERRAS[n % 2], a = az() * 6.283, rr = Math.sqrt(az()) * t.r * 0.9, x = t.c[0] + Math.cos(a) * rr, z = t.c[1] + Math.sin(a) * rr, y = hT(x, z);
-    if (y < -5.8) continue;
+    if (y < -5.8 || enCamino(x, z, 0.2)) continue;
     if (t.id === "pueblo" && Math.hypot(x - PC[0], z - PC[1]) < 15) continue;
     if (t.id === "laguna" && y < AGUA + 0.25) continue;
     d.position.set(x, y, z); d.rotation.set(0, az() * 3.14, 0);
@@ -4482,7 +4526,7 @@ const haciaCamino = (x, z) => Math.atan2(pathX(z) - x, 0);
   const az = mulberry32(303), L = [[], [], [], [], [], []];
   for (let i = 0; i < 520; i++) {
     const x = -55 + az() * 115, z = 8 - az() * 125;
-    if (Math.abs(x - pathX(z)) < 3.5 || hT(x, z) < -5.5 || enClaro(x, z) || Math.hypot(x + 26, z + 34) < 12) continue;
+    if (enCamino(x, z, 2) || hT(x, z) < -5.5 || enClaro(x, z) || Math.hypot(x + 26, z + 34) < 12) continue;
     if (Object.values(LUG).some(([lx, lz]) => Math.hypot(x - lx, z - lz) < 7)) continue;
     if (Math.hypot(x - VALLE.porton[0], z - VALLE.porton[1]) < 8) continue; // el camino al portón del Valle queda libre
     if (colisiones.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 1.2)) continue;
@@ -7820,7 +7864,7 @@ const MUNDO = (() => {
   }
   function libre(x, z, r, conImp = true) {
     if (suelo(x, z) < -6.4 || hT(x, z) < -6.6 || aguaEn(x, z)) return false;
-    if (z < 12 && z > -300 && Math.abs(x - pathX(z)) < 2.8 + r) return false;
+    if (enCamino(x, z, 1.3 + r)) return false;
     if (Math.hypot(x - 62, z + 128) < 22 || Math.hypot(x + 150, z + 237) < 18) return false; // el patio del Valle y el claro del Garabato
     for (const c of colisiones) if (Math.hypot(x - c.x, z - c.z) < c.r + r + 0.3) return false;
     if (conImp) for (const [px, pz] of imp) if (Math.hypot(x - px, z - pz) < r + 2.2) return false;

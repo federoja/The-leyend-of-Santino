@@ -233,7 +233,7 @@ const arbustos = [];
   const az = mulberry32(99);
   for (let i = 0; i < 800 && arbustos.length < 32; i++) {
     const x = -46 + 98 * az(), z = -122 + 114 * az();
-    if (Math.abs(x - pathX(z)) < 3 || Math.hypot(x + 26, z + 34) < 9) continue;
+    if (enCamino(x, z, 1.5) || Math.hypot(x + 26, z + 34) < 9) continue;
     if (Math.abs(x - HUE.x) < 5 && Math.abs(z - HUE.z) < 5) continue;
     if (Object.values(LUG).some(([lx, lz]) => Math.hypot(x - lx, z - lz) < 6)) continue;
     if (arbustos.some((a) => Math.hypot(x - a.x, z - a.z) < 5)) continue;

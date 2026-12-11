@@ -23,7 +23,7 @@ const MUNDO = (() => {
   }
   function libre(x, z, r, conImp = true) {
     if (suelo(x, z) < -6.4 || hT(x, z) < -6.6 || aguaEn(x, z)) return false;
-    if (z < 12 && z > -300 && Math.abs(x - pathX(z)) < 2.8 + r) return false;
+    if (enCamino(x, z, 1.3 + r)) return false;
     if (Math.hypot(x - 62, z + 128) < 22 || Math.hypot(x + 150, z + 237) < 18) return false; // el patio del Valle y el claro del Garabato
     for (const c of colisiones) if (Math.hypot(x - c.x, z - c.z) < c.r + r + 0.3) return false;
     if (conImp) for (const [px, pz] of imp) if (Math.hypot(x - px, z - pz) < r + 2.2) return false;
