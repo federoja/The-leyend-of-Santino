@@ -1,22 +1,70 @@
 // ---------- pasto ----------
+// Partir el pasto por sectores permite descartar el que queda atrás de la cámara.
+// Se conserva la distribución original, incluida la semilla de los demás sistemas.
+function sectoresPasto(malla, lado) {
+  const raiz = new THREE.Group(), lotes = new Map();
+  const data = malla.instanceMatrix.array, azar = malla.geometry.attributes.aRand.array;
+  for (let i = 0; i < malla.count; i++) {
+    const x = Math.floor(data[16*i+12] / lado), z = Math.floor(data[16*i+14] / lado);
+    const clave = x * 4096 + z;
+    if (!lotes.has(clave)) lotes.set(clave, []);
+    lotes.get(clave).push(i);
+  }
+  malla.geometry.deleteAttribute("aRand");
+  for (const ids of lotes.values()) {
+    const geo = malla.geometry.clone(), valores = new Float32Array(ids.length);
+    const lote = new THREE.InstancedMesh(geo, malla.material, ids.length);
+    const matrices = lote.instanceMatrix.array;
+    for (let j = 0; j < ids.length; j++) {
+      const i = ids[j]; valores[j] = azar[i];
+      for (let k = 0; k < 16; k++) matrices[j*16+k] = data[i*16+k];
+    }
+    geo.setAttribute("aRand", new THREE.InstancedBufferAttribute(valores, 1));
+    lote.computeBoundingSphere(); lote.boundingSphere.radius += 0.65;
+    raiz.add(lote);
+  }
+  const total = malla.count; let cantidad = total;
+  Object.defineProperty(raiz, "count", {
+    get: () => cantidad,
+    set(n) {
+      cantidad = n;
+      for (const l of raiz.children) l.count = Math.round(n * l.instanceMatrix.count / total);
+    }
+  });
+  scene.add(raiz);
+  return raiz;
+}
+function recortarPasto(raiz, radio) {
+  if (!raiz.visible) return;
+  for (const lote of raiz.children) {
+    const s = lote.boundingSphere;
+    lote.visible = camera.position.distanceToSquared(s.center) < (radio + s.radius)**2;
+  }
+}
 const grassMat = new THREE.ShaderMaterial({
   side: THREE.DoubleSide,
   uniforms: {
-    time: { value: 0 },
-    base: { value: new THREE.Color(0x3c962c) }, tip: { value: new THREE.Color(0xd6f472) },
+    time: { value: 0 }, caminante: { value: new THREE.Vector2() }, limite: { value: 82 },
+    base: { value: new THREE.Color(0x358447) }, tip: { value: new THREE.Color(0xbadf6c) },
     fogColor: { value: HORIZON }, fogNear: { value: 70 }, fogFar: { value: 560 }, luz: { value: new THREE.Color(1, 1, 1) },
   },
-  vertexShader: `uniform float time; attribute float aRand; varying float vT; varying float vR; varying float vDepth; varying vec2 vW;
+  vertexShader: `uniform float time; uniform vec2 caminante; uniform float limite; attribute float aRand; varying float vT; varying float vR; varying float vDepth; varying vec2 vW;
     void main(){ vT = uv.y; vR = aRand;
       vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
       float w = sin(time * 1.600 + wp.x * 0.350 + wp.z * 0.300) * 0.5 + sin(time * 2.700 + wp.x * 0.900 + aRand * 6.0) * 0.2;
       wp.x += w * vT * vT * 0.280; wp.z += w * vT * vT * 0.140;
+      vec2 dif = wp.xz - caminante;
+      float huella = 1.0 - smoothstep(0.03,0.68,dot(dif,dif));
+      wp.xz += dif * huella * vT * 0.83;
+      wp.y -= vT * huella * 0.17;
+      wp.y -= vT * 1.1 * smoothstep(limite * 0.65, limite, distance(cameraPosition.xz,wp.xz));
       vW = wp.xz; vec4 mv = viewMatrix * wp; vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`,
   fragmentShader: `uniform vec3 base; uniform vec3 tip; uniform vec3 luz; uniform vec3 fogColor; uniform float fogNear; uniform float fogFar;
     varying float vT; varying float vR; varying float vDepth; varying vec2 vW;
     void main(){ vec3 c = mix(base, tip, vT * vT);
       float zona = 0.5 + 0.5 * sin(vW.x * 0.160 + sin(vW.y * 0.130) * 2.0);
-      c *= (0.860 + 0.220 * vR + 0.140 * zona) * luz; // luz: sigue al clima del lugar (de noche se apaga)
+      float brisa = sin(vW.x * 0.51 + vW.y * 0.15 + sin(vW.y * 0.44));
+      c *= mix(vec3(0.76,0.94,1.14),vec3(1.19,1.03,0.82),zona) * (0.85 + 0.21*vR + 0.074*brisa) * luz; // luz: sigue al clima del lugar (de noche se apaga)
       c = mix(c, fogColor, smoothstep(fogNear, fogFar, vDepth));
       gl_FragColor = vec4(c, 1.0);
       #include <colorspace_fragment>
@@ -34,8 +82,8 @@ const grassMat = new THREE.ShaderMaterial({
   while (n < COUNT) {
     const far = rnd() < 0.350;
     const x = far ? R(-110, 110) : R(-34, 34), z = far ? R(-170, 14) : R(-55, 12);
-    if (enCamino(x, z, 0.2)) continue;
-    if (Math.hypot(x - 62, z + 128) < 18.8) continue; // adentro del patio del Valle no hay pasto
+    if (enCamino(x, z, 0.2) || (x < -105 && z < -167 && (Math.hypot(x+125,z+179)<6 || CUENTOS.some(([,a,b])=>Math.hypot(x-a,z-b)<2.65)))) continue;
+    if (Math.hypot(x - 62, z + 128) < 20.55) continue; // adentro del patio del Valle no hay pasto
     const y = hT(x, z);
     if (y < -6.500) continue;
     d.position.set(x, y, z);
@@ -48,15 +96,14 @@ const grassMat = new THREE.ShaderMaterial({
     n++;
   }
   blade.setAttribute("aRand", new THREE.InstancedBufferAttribute(rand, 1));
-  mesh.frustumCulled = false; scene.userData.pasto = mesh;
-  scene.add(mesh);
-  window.__grass = mesh; window.__renderer = renderer;
+  scene.userData.pasto = sectoresPasto(mesh, 26);
+  window.__grass = scene.userData.pasto; window.__renderer = renderer;
 }
 
 // flores
 {
   const colors = [0xffffff, 0xffd84a, 0xff7fb0, 0x9d8cff, 0xff8a4a];
-  const geo = sph(0.075);
+  const geo = new THREE.IcosahedronGeometry(0.06, 0);
   for (const c of colors) {
     const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: c }), 90);
     const d = new THREE.Object3D();
@@ -83,7 +130,7 @@ function fueraDeCol(x, z, r = 0.35) {
   for (const c of colCerca(x, z)) { const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), min = c.r + r; if (d < min && d > 0.0001) { x = c.x + dx / d * min; z = c.z + dz / d * min; } }
   return [x, z];
 }
-const CLAROS = [[6, -24, 9], [10, -50, 8], [39, -79, 11], [48, -73, 5], [-40, -78, 10], [8, -112, 10], [32, -70, 4], [46, -88, 4], [31, -90, 4]];
+const CLAROS = [[62,-128,24],[37,-136,10],[86,-132,9],[-123,-178,11],[-150,-237,15],[-134,-216,6],...CUENTOS.map(([,x,z])=>[x,z,10.6]),[6, -24, 9], [10, -50, 8], [39, -79, 11], [48, -73, 5], [-40, -78, 10], [8, -112, 10], [32, -70, 4], [46, -88, 4], [31, -90, 4]];
 const enClaro = (x, z) => CLAROS.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r);
 // formas organicas: una esfera densa que se abulta en lobulos, con color pintado en los vertices
 function bulto(semilla, o = {}) {
@@ -149,7 +196,9 @@ const ARBOLES = [];   // los arboles se plantan mas abajo, cuando ya estan carga
 function tree(x, z, s, leaf, leaf2) {
   // la llegada del puente de lapices y el lugar de Martina quedan despejados
   if ([[-100, -171], [-113, -173], [-121, -178]].some(([a, b]) => Math.hypot(x - a, z - b) < 9)) z -= 17;
-  if (Math.hypot(x - 73.2, z + 108.7) < 7) return; // frente al portón del Valle no va ningún árbol
+  if(x< -100 && z< -166 && enClaro(x,z))return;
+  if (Math.hypot(x-62,z+128)<26 || Math.hypot(x - 73.2, z + 108.7) < 7) return; // frente al portón del Valle no va ningún árbol
+  if(Math.hypot(x+215,z+45)<48){R(0,6.28);return;} // conservar la semilla del resto de la isla
   colisiones.push({ x, z, r: 0.45 * s, tipo: "arbol", s });
   ARBOLES.push({ x, z, s, rot: R(0, 6.280) });
 }
@@ -171,14 +220,22 @@ for (let i = 0; i < 26; i++) {
 function blockTex(ch, bg, fg) {
   const c = document.createElement("canvas"); c.width = c.height = 256;
   const x = c.getContext("2d");
-  x.fillStyle = bg; x.fillRect(0, 0, 256, 256);
-  x.strokeStyle = "rgba(255,255,255,.75)"; x.lineWidth = 18; x.strokeRect(14, 14, 228, 228);
-  x.fillStyle = fg; x.font = "bold 190px Trebuchet MS, Arial"; x.textAlign = "center"; x.textBaseline = "middle";
-  x.fillText(ch, 128, 142);
+  x.fillStyle="#bd703b";x.fillRect(0,0,256,256);
+  function marco(m,r,col){
+    x.fillStyle=col;x.beginPath();x.roundRect(m,m,256-2*m,256-2*m,r);x.fill();
+  }
+  marco(5,22,"#ffda8c");marco(15,18,"#86432c");marco(18,17,"#fff4c9");marco(25,14,bg);
+  const luz=x.createLinearGradient(0,20,0,231);
+  luz.addColorStop(0,"#fffff34b");luz.addColorStop(.5,"#fff2c607");luz.addColorStop(1,"#50135333");marco(25,14,luz);
+  for(const X of [42,214])for(const Y of [42,214]){
+    x.fillStyle="#ffe3a2";x.beginPath();x.arc(X,Y,5,0,Math.PI*2);x.fill();
+  }
+  x.font="900 172px Georgia, serif";x.textAlign="center";x.textBaseline="alphabetic";
+  x.fillStyle="#63243877";x.fillText(ch,128,194);x.fillStyle=fg;x.fillText(ch,128,185);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function block(ch, bg, size, x, y, z, ry = 0) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(size, size, size), new THREE.MeshToonMaterial({ map: blockTex(ch, bg, "#ffffff"), gradientMap }));
+  const m = new THREE.Mesh(new RoundedBoxGeometry(size, size, size, 3, size*.067), new THREE.MeshToonMaterial({ map: blockTex(ch, bg, "#ffffff"), gradientMap }));
   m.position.set(x, y + size / 2, z); m.rotation.y = ry; scene.add(m); return m;
 }
 

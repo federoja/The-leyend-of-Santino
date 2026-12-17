@@ -23,6 +23,51 @@ const HUESOS = (() => {
     hueso.quaternion.copy(q0).multiply(qi);
   }
   const ejeEsp = new THREE.Vector3(1, 0, 0), qEsp = new THREE.Quaternion();
+  // Los chicos: elige la animacion segun lo que estan haciendo y suma los giros que pide el juego (cabeza, brazos al dibujar o levantar la mano)
+  let cuadro = 0; const RECTO = Math.PI / 2;
+  function animarNene(n, i, real, dt, t) {
+    const u = n.userData; if (!u.mix) return;
+    const m = n.matrixWorld.elements, d = Math.hypot(camera.position.x - m[12], camera.position.z - m[14]), ver = d < DIST.nenes;
+    if (u.cuerpo.visible !== ver) u.cuerpo.visible = ver;
+    const vel = dt > 0 && u.px !== undefined ? Math.hypot(n.position.x - u.px, n.position.z - u.pz) / dt : 0; u.px = n.position.x; u.pz = n.position.z;
+    u.vel = (u.vel || 0) + ((vel < 14 ? vel : 0) - (u.vel || 0)) * Math.min(1, real * 12);
+    if (!ver || !n.visible) return;
+    const conBorde = d < DIST.bordes; if (u.conBorde !== conBorde) { u.conBorde = conBorde; for (const o of u.bordes) o.visible = conBorde; }
+    const sentado = u.piernas[0].rotation.x < -1.2, [bd, bi] = u.brazos, derecha = bd.rotation.x < -2 && !sentado, izquierda = bi.rotation.z > 1, fiesta = izquierda && bd.rotation.z < -1;
+    let est = sentado ? "sentado" : u.vel > 0.7 ? "correr" : fiesta ? "festejo" : derecha || izquierda ? "saludo" : dlg.abierto && elDlgQuien.textContent === u.nombre ? "charla" : "quieto";
+    if (!u.acc[est]) est = "quieto"; if (!u.acc[est]) return;
+    if (est !== u.accAhora) { u.acc[est].reset().setEffectiveWeight(1).fadeIn(0.22).play(); if (u.acc[u.accAhora]) u.acc[u.accAhora].fadeOut(0.22); u.accAhora = est; }
+    if (est === "correr") u.acc.correr.timeScale = Math.max(0.7, Math.min(2.2, u.vel / (2.2 * u.altura)));
+    // de lejos alcanza con moverlos un cuadro de cada tres
+    u.debe = (u.debe || 0) + real; if (d > 30 && (cuadro + i) % 3) return;
+    u.rostro?.antes?.();
+    if (u.tocados) for (const [h, q0] of u.tocados) h.quaternion.copy(q0);
+    u.mix.update(u.debe); u.debe = 0;
+    const h = de(n); u.tocados = u.tocados || ["Head", "L_Upperarm", "R_Upperarm", "L_Forearm", "R_Forearm"].filter((k) => h[k]).map((k) => [h[k], new THREE.Quaternion()]);
+    for (const [b, q0] of u.tocados) q0.copy(b.quaternion);
+    const mod = n.userData.modelo; if (u.y0 === undefined) u.y0 = mod.position.y; mod.position.y = u.y0 + (sentado ? 0.09 / n.scale.y : 0);
+    const c = u.cabeza.rotation; girar(n, h.Head, 1, 0, 0, c.x); girar(n, h.Head, 0, 1, 0, c.y); girar(n, h.Head, 0, 0, 1, c.z);
+    if (sentado) {
+      // los brazos salen de la pose en T del modelo: se bajan y despues van para adelante lo que pide la escena
+      const dib = cine.lugar === "sala" && clase.dibujan && !u.charla && !u.mano;
+      [["R", bd, -1, dib ? -0.85 : u.mano > 0 ? -0.1 : -0.35], ["L", bi, 1, dib ? -0.7 : -0.35]].forEach(([l, b, s, codo], k2) => {
+        if (u.fijos.includes(l)) return; const ar = h[l + "_Upperarm"], an = h[l + "_Forearm"];
+        u.codos[k2].rotation.x += (codo - u.codos[k2].rotation.x) * Math.min(1, real * 8);
+        ar.quaternion.copy(ar.userData.q0); an.quaternion.copy(an.userData.q0);
+        girar(n, ar, 0, 0, 1, -s * (RECTO - 0.3)); girar(n, ar, 1, 0, 0, b.rotation.x); girar(n, an, 1, 0, 0, u.codos[k2].rotation.x);
+      });
+    } else if (est === "saludo" && u.fijos === "R") { girar(n, h.L_Upperarm, 0, 0, 1, 1.9); girar(n, h.L_Forearm, 0, 0, 1, 0.35 + Math.sin(t * 9) * 0.35); }
+    else if (d < DIST.detalle) {
+      const quiere = Math.hypot(J.x - m[12], J.z - m[14]) < 7 && est !== "correr" ? Math.max(-0.9, Math.min(0.9, difAng(Math.atan2(J.x - m[12], J.z - m[14]), Math.atan2(m[8], m[10])))) : 0;
+      u.mira = (u.mira || 0) + (quiere - (u.mira || 0)) * Math.min(1, real * 5); girar(n, h.Head, 0, 1, 0, u.mira * 0.7);
+    }
+    if (u.rostro?.tick && d < DIST.detalle) {
+      const habla = dlg.abierto && elDlgQuien.textContent === u.nombre;
+      const saluda = est === "saludo";
+      const animo = apertura.animo(u.nombre) || (habla ? expresionSantino() || "alegría" : saluda || est === "festejo" || est === "correr" ? "alegría" : "");
+      u.rostro.tick(t, Math.min(.07,real), habla ? nivelDialogo(t) : 0, animo, sentado ? c.y : u.mira || 0, saluda, habla);
+    }
+  }
   function tick(real, dt, t) {
     const k = (v) => Math.min(1, real * v);
     // --- Santino
@@ -61,6 +106,12 @@ const HUESOS = (() => {
       CAPA.tick(real, t, mov, S.aire);
       S.rumbo = J.rumbo; S.alto = J.alto; S.x = J.x; S.z = J.z;
     } else { santino.scale.set(1, 1, 1); S.estira = S.vEstira = S.aire = 0; }
+    // --- la familia: mueve las manos cuando habla, y de lejos esta haciendo sus cosas
+    for (const key in NPC) {
+      const n = NPC[key], u = n.p.userData; if (!n.p.visible || !u.acc) continue;
+      const d = Math.hypot(J.x - n.x, J.z - n.z); if (d > 12) u.lejos = true; else if (d < 9.5) u.lejos = false;
+      ponerNPC(n.p, (!cine.activa || (apertura.paso && key==="seno")) && dlg.abierto && elDlgQuien.textContent === n.nombre ? "charla" : u.lejos && !cine.activa && !dlg.abierto && u.acc.ocupado ? "ocupado" : "brazos");
+    }
     // --- la familia: te sigue con la mirada y te saluda cuando llegas
     if (!cine.activa) for (const key in NPC) {
       const n = NPC[key]; if (!n.p.visible || !n.p.userData.modelo) continue;
@@ -69,47 +120,24 @@ const HUESOS = (() => {
       const quiere = d < 11 ? Math.max(-1.1, Math.min(1.1, difAng(Math.atan2(J.x - n.x, J.z - n.z), n.p.rotation.y))) : 0;
       n.mira = (n.mira || 0) + (quiere - (n.mira || 0)) * k(5);
       girar(n.p, h.Spine02, 0, 1, 0, n.mira * 0.25); girar(n.p, h.NeckTwist01, 0, 1, 0, n.mira * 0.25); girar(n.p, h.Head, 0, 1, 0, n.mira * 0.4);
-      if (d < 8.5 && !n.cerca) { n.cerca = true; n.saludo = 2.6; } else if (d > 12) n.cerca = false;
+      if (d < 8.5 && !n.cerca) { n.cerca = true; n.saludo = duracionSaludo(key); } else if (d > 12) n.cerca = false;
       if (n.saludo > 0 && n.ola) {
         // saludo de KayKit: se cruza con el quieto y vuelve
-        if (!n.olaYa) { n.olaYa = true; n.ola.reset().setEffectiveWeight(1).fadeIn(0.25).play(); n.ola.timeScale = n.ola.getClip().duration / 2.4; }
+        if (!n.olaYa) { n.olaYa = true; n.ola.reset().setEffectiveWeight(1).fadeIn(0.25).play(); n.ola.timeScale = n.ola.getClip().duration / duracionSaludo(key); }
         n.saludo -= real;
         if (n.saludo <= 0.3 && n.olaYa === true) { n.olaYa = 2; n.ola.fadeOut(0.3); }
         if (n.saludo <= 0) n.olaYa = false;
       } else if (n.saludo > 0) {
         n.saludo -= real;
-        const e = suave(Math.max(0, Math.min(1, n.saludo * 3, (2.6 - n.saludo) * 4)));
+        const e = suave(Math.max(0, Math.min(1, n.saludo * 3, (duracionSaludo(key) - n.saludo) * 4)));
         girar(n.p, h.R_Upperarm, 0, 0, 1, -2.2 * e);
         girar(n.p, h.R_Forearm, 0, 0, 1, (0.35 + Math.sin(t * 11) * 0.42) * e);
         girar(n.p, h.Head, 0, 0, 1, Math.sin(t * 5.5) * 0.05 * e);
       }
     }
-    // --- los chicos: parpadean, respiran y doblan los codos
-    for (const n of NENES) {
-      // de lejos un chico son pocos puntos y cuesta ~95 dibujos: se esconde el cuerpo
-      if (n.parent === scene) {
-        const d = Math.hypot(camera.position.x - n.position.x, camera.position.z - n.position.z), ver = d < DIST.nenes, u = n.userData;
-        if (u.cuerpo.visible !== ver) u.cuerpo.visible = ver;
-        if (!ver) continue;
-        // el borde mide menos de un pixel pasados ~10 m, y las piecitas (ojos, dedos, botones) casi no se ven de lejos: son 2 de cada 3 dibujos
-        if (!u.bordes) {
-          u.bordes = []; u.piecitas = []; u.medianas = [];
-          u.cuerpo.traverse((o) => { if (!o.isMesh) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const R = o.geometry.boundingSphere.radius * Math.max(o.scale.x, o.scale.y, o.scale.z); (o.material.side === THREE.BackSide ? u.bordes : R < 0.045 ? u.piecitas : R < 0.1 ? u.medianas : []).push(o); });
-        }
-        const conBorde = d < DIST.bordes, fino = d < DIST.detalle, medio = d < DIST.detalle * 1.6;
-        if (u.conBorde !== conBorde) { u.conBorde = conBorde; for (const o of u.bordes) o.visible = conBorde; }
-        if (u.fino !== fino) { u.fino = fino; for (const o of u.piecitas) o.visible = fino; }
-        if (u.medio !== medio) { u.medio = medio; for (const o of u.medianas) o.visible = medio; }
-      }
-      if (!n.visible) continue;
-      const u = n.userData;
-      u.guino -= real; if (u.guino < 0) u.guino = 2.2 + Math.random() * 3;
-      const cerrado = u.guino < 0.11 ? 0.12 : 1; for (const o of u.ojos) o.scale.y = cerrado;
-      u.torso.scale.x = 1 + Math.sin(t * 1.8 + u.guino) * 0.012;
-      const dib = cine.lugar === "sala" && clase.dibujan && !u.charla && !u.mano;
-      u.codos[0].rotation.x += ((dib ? -0.85 : u.mano > 0 ? -0.1 : -0.22) - u.codos[0].rotation.x) * k(8);
-      u.codos[1].rotation.x += ((dib ? -0.7 : -0.22) - u.codos[1].rotation.x) * k(8);
-    }
+    // --- los chicos, Tobias y el kiosquero
+    cuadro++;
+    NENES.forEach((n, i) => animarNene(n, i, real, dt, t));
     VIENTO.value = t;
   }
   return { tick, girar, de, S };
@@ -129,6 +157,7 @@ function fovCamara(quiere, dt) {
   if (Math.abs(camera.fov - CAMS.fov) > 0.02) { camera.fov = CAMS.fov; camera.updateProjectionMatrix(); }
 }
 function ponerCamara(dt, t) {
+  if(PLAZA.camara()||DUN.camara(dt))return;
   const amort = (v) => 1 - Math.exp(-v * dt);
   if (cine.activa) {
     const k = amort(7);
@@ -140,6 +169,10 @@ function ponerCamara(dt, t) {
   }
   if (!iniciado) cam.yaw = Math.sin(t * 0.25) * 0.5;
   cam.libre -= dt;
+  if (enCueva && cam.libre <= 0 && arrastre.id === null && J.vel > 0.1 && Math.cos(J.rumbo) < -0.25) {
+    cam.yaw += difAng(0, cam.yaw) * amort(2.3);
+    cam.pitch += (0.29 - cam.pitch) * amort(2.1);
+  }
   cam.pitch = Math.min(1.05, Math.max(0.08, cam.pitch));
   const py = suelo(J.x, J.z) + J.alto * 0.6 + 1.05;
   // recien vuelve de una cinematica: arranca de donde esta; si Santino aparecio en otro lado, salta derecho
@@ -150,13 +183,20 @@ function ponerCamara(dt, t) {
   }
   CAMS.jx = J.x; CAMS.jz = J.z;
   CAMS.agarre += (200 - CAMS.agarre) * amort(1.5);
-  CAMS.yaw += difAng(cam.yaw, CAMS.yaw) * amort(16);
+  // Plano de conversación. Conservar el ángulo del jugador al terminar.
+  const charla=dlg.abierto&&(elDlgQuien.textContent==="Lucía"||Math.hypot(J.x+215,J.z+45)<47
+    &&(elDlgQuien.textContent==="Juana"||PASO2.vecinos.some(v=>v.nombre===elDlgQuien.textContent)));
+  const lateral=J.rumbo+Math.PI;
+  const lado=difAng(cam.yaw,lateral)>0?1:-1;
+  const mirada=charla?lateral+lado*1.22:cam.yaw;
+  CAMS.yaw += difAng(mirada, CAMS.yaw) * amort(charla||CAMS.conversando?6.4:16);
+  CAMS.conversando=charla||(CAMS.conversando&&Math.abs(difAng(mirada,CAMS.yaw))>.05);
   CAMS.pitch += (cam.pitch - CAMS.pitch) * amort(14);
   const corre = J.corre && J.vel > 5;
-  CAMS.dist += (cam.dist + (corre ? 0.4 : 0) - CAMS.dist) * amort(corre ? 1.4 : 2.5);
+  CAMS.dist += ((charla?3.8:cam.dist) + (corre ? 0.4 : 0) - CAMS.dist) * amort(corre ? 1.4 : 2.5);
   // mira un poco adelante de Santino cuando camina o corre
-  const ade = (enCueva ? 0.45 : 0.9) * Math.min(1, (J.vel || 0) / 7) * (KER.juego ? 0 : 1);
-  const ax = Math.sin(J.rumbo) * ade, az = Math.cos(J.rumbo) * ade, rAde = ade >= Math.hypot(CAMS.lx, CAMS.lz) ? 2.2 : 0.9; // se adelanta rapido y vuelve despacio
+  const ade = charla ? .91 : (enCueva ? 0.45 : 0.9) * Math.min(1, (J.vel || 0) / 7) * (KER.juego ? 0 : 1);
+  const ax = Math.sin(J.rumbo) * ade, az = Math.cos(J.rumbo) * ade, rAde = charla ? 9 : ade >= Math.hypot(CAMS.lx, CAMS.lz) ? 2.2 : 0.9; // se adelanta rapido y vuelve despacio
   CAMS.lx += (ax - CAMS.lx) * amort(rAde); CAMS.lz += (az - CAMS.lz) * amort(rAde);
   CAMS.cx = resorte(CAMS.cx, J.x + CAMS.lx, "vx", 10, dt); CAMS.cz = resorte(CAMS.cz, J.z + CAMS.lz, "vz", 10, dt);
   // en el aire sube mas despacio; en el piso sigue pegada (rampas, plataformas)
@@ -167,7 +207,23 @@ function ponerCamara(dt, t) {
   else { if (CAMS.alto > 1.2) CAMS.vBache -= Math.min(1.4, CAMS.alto * 0.45); CAMS.alto = 0; }
   CAMS.vBache += (-CAMS.bache * 120 - CAMS.vBache * 13) * dt; CAMS.bache = Math.max(-0.14, Math.min(0.14, CAMS.bache + CAMS.vBache * dt));
   const h = Math.cos(CAMS.pitch) * CAMS.dist;
-  let cx = CAMS.cx + Math.sin(CAMS.yaw) * h, cz = CAMS.cz + Math.cos(CAMS.yaw) * h;
+  // Acercar la cámara frente a una copa baja o un tronco sin atravesarlo.
+  const dxCam=Math.sin(CAMS.yaw), dzCam=Math.cos(CAMS.yaw);
+  let libreCam=h;
+  if(!enCueva && ((J.x < -86 && J.z < -150 && J.z > -269)||Math.hypot(J.x-262,J.z+48)<46||Math.hypot(J.x+215,J.z+45)<49||Math.hypot(J.x-62,J.z+128)<23)){
+    for(let i=0;i<=Math.ceil(h);i++){
+      for(const c of colCerca(CAMS.cx+dxCam*i,CAMS.cz+dzCam*i)){
+        if(c.tope!==undefined&&py>c.tope)continue;
+        const dx=c.x-CAMS.cx,dz=c.z-CAMS.cz,proy=dx*dxCam+dz*dzCam;
+        if(proy<=0)continue;
+        const margen=c.r+(c.tipo==="arbol" ? .63 : .28),d2=margen*margen-(dx*dzCam-dz*dxCam)**2;
+        if(d2>0)libreCam=Math.min(libreCam,Math.max(1.08,proy-Math.sqrt(d2)));
+      }
+    }
+  }
+  CAMS.libreBosque=Math.min(libreCam,(CAMS.libreBosque??h)+dt*6);
+  const radioCam=CAMS.libreBosque;
+  let cx=CAMS.cx+dxCam*radioCam,cz=CAMS.cz+dzCam*radioCam;
   if (enCueva) { cx = Math.min(CUE.x + 5.1, Math.max(CUE.x - 5.1, cx)); cz = Math.min(CUE.z + 6.8, cz); }
   // el piso debajo de la camara: si sube, sube enseguida; si baja, baja suave
   const piso = (enCueva ? CUE.y : hT(cx, cz)) + 0.5;
@@ -178,7 +234,8 @@ function ponerCamara(dt, t) {
   camera.position.x += (cx - camera.position.x) * k;
   camera.position.y += (cy - camera.position.y) * k;
   camera.position.z += (cz - camera.position.z) * k;
-  camera.lookAt(CAMS.cx, CAMS.my + 0.25 + CAMS.bache * 0.5, CAMS.cz);
+  const ajuste=Math.max(0,1-radioCam/Math.max(.1,h));
+  camera.lookAt(CAMS.cx, CAMS.my + 0.25 + CAMS.bache * 0.5 - ajuste*.82, CAMS.cz);
   fovCamara(50 + (corre ? 3.5 : 0) + (J.rueda > 0 ? 2.5 : 0), dt);
   // el sol (y su sombra) acompanan a Santino
   sun.target.position.set(J.x, py, J.z);
@@ -189,7 +246,7 @@ santino.position.set(J.x, suelo(J.x, J.z), J.z); santino.rotation.y = J.rumbo;
 for (const k of perras) { k.p.position.set(k.x, suelo(k.x, k.z), k.z); k.p.rotation.y = k.rumbo; }
 animar("quieto");
 camera.position.set(J.x, suelo(J.x, J.z) + 3, J.z + 6);
-const calidad = { nivel: 0, n: 0, suma: 0, ms: 0 };
+const calidad = { nivel: 0, n: 0, suma: 0, ms: 0, rapidas: 0, espera: 2 };
 window.__juego = { elegirCalidad: (v) => elegirCalidad(v), HABLA, SON, tocarSon: (i, v) => tocarSon(i, v), get escenaMusica() { return escenaMusica; }, set escenaMusica(v) { escenaMusica = v; }, get audio() { return audio; }, get amb() { return SENTIR; }, voz: (...a) => voz(...a), archivoVoz: (t, q) => archivoVoz(t, q), get NIVELES() { return NIVELES; }, DIST, MUNDO, SENTIR, MEZ, CAMS, CUERPO_PERRA, CAPA, PERRAS_AYUDAN, LUZ, FX, AMBIENTES, roboNumeros, finNumeros, soltarNumeros, caeTrompo, finValle, abrirPorton, abrirCandados, VALLE, PUENTES_TIERRA, acto3, acto4, acto5, aplicarActos2, KER, DUN, hablarConMartina, presentarGarabato, lluviaDeEstrellas, tormenta, premioLapiz, puenteRoto, entrarCueva, CHISPA, ayuda, destino, textoAyuda, cueva, animar: (n) => animar(n, true), toma, viaje, MAS, DUN, JEFE, KER, PAUSA, mostrarPremio, hablar, pintarEstrellas, MENU, OP, SECRETOS, MUSICA, abrirSecreto, enParque, bloqueAlto, PASO2, aguaEn, TIERRAS, AMBIENTES, J, cam, borrones, estrellas, pulso, teclas, acciones, NPC, santino, kira, lola, espada, escudo, P, AMIGOS, sueltos, arbustos, manzanos, maderas, piedras,
   perras, tienda, LUG, golpear, herir, tintas, especialKira, especialLola, ten, acto2, acto3, acto4, acto5, finalTorre, aplicarActos2, PISOS, suelo, tormenta, lluviaDeEstrellas, presentar, ZONAS, nube, estado2: () => zonaActual, hT, pathX, colisiones, HUESOS, NENES, kiosquero: () => kiosquero, calidad, FX, renderer, scene, camera, cueva, CUE, CZ, salirCueva, entrarCueva, enCueva: () => enCueva, cine, dib, tirar, entregar, guardar, aplicarObjetos, abrirTienda, comprar, toma, SAL, clase, cinematica,
   estado: () => ({ jugando, pausa, dlg: dlg.abierto, texto: elDlgTexto.textContent, quien: elDlgQuien.textContent, cartel: cartel.textContent }) };
@@ -199,10 +256,12 @@ timer.connect(document);
 renderer.setAnimationLoop(() => {
   timer.update();
   const real = Math.min(0.5, timer.getDelta()), dt = FX.dt(Math.min(0.05, real), real), t = timer.getElapsed();
-  PAUSA.tick(); tickAvisos(t);
+  PAUSA.tick(); raton.tick(real); RUTA.tick();
+  if (PAUSA.abierta) return;
+  tickAvisos(t);
   if (jugando && !PAUSA.abierta) { actualizar(dt, t); tickActos(dt, t); tickActos2(dt, t); KER.tick(dt, t); JEFE.tick(dt, t); DUN.tick(dt, t); MAS.tick(dt, t); PERRAS_AYUDAN.tick(dt, t); }
   else if (dlg.abierto) { leerEntrada(dt); if (pulso.salto || pulso.ataque) avanzarDlg(); sinPulsos(); }
-  CHISPA.tick(dt, t);
+  CHISPA.tick(dt, t); tickPunto(t);
   for (let i = tweens.length - 1; i >= 0; i--) {
     const o = tweens[i]; o.t += real;
     const k = Math.min(1, o.t / o.dur); o.fn(k);
@@ -215,26 +274,50 @@ renderer.setAnimationLoop(() => {
     if (h.vida <= 0) { scene.remove(h.m); h.m.material.dispose(); humos.splice(i, 1); }
   }
   if (cine.lugar === "sala") animarClase(t, real);
+  apertura.restaurar();
+  for(const a of retratosVivos.values())a.antes?.();
   mixer.update(dt);
   for (const m of mixers) m.update(dt);
   HUESOS.tick(real, dt, t);
+  animarRetratos(t,dt);
+  apertura.tick(t,dt);
   PASO2.tick(real, dt, t);
+  if(PASEO)actualizarPaseo?.(real);
+  nubeAmiga.tick(t);DUN.animarRelojes(t,real);
+  scene.userData.tormentaTorre.visible=!P.final;
   ponerCamara(real, t);
   SENTIR.tick(real, dt, t);
   MUNDO.tick(real, dt, t);
-  grassMat.uniforms.time.value = t;
+  grassMat.uniforms.time.value = t; scene.userData.mar.uniforms.reloj.value = t;
   FX.tick(real, dt, t); if (enCueva) animarCueva(t);
   { scene.userData.pasto.visible = !enCueva && cine.lugar !== "sala"; const lejos = enCueva ? 90 : 1500; if (camera.far !== lejos) { camera.far = lejos; camera.updateProjectionMatrix(); } }
+  const radio = [82, 66, 48][calidad.nivel];
+  grassMat.uniforms.caminante.value.set(J.x, J.z);
+  grassMat.uniforms.limite.value = radio;
+  recortarPasto(scene.userData.pasto, radio);
+  recortarPasto(scene.userData.pasto2, radio);
+  recortarPasto(scene.userData.pasto3, radio);
+  ALDEA.tick(t,dt); BOSQUE.tick(t,dt); MONTES.tick(t,dt); RECREO.tick(t,dt); PUEBLO.tick(t,dt); CUENTO.tick(t,dt); SENDEROS.tick(t,dt);
   FX.antes(t); LUZ.render(real, t); FX.despues();
   // la cueva y la salita están aparte (lejos del mundo): no se dibujan si no se las mira
   aparte();
-  // calidad automática: si el aparato no llega, baja un escalón (pasto, nitidez, sombras, distancia)
-  if (real > 0.1 || document.visibilityState !== "visible" || !jugando || OP.calidad !== "auto") { calidad.n = 0; calidad.suma = 0; }
-  else if (++calidad.n && (calidad.suma += real) && calidad.n >= 150) {
-    const medio = calidad.suma / calidad.n; calidad.n = 0; calidad.suma = 0; calidad.ms = medio * 1000;
-    if (medio > 0.024 && calidad.nivel < 2) ponerCalidad(calidad.nivel + 1);
-  }
+  evaluarCalidad(real);
 });
+// Ventanas de unos 2,5 s. Bajamos pronto, pero hacen falta cuatro buenas
+// para recuperar detalle. No aprender de una pausa, pestaña oculta o cinemática.
+function evaluarCalidad(real) {
+  if (!jugando || document.hidden || OP.calidad !== "auto" || PAUSA.abierta || pausa || cine.activa || real >= 0.4 || real <= 0) {
+    calidad.n = calidad.suma = calidad.rapidas = 0; return;
+  }
+  if (calidad.espera > 0) { calidad.espera -= real; return; }
+  calidad.suma += Math.min(real, 0.12);
+  if (++calidad.n < 35 || calidad.suma < 2.5) return;
+  calidad.ms = 1000 * calidad.suma / calidad.n;
+  calidad.n = calidad.suma = 0;
+  calidad.rapidas = calidad.ms < 18.4 ? calidad.rapidas + 1 : 0;
+  if (calidad.ms > 26 && calidad.nivel < 2) ponerCalidad(calidad.nivel + 1);
+  else if (calidad.rapidas >= 4 && calidad.nivel > (LIVIANO ? 1 : 0)) ponerCalidad(calidad.nivel - 1);
+}
 // 0 alta, 1 media, 2 baja
 const NIVELES = [
   { pr: 2, pasto: 1, pasto2: 1, sombra: 2048, hdr: true, lejos: 195, nenes: 110, detalle: 24, bordes: 12 },
@@ -244,7 +327,7 @@ const NIVELES = [
 const NOMBRE_CALIDAD = { auto: "Automática", 0: "Alta", 1: "Media", 2: "Baja" };
 function ponerCalidad(n) {
   const L = NIVELES[n], ud = scene.userData;
-  calidad.nivel = n;
+  Object.assign(calidad, { nivel: n, n: 0, suma: 0, rapidas: 0, espera: 4 });
   if (calidad.base === undefined) calidad.base = ud.pasto.count;
   renderer.setPixelRatio(Math.min(devicePixelRatio, L.pr)); LUZ.prender(L.hdr); LUZ.tam();
   ud.pasto.count = Math.round(calidad.base * L.pasto);
@@ -253,7 +336,7 @@ function ponerCalidad(n) {
   if (sun.shadow.mapSize.x !== L.sombra) { sun.shadow.mapSize.set(L.sombra, L.sombra); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   DIST.lejos = L.lejos; DIST.nenes = L.nenes; DIST.detalle = L.detalle; DIST.bordes = L.bordes;
 }
-function elegirCalidad(v) { OP.calidad = v; guardarOP(); calidad.n = 0; calidad.suma = 0; ponerCalidad(v === "auto" ? 0 : v); }
+function elegirCalidad(v) { OP.calidad = v; guardarOP(); calidad.n = 0; calidad.suma = 0; ponerCalidad(v === "auto" ? (LIVIANO ? 2 : 0) : v); }
 // solo los grupos grandes de la cueva (abajo) y de la salita (arriba, al fondo); se miran una vez
 const APARTE = { n: -1, l: [] };
 function aparte() {
@@ -268,4 +351,21 @@ function aparte() {
   }
 }
 if (OP.calidad === 0 || OP.calidad === 1 || OP.calidad === 2) ponerCalidad(OP.calidad); else { OP.calidad = "auto"; if (LIVIANO) ponerCalidad(2); }
+if(PRUEBA)window.__juego.companeros = NENES.filter(n=>typeof MODELO_DE[n.userData.nombre]==="string");
+if(PRUEBA)window.__juego.bosqueTest={
+  LAGUNA,PUEBLO,hablarVecino,RECREO,MONTES,PASARELA,omitir:LLEGADA.omitir,lugarEstable,completarDiez,
+  siguiente:sigLinea, aplicar:aplicarActos,puente:PUENTE,
+  camino(){
+    let muestras=0;
+    for(const ps of [...LIBROS,[PUENTE.a,PUENTE.b]]){
+      const curva=new THREE.CatmullRomCurve3(ps.map(([x,z])=>new THREE.Vector3(x,0,z)));
+      for(const {x,z} of curva.getSpacedPoints(Math.ceil(curva.getLength()*4))){
+        muestras++;
+        if(suelo(x,z)<-6.88||colisiones.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+.36))
+          return [false,"Punto bloqueado "+x.toFixed(1)+", "+z.toFixed(1)];
+      }
+    }
+    return [true,muestras+" puntos"];
+  }
+};
 if (PRUEBA) import("./prueba.js?" + Date.now()).catch((e) => console.error("prueba", e));

@@ -13,15 +13,23 @@ const MAPA = {
   "upperlegr": "R_Thigh", "lowerlegr": "R_Calf", "footr": "R_Foot", "toesr": "R_ToeBase",
 };
 
+// lo mismo para los movimientos de la Universal Animation Library (Quaternius, CC0)
+const MAPA_UAL = { pelvis: "Hip", spine_01: "Spine01", spine_03: "Spine02", Head: "Head" };
+for (const [a, b] of [["l", "L"], ["r", "R"]]) Object.assign(MAPA_UAL, {
+  ["upperarm_" + a]: b + "_Upperarm", ["lowerarm_" + a]: b + "_Forearm", ["hand_" + a]: b + "_Hand",
+  ["thigh_" + a]: b + "_Thigh", ["calf_" + a]: b + "_Calf", ["foot_" + a]: b + "_Foot", ["ball_" + a]: b + "_ToeBase",
+});
+
 const cache = new Map();
 export function fuente(loader, paquete) {
-  if (!cache.has(paquete)) cache.set(paquete, loader.loadAsync(KAY + paquete + ".glb"));
+  if (!cache.has(paquete)) cache.set(paquete, loader.loadAsync(paquete === "UAL" ? "../vista-previa/modelos/animaciones_ual.glb" : KAY + paquete + ".glb"));
   return cache.get(paquete);
 }
 
 const huesos = (raiz) => { const h = {}; raiz.traverse((o) => { if (o.isBone && !h[o.name]) h[o.name] = o; }); return h; };
 const hondura = (o) => { let n = 0; while (o.parent) { n++; o = o.parent; } return n; };
 
+// gltf puede ser de KayKit o el de la UAL: se da cuenta solo por los nombres de los huesos.
 // destino: la escena del modelo (pivote.userData.modelo), parada en su pose de reposo y sin girar.
 // gltf: el archivo de KayKit cargado. nombre: el clip de KayKit. opciones: {fps, mover (deja que la cadera se mueva de costado)}
 export function reanimar(destino, gltf, nombre, nuevo = nombre, { fps = 30, mover = false } = {}) {
@@ -36,10 +44,10 @@ export function reanimar(destino, gltf, nombre, nuevo = nombre, { fps = 30, move
   const raizT = destino.parent || destino;
   raizT.updateMatrixWorld(true);
   const guardado = Object.values(tb).map((b) => [b, b.quaternion.clone(), b.position.clone()]);
-  const pares = Object.entries(MAPA).filter(([s, t]) => sb[s] && tb[t]).sort((a, b) => hondura(tb[a[1]]) - hondura(tb[b[1]]));
+  const pares = Object.entries(sb.pelvis ? MAPA_UAL : MAPA).filter(([s, t]) => sb[s] && tb[t]).sort((a, b) => hondura(tb[a[1]]) - hondura(tb[b[1]]));
   const Rs = {}, Rt = {};
   for (const [s, t] of pares) { Rs[s] = sb[s].getWorldQuaternion(new THREE.Quaternion()).invert(); Rt[t] = tb[t].getWorldQuaternion(new THREE.Quaternion()); }
-  const cadS = sb.hips, cadT = tb.Hip;
+  const cadS = sb.hips || sb.pelvis, cadT = tb.Hip;
   const pS0 = cadS.getWorldPosition(new THREE.Vector3()), pT0 = cadT.getWorldPosition(new THREE.Vector3());
   // la altura de la cadera sobre el piso da la escala del movimiento
   const k = pT0.y / Math.max(1e-4, pS0.y);

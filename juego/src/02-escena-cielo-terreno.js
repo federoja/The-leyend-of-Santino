@@ -3,7 +3,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 document.body.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -12,8 +12,8 @@ scene.fog = new THREE.Fog(HORIZON, 70, 560);
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 1500);
 
 // luces
-scene.add(new THREE.HemisphereLight(0xeaf6ff, 0xc9c2a0, 1.700));
-const sun = new THREE.DirectionalLight(0xfff2d6, 2.600);
+scene.add(new THREE.HemisphereLight(0xe5f3ff, 0xc3a592, 1.56));
+const sun = new THREE.DirectionalLight(0xffefd4, 2.35);
 sun.position.set(-28, 46, 14);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -48,9 +48,12 @@ function outlineNuevo(th) {
     uniforms: { th: { value: th } },
     vertexShader: `#include <common>
 #include <skinning_pars_vertex>
+#include <morphtarget_pars_vertex>
 uniform float th;
 void main(){
-  vec3 transformed = position + normalize(normal) * th;
+  vec3 transformed = position;
+  #include <morphtarget_vertex>
+  transformed += normalize(normal) * th;
   #include <skinbase_vertex>
   #include <skinning_vertex>
   gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed,1.0);
@@ -88,7 +91,7 @@ function part(parent, geo, color, pos, opt = {}) {
   parent.add(m);
   return m;
 }
-const sph = (r) => new THREE.SphereGeometry(r, 32, 24);
+const sph = (r) => r < .18 ? new THREE.SphereGeometry(r, 9, 6) : r < .65 ? new THREE.SphereGeometry(r, 15, 10) : new THREE.SphereGeometry(r, 24, 16);
 const cap = (r, l) => new THREE.CapsuleGeometry(r, l, 8, 20);
 
 // ---------- cielo ----------
@@ -132,7 +135,7 @@ for (let i = 0; i < 16; i++) {
   geo.rotateX(-Math.PI / 2);
   const p = geo.attributes.position;
   const col = new Float32Array(p.count * 3);
-  const cA = new THREE.Color(0x58b33c), cB = new THREE.Color(0x86cf4a), cS = new THREE.Color(0xe9dc9f), c = new THREE.Color();
+  const cA = new THREE.Color(0x458e47), cB = new THREE.Color(0x9fc657), cS = new THREE.Color(0xe9dc9f), c = new THREE.Color();
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), h = hT(x, z);
     p.setY(i, h);
@@ -148,25 +151,46 @@ for (let i = 0; i < 16; i++) {
   ground.receiveShadow = true;
   scene.add(ground);
 
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshBasicMaterial({ color: 0x4fb4ea, transparent: true, opacity: 0.900 }));
+  // Bandas turquesas en el mar. Solo cambia un uniforme y no se renderiza la escena dos veces.
+  const mar = new THREE.ShaderMaterial({
+    transparent:true, depthWrite:false, uniforms:{reloj:{value:0}, cielo:{value:HORIZON}},
+    vertexShader:`varying vec3 mundo;
+      void main(){vec4 p=modelMatrix*vec4(position,1.); mundo=p.xyz; gl_Position=projectionMatrix*viewMatrix*p;}`,
+    fragmentShader:`varying vec3 mundo;uniform float reloj;uniform vec3 cielo;
+      void main(){
+        vec2 p=mundo.xz;float d=length(cameraPosition-mundo);
+        float r=sin(p.y*.61 + 1.7*sin(p.x*.22+reloj*.66)+reloj*.71);
+        float s=sin(p.x*.7+sin(p.y*.54-reloj*.92)+reloj*.48);
+        float brillo=smoothstep(1.6,1.91,r+s);
+        vec3 tinta=mix(vec3(.028,.31,.59),vec3(.062,.56,.67),.53+.3*s+.17*r);
+        tinta+=vec3(.33,.36,.28)*brillo*(1.-smoothstep(25.,124.,d));
+        gl_FragColor=vec4(mix(tinta,cielo,smoothstep(86.,540.,d)),.92);
+        #include <colorspace_fragment>
+      }`
+  });
+  scene.userData.mar=mar;
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400),mar);
   water.rotation.x = -Math.PI / 2; water.position.y = -6.93; // justo donde Santino ya no puede pasar: lo frena el agua, no una pared invisible
   scene.add(water);
 }
 
 // camino de tierra
+const trazoCamino = caminoPintado();
 {
-  const pos = [], idx = [];
+  const pos = [], idx = [], uv = [];
   let k = 0;
   for (let z = 14; z >= -260; z -= 1) {
-    const x = pathX(z), w = 1.500;
+    const x = pathX(z), w = 1.64 + 0.064 * Math.sin(z*1.11) + 0.083 * Math.cos(z*0.48);
+    uv.push(0,k/8,1,k/8);
     pos.push(x - w, hT(x - w, z) + 0.13, z, x + w, hT(x + w, z) + 0.13, z);
     if (k > 0) { const a = (k - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     k++;
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
   g.setIndex(idx); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, toon(0xecd9a4, { side: THREE.DoubleSide }));
+  const m = new THREE.Mesh(g, toon(0xffffff, { map: trazoCamino, side: THREE.DoubleSide }));
   m.receiveShadow = true;
   scene.add(m);
 }

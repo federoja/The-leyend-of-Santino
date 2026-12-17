@@ -19,16 +19,27 @@ const acto2 = { puente: new THREE.Group(), martina: null, letras: [], faroPuente
   acto2.faroPuente = faro(ax + 3, az + 1);
   // Martina espera del otro lado
   const m = acto2.martina = nene({ nombre: "Martina", piel: 0xf6cfae, pelo: 0x5a3320, remera: 0xff7fb0, pantalon: 0x7b5cc9, peinado: "colitas", nena: true, altura: 0.96 });
-  m.userData.x = -121; m.userData.z = -178; m.position.set(-121, hT(-121, -178), -178); m.rotation.y = 1.2;
+  m.userData.x = -121; m.userData.z = -178; m.position.set(-121, suelo(-121, -178), -178); m.rotation.y = 1.2;
   const cart = etiqueta("Martina"); cart.position.y = 1.35; m.add(cart);
   // las cinco vocales, escondidas entre los lapices
-  const tex = (ch, col) => { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"); x.fillStyle = col; x.fillRect(0, 0, 128, 128); x.strokeStyle = "rgba(255,255,255,.7)"; x.lineWidth = 10; x.strokeRect(9, 9, 110, 110);
-    x.fillStyle = "#fff"; x.font = "900 92px 'Arial Rounded MT Bold', Arial, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(ch, 64, 70); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
-  [["A", -128, -196, "#e8553f", "A, de árbol"], ["E", -150, -206, "#4a9fe0", "E, de estrella"], ["I", -172, -199, "#58b85c", "I, de imán"], ["O", -160, -232, "#f08a3c", "O, de oso"], ["U", -126, -228, "#b06fd8", "U, de uva"]].forEach(([l, x, z, col, dicho]) => {
-    for (let i = 0; i < 8 && (hT(x, z) < -5 || colisiones.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 1.6)); i++) x += 2.5;
-    const cubo = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), new THREE.MeshToonMaterial({ map: tex(l, col), gradientMap }));
-    cubo.add(new THREE.Mesh(cubo.geometry, outlineMat(0.04))); cubo.castShadow = true; cubo.position.set(x, hT(x, z) + 1.3, z); scene.add(cubo);
-    acto2.letras.push({ l, x, z, dicho, m: cubo, y: hT(x, z) + 1.3, faro: faro(x, z) });
+  CUENTOS.forEach(([l,x,z,col,dicho,sx,sz])=>{
+    // Las dos caras son legibles y siempre se ve el canto del medallón al girar.
+    const c=document.createElement("canvas");c.width=c.height=256;
+    const ctx=c.getContext("2d");
+    function circulo(r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(128,128,r,0,Math.PI*2);ctx.fill();}
+    circulo(128,"#fff3bd");circulo(122,"#ffa831");circulo(115,"#fff9dd");circulo(109,col);
+    ctx.strokeStyle="#ffffff99";ctx.lineWidth=4;ctx.setLineDash([6,8]);ctx.beginPath();ctx.arc(128,128,98,0,Math.PI*2);ctx.stroke();
+    ctx.font="900 158px Georgia,serif";ctx.textAlign="center";
+    ctx.fillStyle="#54284d88";ctx.fillText(l,128,186);ctx.fillStyle="#fffced";ctx.fillText(l,128,179);
+    const textura=new THREE.CanvasTexture(c);textura.colorSpace=THREE.SRGBColorSpace;
+    const ficha=new THREE.Group(),cara=new THREE.Mesh(new THREE.CircleGeometry(.783,48),new THREE.MeshBasicMaterial({map:textura}));
+    const canto=new THREE.Mesh(new THREE.CylinderGeometry(.777,.777,.213,48,1,true),new THREE.MeshLambertMaterial({color:0xffb347}));
+    canto.rotation.x=Math.PI/2;cara.position.z=.109;
+    const dorso=cara.clone();dorso.position.z=-.109;dorso.rotation.y=Math.PI;
+    ficha.add(cara,dorso,canto);const y=suelo(x,z)+1.51;
+    ficha.position.set(x,y,z);scene.add(ficha);
+    acto2.letras.push({l,x,z,sx,sz,col,dicho,m:ficha,y,faro:faro(x,z,.294,10)});
+
     borron(x + 3.2, z + 2.4, 1.0); if (l === "O" || l === "U") borron(x - 3, z - 2.5, 1.6);
   });
 }
@@ -48,9 +59,29 @@ const puenteRoto = new THREE.Group();
 function aplicarActos() {
   puenteRoto.visible = !P.fin1;
   acto2.puente.visible = acto2.martina.visible = P.fin1;
-  acto2.faroPuente.visible = P.fin1 && !P.martinaHablo;
+  acto2.faroPuente.visible = P.fin1 && !P.martinaHablo && J.x > -88;
   for (const o of acto2.letras) { const ver = P.martinaHablo && !P.vocales.includes(o.l); o.m.visible = ver; o.faro.visible = ver; }
 }
+// Acompaña la voz de Martina con las tres sílabas. Se cierra con el diálogo.
+const lectura=document.createElement("div");
+lectura.id="nombre-santi";lectura.hidden=true;lectura.setAttribute("aria-label","San, ti, no");
+lectura.innerHTML='<b>S<i>A</i>N</b><b>T<i>I</i></b><b>N<i>O</i></b>';
+document.body.append(lectura);
+document.head.insertAdjacentHTML("beforeend", `<style>
+  #nombre-santi{position:fixed;display:flex;gap:.18em;z-index:3;top:17%;left:50%;transform:translateX(-50%);pointer-events:none;
+    font:900 clamp(24px,7.7vh,64px)/1.15 Georgia,serif;color:#293656}
+  #nombre-santi[hidden]{display:none}
+  #nombre-santi b{background:#fff4cf;border:.055em solid #ffbe56;border-radius:.23em;box-shadow:0 .08em #9a4a39,0 .14em .2em #28133088;padding:.09em .24em;letter-spacing:.02em}
+  #nombre-santi i{font-style:normal;color:#df3956}
+  #nombre-santi b:nth-child(2) i{color:#087955}
+  #nombre-santi b:last-child i{color:#db5c17}
+  @media (prefers-reduced-motion:no-preference){
+    #nombre-santi b{animation:leerSanti .56s cubic-bezier(.21,.8,.26,1.21) both}
+    #nombre-santi b:nth-child(2){animation-delay:.38s}
+    #nombre-santi b:last-child{animation-delay:.76s}
+    @keyframes leerSanti{from{transform:translateY(.5em) scale(.56);opacity:0}70%{transform:translateY(-.1em) scale(1.13);background:#fff}to{transform:scale(1);opacity:1}}
+  }
+</style>`);
 // el bosque: vocales -> hojas de Fran -> aparece el Garabato -> al ganarle devuelve el lapiz magico
 const franHecho = () => !!(P.enc && P.enc.Fran && P.enc.Fran.paso >= 2);
 const martinaTiene = () => !P.martinaHablo || (!P.lapiz && ((P.vocales.length >= 5 && !P.martinaVocales) || (P.martinaVocales && franHecho() && !P.garabatoVisto)));
@@ -63,7 +94,7 @@ async function hablarConMartina() {
       ["Martina", "La Nube de los Nervios desparramó las vocales por todo el bosque. ¡Sin vocales no se puede leer!"],
       ["Martina", "Son cinco: A, E, I, O, U. Están donde hay una luz. ¿Me las traés?"],
     ]);
-    P.martinaHablo = true; guardar(); aplicarActos(); sonido.estrella();
+    P.martinaHablo = true; guardar(); aplicarActos(); sonido.estrella(); SENDEROS.mostrar();
     decirUnaVez("Buscá las cinco vocales. Están donde hay una luz.");
   } else if (P.vocales.length >= 5 && !P.martinaVocales && !P.lapiz) {
     await hablar([
@@ -72,7 +103,7 @@ async function hablarConMartina() {
       ["Martina", "Ay, mirá: mi amigo Fran está re triste. El viento le voló las hojas del cuaderno."],
       ["Martina", "Está ahí abajo, entre los lápices. ¿Le das una mano?"],
     ]);
-    P.martinaVocales = true; P.monedas += 30; guardar(); sonido.estrella(); FX.brillo(J.x, suelo(J.x, J.z) + 1.4, J.z);
+    P.martinaVocales = true; P.monedas += 30; SENDEROS.mostrar(); guardar(); sonido.estrella(); FX.brillo(J.x, suelo(J.x, J.z) + 1.4, J.z);
     decir("¡30 monedas! Ahora ayudá a Fran.");
   } else if (P.martinaVocales && franHecho() && !P.garabatoVisto && !P.lapiz) {
     await hablar([
@@ -116,29 +147,36 @@ function tickActos(dt, t) {
     if (f.vida <= 0) fugaces.splice(i, 1);
   }
   if (pausa || cine.activa || enCueva || dlg.abierto || tienda.abierta || !P.tut) return;
+  // Las salas están en el cielo, lejos de la posición exterior del edificio.
+  if(DUN.dentro){zonaActual="torre";return}
   // cambio de lugar
   let aca = "";
   for (const z of ZONAS) if (Math.hypot(J.x - z.c[0], J.z - z.c[1]) < z.r) aca = z.id;
+  if(P.fin1&&!P.martinaHablo&&acto2.enOrilla!==(J.x < -112)){
+    acto2.enOrilla=J.x < -112;pintarEstrellas();
+    if(acto2.enOrilla)SENDEROS.mostrar();
+  }
   if (aca !== zonaActual) {
     zonaActual = aca;
     const z = ZONAS.find((o) => o.id === aca);
-    if (z && !P.zonas.includes(aca)) { P.zonas.push(aca); guardar(); presentar(z); return; }
-    rotulo(z ? z.nombre : "La Pradera"); setTimeout(() => rotulo(""), 2600);
+    if (z && (aca!=="bosque" || P.fin1) && (aca!=="montes" || P.lapiz) && (aca!=="valle" || P.regla) && (!["pueblo","laguna"].includes(aca) || P.campana) && !P.zonas.includes(aca)) { P.zonas.push(aca); guardar(); presentar(z); return; }
+    if(!z || z.id!=="bosque") {rotulo(z ? z.nombre : "La Pradera"); setTimeout(() => rotulo(""), 2600);}
   }
   if (!P.fin1) { if (Math.hypot(J.x - PUENTE.a[0], J.z - PUENTE.a[1]) < 9) decirUnaVez("El puente está roto. Primero ayudá a tu familia: ¡papá lo puede arreglar!"); return; }
+  acto2.faroPuente.visible = !P.martinaHablo && J.x > -88;
   // Martina y las vocales
   const m = acto2.martina, dm = Math.hypot(m.userData.x - J.x, m.userData.z - J.z);
-  m.position.y = hT(m.userData.x, m.userData.z) + Math.abs(Math.sin(t * 5)) * (dm < 9 && !P.lapiz ? 0.08 : 0);
+  m.position.y = suelo(m.userData.x, m.userData.z) + Math.abs(Math.sin(t * 5)) * (dm < 9 && !P.lapiz ? 0.08 : 0);
   if (dm < 7) m.rotation.y += difAng(Math.atan2(J.x - m.userData.x, J.z - m.userData.z), m.rotation.y) * Math.min(1, dt * 5);
   m.userData.brazos[1].rotation.z = dm < 9 ? 2.6 + Math.sin(t * 9) * 0.3 : 0.22;
   if (dm < 3 && martinaTiene()) { hablarConMartina(); return; }
   if (P.martinaHablo) for (const o of acto2.letras) {
     if (!o.m.visible) continue;
-    o.m.rotation.y = t * 1.2; o.m.position.y = o.y + Math.sin(t * 2 + o.x) * 0.15;
+    o.m.rotation.y = Math.atan2(camera.position.x-o.x,camera.position.z-o.z)+.13*Math.sin(t*2.8+o.x); o.m.position.y = o.y + Math.sin(t * 2 + o.x) * 0.15;
     if (Math.hypot(o.x - J.x, o.z - J.z) < 1.5) {
       P.vocales.push(o.l); guardar(); aplicarActos(); sonido.estrella(); FX.brillo(o.x, o.y, o.z); FX.anillo(o.x, o.y - 1, o.z, 0xffe14a, 2.2, 0.45);
       decir(`¡La ${o.dicho}! ${P.vocales.length < 5 ? "Van " + P.vocales.length + " de 5." : "¡Ya tenés las cinco! Volvé con Martina."}`);
-      pintarEstrellas();
+      BOSQUE.festejar(o); SENDEROS.mostrar(); pintarEstrellas();
     }
   }
 }

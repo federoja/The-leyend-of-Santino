@@ -106,6 +106,7 @@ const faros = {};
 for (const k of ["papa", "mama", "abuelo", "abuela", "tio"]) faros[k] = faro(LUG[k][0], LUG[k][1], 0.6, 24);
 
 // taller de papa: hay que traerle tres maderas
+let mesaVieja, posteTaller;
 const maderas = [];
 {
   const x = 7.7, z = -25, g = new THREE.Group();
@@ -118,7 +119,7 @@ const maderas = [];
   part(g, new THREE.BoxGeometry(0.36, 0.28, 0.02), 0xffffff, [0.3, 0.87, 0.1], { r: [-Math.PI / 2, 0, 0.2], outline: false });
   g.position.set(x, suelo(x, z), z); g.rotation.y = -0.5; scene.add(g);
   colisiones.push({ x, z, r: 0.85 });
-  poste(4.6, -22.2, "🔨");
+  mesaVieja=g;posteTaller=poste(4.6,-22.2,"🔨");
   [[16, -31], [-3, -44], [12, -12]].forEach(([mx, mz], i) => {
     const m = new THREE.Group();
     part(m, new THREE.CylinderGeometry(0.16, 0.16, 0.9, 12), 0xa9713f, [0, 0.17, 0], { r: [0, 0, Math.PI / 2] });
@@ -171,12 +172,13 @@ const ovillos = [];
     const [x, z] = lado === 0 ? [HUE.x + k, HUE.z - 3] : lado === 1 ? [HUE.x + 3, HUE.z + k] : lado === 2 ? [HUE.x - k, HUE.z + 3] : [HUE.x - 3, HUE.z - k];
     pts.push([x, z]);
   }
+  const cercaHuerta=new THREE.Group(); scene.add(cercaHuerta);
   pts.forEach(([x, z], i) => {
     const [nx, nz] = pts[(i + 1) % pts.length];
-    part(scene, new THREE.BoxGeometry(0.14, 1.15, 0.14), 0xfff4dd, [x, suelo(x, z) + 0.5, z]);
+    part(cercaHuerta, new THREE.BoxGeometry(0.14, 1.15, 0.14), 0xfff4dd, [x, suelo(x, z) + 0.5, z]);
     const hueco = Math.abs(x - (HUE.x + 3)) < 0.01 && z === HUE.z;      // por aca pasa Lola
     for (const h of hueco ? [0.92] : [0.4, 0.92]) {
-      const r = part(scene, new THREE.BoxGeometry(0.07, 0.12, 1.04), 0xfff4dd, [(x + nx) / 2, (suelo(x, z) + suelo(nx, nz)) / 2 + h, (z + nz) / 2], { outline: false });
+      const r = part(cercaHuerta, new THREE.BoxGeometry(0.07, 0.12, 1.04), 0xfff4dd, [(x + nx) / 2, (suelo(x, z) + suelo(nx, nz)) / 2 + h, (z + nz) / 2], { outline: false });
       r.lookAt(nx, suelo(nx, nz) + h, nz);
     }
     for (const f of [0, 0.5]) colisiones.push({ x: x + (nx - x) * f, z: z + (nz - z) * f, r: 0.3 });
@@ -189,8 +191,9 @@ const ovillos = [];
   });
   for (let i = 0; i < 12; i++) {
     const x = HUE.x - 2 + (i % 4) * 1.3, z = HUE.z - 1.6 + Math.floor(i / 4) * 1.6;
-    part(scene, sph(0.2), i % 3 ? 0x3f9a3a : 0xf08a3c, [x, suelo(x, z) + 0.12, z], { s: [1, 0.8, 1], outline: false });
+    part(cercaHuerta, sph(0.2), i % 3 ? 0x3f9a3a : 0xf08a3c, [x, suelo(x, z) + 0.12, z], { s: [1, 0.8, 1], outline: false });
   }
+  fundirColor(cercaHuerta);
   poste(-35.6, -79.4, "🧶");
 }
 const PASO_LOLA = [[-36.2, -77.5], [-37.7, -77.5]];
@@ -215,22 +218,44 @@ let sigPiedra = 0, piedraAhora = -1;
 let kiosquero;
 {
   const [x, z] = LUG.kiosco, g = new THREE.Group();
-  part(g, new THREE.BoxGeometry(2.6, 1.0, 0.9), 0xf4c430, [0, 0.5, 0]);
-  part(g, new THREE.BoxGeometry(2.8, 0.1, 1.1), 0xfff1d6, [0, 1.03, 0]);
-  for (const sx of [-1.25, 1.25]) for (const sz of [-0.9, 0.5]) part(g, new THREE.CylinderGeometry(0.06, 0.06, 2.5, 8), 0xffffff, [sx, 1.25, sz], { outline: false });
-  for (let i = 0; i < 7; i++) part(g, new THREE.BoxGeometry(0.42, 0.1, 2.1), i % 2 ? 0xffffff : 0xe8553f, [-1.26 + i * 0.42, 2.56 + 0.0, -0.15], { r: [0.16, 0, 0], outline: false });
-  [[-0.8, 0xe8382f], [-0.3, 0x58b85c], [0.2, 0x4a9fe0], [0.7, 0xb06fd8]].forEach(([sx, c]) => part(g, sph(0.11), c, [sx * 1.3, 1.18, 0.3], { outline: false }));
-  const cart = etiqueta("KIOSCO"); cart.position.set(0, 3.1, 0); cart.scale.multiplyScalar(1.5); g.add(cart);
-  const mon = icono("💰", 0.7); mon.position.set(0, 3.85, 0); g.add(mon);
-  kiosquero = nene({ nombre: "Kiosquero", piel: 0xe9b98f, pelo: 0x4a4a4a, remera: 0x58b85c, pantalon: 0x2d3a66, peinado: "corto", altura: 1.6, delantal: 0xffffff, bigote: true });
-  scene.remove(kiosquero); g.add(kiosquero); kiosquero.position.set(0, 0.42, -0.7);
+  cargaMoldes.then(() => g.add(MOLDES.puesto));
+  const cart = etiqueta("KIOSCO"); cart.position.set(0, 2.95, 0); cart.scale.multiplyScalar(1.5); g.add(cart);
+  const mon = icono("💰", 0.7); mon.position.set(0, 3.7, 0); g.add(mon);
+  kiosquero = nene({ nombre: "Kiosquero", altura: 1.6 });
+  // atiende parado al lado del carrito
   g.position.set(x, suelo(x, z), z); g.rotation.y = -0.75; scene.add(g);
-  colisiones.push({ x, z, r: 1.35 }, { x: x - 0.9, z: z + 0.85, r: 0.7 }, { x: x + 0.9, z: z - 0.85, r: 0.7 });
+  const en = (lx, lz) => [x + lx * Math.cos(g.rotation.y) + lz * Math.sin(g.rotation.y), z - lx * Math.sin(g.rotation.y) + lz * Math.cos(g.rotation.y)], [kx, kz] = en(-1.75, 0.5);
+  scene.remove(kiosquero); g.add(kiosquero); kiosquero.position.set(-1.75, suelo(kx, kz) - suelo(x, z), 0.5);
+  for (const [lx, r] of [[-0.8, 0.75], [0, 0.8], [0.8, 0.75]]) { const [cx, cz] = en(lx, 0); colisiones.push({ x: cx, z: cz, r }); }
+  colisiones.push({ x: kx, z: kz, r: 0.4 });
 }
 // arbustos: al cortarlos dan monedas y despues vuelven a crecer
 const arbustos = [];
 {
   const az = mulberry32(99);
+  const muestra = new THREE.Group();
+  part(muestra,sph(.55),0x288544,[0,.4,0],{s:[1.1,.85,1]});
+  part(muestra,sph(.4),0x62b844,[.4,.5,.15]);
+  part(muestra,sph(.36),0x359a42,[-.42,.38,-.1]);
+  for(let j=0;j<4;j++)part(muestra,sph(.067),0xff5874,[Math.cos(j*1.7)*.4,.62+(j%2)*.12,Math.sin(j*1.7)*.4],{outline:false});
+  const p=fundirColor(muestra);
+  const hojas=new THREE.InstancedMesh(p.geometry,p.material,32), silueta=new THREE.InstancedMesh(p.geometry,bordeInst(.011),32);
+  hojas.castShadow=hojas.receiveShadow=true; silueta.instanceMatrix=hojas.instanceMatrix;
+  scene.add(hojas,silueta);
+  const vacio=new THREE.Matrix4().makeScale(0,0,0);
+  scene.userData.animarArbustos=()=>{
+    let cambio=false;
+    for(let i=0;i<arbustos.length;i++) {
+      const g=arbustos[i].g;
+      g.updateMatrix();
+      if(g.visible===g.userData.antes &&
+        g.userData.ultima && g.userData.ultima.equals(g.matrix))continue;
+      hojas.setMatrixAt(i,g.visible?g.matrix:vacio);
+      (g.userData.ultima ||= new THREE.Matrix4()).copy(g.matrix);
+      g.userData.antes=g.visible; cambio=true;
+    }
+    if(cambio)hojas.instanceMatrix.needsUpdate=true;
+  };
   for (let i = 0; i < 800 && arbustos.length < 32; i++) {
     const x = -46 + 98 * az(), z = -122 + 114 * az();
     if (enCamino(x, z, 1.5) || Math.hypot(x + 26, z + 34) < 9) continue;
@@ -238,12 +263,10 @@ const arbustos = [];
     if (Object.values(LUG).some(([lx, lz]) => Math.hypot(x - lx, z - lz) < 6)) continue;
     if (arbustos.some((a) => Math.hypot(x - a.x, z - a.z) < 5)) continue;
     const g = new THREE.Group();
-    part(g, sph(0.55), 0x2f8f3a, [0, 0.4, 0], { s: [1.1, 0.85, 1] });
-    part(g, sph(0.4), 0x46a84a, [0.4, 0.5, 0.15]);
-    part(g, sph(0.36), 0x2f8f3a, [-0.42, 0.38, -0.1]);
-    for (let j = 0; j < 4; j++) part(g, sph(0.06), 0xff5a7a, [Math.cos(j * 1.7) * 0.4, 0.62 + (j % 2) * 0.12, Math.sin(j * 1.7) * 0.4], { outline: false });
+    // El grupo vacío sigue llevando la posición, el rebote y el crecimiento.
     g.position.set(x, suelo(x, z), z); scene.add(g);
     arbustos.push({ g, x, z, vuelve: 0, crece: 1 });
   }
+  hojas.count=silueta.count=arbustos.length; scene.userData.animarArbustos();
 }
 

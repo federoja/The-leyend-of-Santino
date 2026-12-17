@@ -23,8 +23,10 @@ function bloqueAlto(x, z, pie) {
   for (const p of PISOS) if (p.salto && p.activo() && p.y > pie + 0.6 && Math.hypot(x - p.x, z - p.z) < p.r && Math.hypot(J.x - p.x, J.z - p.z) >= p.r) return true;
   return false;
 }
-const suelo = (x, z) => enCueva ? CUE.y : Math.max(hT(x, z) + (z < 14 && z > -260 && Math.abs(x - pathX(z)) < 1.5 ? 0.13 : 0), enPuente(x, z) ? PUENTE.y : -99, pisoEn(x, z), puenteEn(x, z));
-colisiones.push({ x: -26, z: -34, r: 5.6 });
+// el piso de la cueva vale solo cerca de la cueva: las casas terminan de cargar en segundo plano y, si Santino ya esta
+// adentro (Saltar o Continuar), se apoyaban ahi abajo y la pradera quedaba vacia
+const suelo = (x, z) => enCueva && Math.hypot(x - CUE.x, z - CUE.z) < 60 ? CUE.y : Math.max(hT(x, z) + ((z < 14 && z > -260 && Math.abs(x-pathX(z))<1.5) || (z < -12 && z > -245 && x>-182 && x<49 && enCamino(x,z,-.94)) ? .13 : 0), enPuente(x, z) ? PUENTE.y : -99, pisoEn(x, z), puenteEn(x, z));
+// Las colisiones de la familia se instalan con los edificios.
 const J = { x: 0, z: 5, rumbo: Math.PI, alto: 0, vy: 0, vidas: 4, maxVidas: 5, energia: 1, cansado: false,
   estrellas: 0, inmune: 0, ataque: 0, pego: false, ex: 0, ez: 0, vel: 0, corre: false };
 let jugando = false, pausa = false;
@@ -35,8 +37,53 @@ const GUARDADO = PRUEBA ? "santino-prueba" : "santino-aventura-v3";
 const P = { intro: false, espada: false, mochila: false, mapa: false, capa: false, reloj: false, est: [], mad: [], manz: [], ladron: [],
   cavado: false, lana: false, piedras: false, monedas: 0, corExtra: 0, zapas: false, crayon: false, iman: false, fin1: false, vioMoneda: false, bonoEst: false, tut: false, papaHablo: false,
   tormenta: false, nEst: 0, vioEstrella: false, zonas: [], martinaHablo: false, vocales: [], lapiz: false };
-try { Object.assign(P, JSON.parse(localStorage.getItem(GUARDADO) || "{}")); } catch (e) {}
-const guardar = () => { try { localStorage.setItem(GUARDADO, JSON.stringify(P)); } catch (e) {} };
+// Visita jugable independiente de la historia y del tutorial.
+if(VISITA&&!VISITA_CINE)Object.assign(P,{
+  intro:true,tut:true,avisoCapa:true,papaHablo:true,espada:true,mochila:true,mapa:true,capa:true,reloj:true,fin1:true,
+  vioEstrella:true,vioMoneda:true,martinaHablo:true,martinaVocales:true,garabatoVisto:true,jefeBosque:true,lapiz:true,
+  alenaHablo:true,numRobados:true,jefeMontana:true,regla:true,portonValle:true,tobiasHablo:true,trompoVisto:true,
+  mancha:["Ramiro","Neytan","Lennon"],jefeValle:true,campana:true,zonas:["pradera","bosque","montes","valle","pueblo"],
+  descanso:{x:-176,z:-44,yaw:Math.PI/2,rumbo:-Math.PI/2}
+});
+if(DEMO_LAGUNA){
+  P.zonas.push("laguna");P.llavePueblo=true;
+  P.descanso={x:222,z:-48,yaw:-Math.PI/2,rumbo:Math.PI/2};
+}
+if(DEMO_TORRE){
+  P.zonas.push("laguna","torre");P.llavePueblo=P.llaveLaguna=P.cofreLaguna=true;P.enTorre=true;
+  const visitaFinal=new URLSearchParams(location.search).get("mision");
+  if(["nube","timbre"].includes(visitaFinal)){
+    P.torrePiso=3;P.enTorre=false;P.torre=true;P.notasTorre=visitaFinal==="timbre"?3:0;
+  }
+  if(visitaFinal==="engranajes"){
+    P.torrePiso=1;P.escaleraTorre=0;P.torreCofres=[0];
+  }
+}
+const datosPrevios = leerDatos(GUARDADO);
+for (const k of Object.keys(datosPrevios)) {
+  if (k === "__proto__" || k === "constructor") continue;
+  if (k in P && (typeof P[k] !== typeof datosPrevios[k] || Array.isArray(P[k]) !== Array.isArray(datosPrevios[k]))) continue;
+  P[k] = datosPrevios[k];
+}
+const indicadorDatos = document.createElement("div");
+indicadorDatos.setAttribute("role", "status");
+indicadorDatos.id = "guardando";
+document.body.append(indicadorDatos);
+let avisoTimer;
+function avisoDatos(ok) {
+  clearTimeout(avisoTimer);
+  indicadorDatos.textContent = ok ? "✓ Guardado" : "No se pudo guardar en este dispositivo";
+  indicadorDatos.classList.toggle("error", !ok);
+  indicadorDatos.style.opacity = "1";
+  avisoTimer = setTimeout(() => indicadorDatos.style.opacity = "0", ok ? 1550 : 5200);
+}
+function guardar(notificar = false) {
+  if(PASEO||VISITA)return false;
+  try { localStorage.setItem(GUARDADO, JSON.stringify(P)); }
+  catch { avisoDatos(false); return false; }
+  if (notificar === true) avisoDatos(true);
+  return true;
+}
 const OBJETOS = ["espada", "mochila", "mapa", "capa", "reloj"];
 const cam = { yaw: 0, pitch: 0.26, dist: 4.3, libre: 0 };
 const B0 = new THREE.Vector3();

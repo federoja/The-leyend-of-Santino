@@ -6,18 +6,20 @@ if (!Array.isArray(P.vecinos)) P.vecinos = [];
 // --- caminitos desde el camino principal hasta los lugares nuevos
 function caminito(puntos, ancho = 1.3, color = 0xecd9a4) {
   const curva = new THREE.CatmullRomCurve3(puntos.map(([x, z]) => new THREE.Vector3(x, 0, z)));
-  const n = Math.ceil(curva.getLength()), pos = [], idx = [], p = new THREE.Vector3(), tg = new THREE.Vector3();
+  const n = Math.ceil(curva.getLength()), pos = [], idx = [], uv = [], p = new THREE.Vector3(), tg = new THREE.Vector3();
   for (let i = 0; i <= n; i++) {
+    uv.push(0,i/8,1,i/8);
     curva.getPointAt(i / n, p); curva.getTangentAt(i / n, tg);
     const nx = -tg.z, nz = tg.x;
     for (const s of [-1, 1]) { const x = p.x + nx * ancho * s, z = p.z + nz * ancho * s; pos.push(x, hT(x, z) + 0.14, z); }
     if (i) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, toon(color, { side: THREE.DoubleSide })); m.receiveShadow = true; scene.add(m);
+  g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  const m = new THREE.Mesh(g, toon(color, { side: THREE.DoubleSide, map: trazoCamino })); m.receiveShadow = true; scene.add(m);
   return curva;
 }
-for (const c of CAMINITOS) caminito(c);
+for (const c of CAMINITOS) caminito(c, DESVIOS.includes(c)?1.04:1.3, LIBROS.includes(c)?0xffecdf:0xffffff);
 const PUENTES_TIERRA = [];
 function puenteTierra(puntos) {
   const seg = [];
@@ -57,6 +59,7 @@ poste(pathX(-42) - 3.5, -40, "🏫"); poste(pathX(-58) + 3.5, -60, "🌈");
   let n = 0, intentos = 0;
   while (n < N && intentos++ < N * 8) {
     const x = -205 + az() * 410, z = -330 + az() * 350;
+    if (Math.hypot(x-PC[0],z-PC[1])<50) continue;
     if (x > -112 && x < 112 && z > -172 && z < 16) continue; // ahi ya hay pasto
     const y = hT(x, z);
     if (y < -6.4) continue;
@@ -66,7 +69,7 @@ poste(pathX(-42) - 3.5, -40, "🏫"); poste(pathX(-58) + 3.5, -60, "🌈");
     const s = 0.55 + az() * 0.45; d.scale.set(s * 2.0, s * 1.15, s); d.updateMatrix(); mesh.setMatrixAt(n, d.matrix); rand[n] = az(); n++;
   }
   mesh.count = n; blade.setAttribute("aRand", new THREE.InstancedBufferAttribute(rand, 1));
-  mesh.frustumCulled = false; scene.add(mesh); scene.userData.pasto3 = mesh; PASO2.nPasto3 = n;
+  scene.userData.pasto3 = sectoresPasto(mesh, 48); PASO2.nPasto3 = n;
 }
 // --- pasto de las tierras nuevas
 {
@@ -78,50 +81,25 @@ poste(pathX(-42) - 3.5, -40, "🏫"); poste(pathX(-58) + 3.5, -60, "🌈");
   while (n < N && intentos++ < N * 6) {
     const t = TIERRAS[n % 2], a = az() * 6.283, rr = Math.sqrt(az()) * t.r * 0.9, x = t.c[0] + Math.cos(a) * rr, z = t.c[1] + Math.sin(a) * rr, y = hT(x, z);
     if (y < -5.8 || enCamino(x, z, 0.2)) continue;
-    if (t.id === "pueblo" && Math.hypot(x - PC[0], z - PC[1]) < 15) continue;
-    if (t.id === "laguna" && y < AGUA + 0.25) continue;
+    if (Math.hypot(x - PC[0], z - PC[1]) < 50) continue;
+    if (t.id === "laguna" && (y < AGUA + .25 || (Math.abs(z-LC[1])<4 && x<LC[0]))) continue;
     d.position.set(x, y, z); d.rotation.set(0, az() * 3.14, 0);
     const s = 0.45 + az() * 0.4; d.scale.set(s * 1.3, s, s); d.updateMatrix(); mesh.setMatrixAt(n, d.matrix); rand[n] = az(); n++;
   }
   mesh.count = n; blade.setAttribute("aRand", new THREE.InstancedBufferAttribute(rand, 1));
-  mesh.frustumCulled = false; scene.add(mesh); scene.userData.pasto2 = mesh; PASO2.nPasto = n;
+  scene.userData.pasto2 = sectoresPasto(mesh, 48); PASO2.nPasto = n;
 }
 
-// --- Pueblo del Guardapolvo: la primaria, la plaza con el pozo y las casas de los chicos de guardapolvo
+// Las calles y los edificios están en 19e-pueblo.
 const pueblo = (async () => {
-  const C = (n, col) => KKR.casa + (col ? `${col}/building_${n}_${col}.gltf` : `neutral/building_${n}.gltf`);
-  const [cx, cz] = PC, mirar = (x, z) => Math.atan2(cx - x, cz - z);
-  const lista = [
-    // [archivo, angulo (grados, 0 = norte), distancia, escala, cartel]
-    [C("castle", "blue"), 180, 30, 6.5, "Escuela Primaria"],
-    [C("home_A", "red"), 225, 24, 8], [C("home_B", "yellow"), 252, 25, 8], [C("market", "green"), 290, 22, 7.5, "Librería"],
-    [C("tavern", "red"), 322, 24, 7, "Panadería"], [C("home_A", "blue"), 140, 25, 8], [C("home_B", "green"), 115, 26, 8],
-    [C("blacksmith", "yellow"), 50, 25, 7, "Taller"], [C("home_A", "yellow"), 25, 26, 8], [C("windmill", "green"), 330, 44, 7],
-    [C("home_B", "red"), 205, 44, 8], [C("watermill", "blue"), 150, 46, 7],
-  ];
-  const [pozo, ...plantillas] = await Promise.all([kk(C("well", "blue")), ...lista.map((l) => kk(l[0]))]);
-  ponerKK(pozo, cx, cz, 6.5, 0); colisiones.push({ x: cx, z: cz, r: 2.6 });
-  lista.forEach(([, ang, dist, esc, cartel], i) => {
-    const a = ang * Math.PI / 180, x = cx + Math.sin(a) * dist, z = cz - Math.cos(a) * dist;
-    const g = ponerKK(plantillas[i], x, z, esc, mirar(x, z));
-    if (!g) return;
-    const caja = new THREE.Box3().setFromObject(g), r = Math.max(caja.max.x - caja.min.x, caja.max.z - caja.min.z) * 0.42;
-    colisiones.push({ x, z, r });
-    if (cartel) { const e = etiqueta(cartel, 320); e.position.set(x, caja.max.y + 0.8, z); e.scale.multiplyScalar(2.2); scene.add(e); lejano(e, x, z); }
-  });
-  // cosas de pueblo: barriles, cajones, bolsas y banderas
-  const props = await Promise.all(["props/barrel.gltf", "props/crate_A_big.gltf", "props/sack.gltf", "props/flag_red.gltf", "props/flag_yellow.gltf", "props/flag_blue.gltf", "props/bucket_water.gltf"].map((p) => kk(KKR.deco + p)));
-  [[0, 296, 15], [1, 300, 17.5], [2, 285, 16.5], [0, 60, 18], [1, 64, 20], [6, 10, 6], [2, 330, 17]].forEach(([k, ang, dist]) => {
-    const a = ang * Math.PI / 180, x = cx + Math.sin(a) * dist, z = cz - Math.cos(a) * dist; ponerKK(props[k], x, z, 5, a); colisiones.push({ x, z, r: 0.9 });
-  });
-  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + 0.2, x = cx + Math.sin(a) * 13, z = cz - Math.cos(a) * 13; ponerKK(props[3 + (i % 3)], x, z, 5, a); }
+  const [cx,cz]=PC;
   // arboles y arbustos alrededor
   const [arbA, arbB, arbC, arbusto, piedra] = await Promise.all(["Tree_1_A_Color1", "Tree_2_A_Color1", "Tree_3_A_Color1", "Bush_1_A_Color1", "Rock_1_A_Color1"].map((n) => kk(KKR.bosque + n + ".gltf")));
   const az = mulberry32(91), arboles = [[], [], []], arbustos = [], piedras = [];
   for (let i = 0; i < 140; i++) {
-    const a = az() * 6.283, r = 30 + az() * 62, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+    const a = az() * 6.283, r = 46 + az() * 46, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
     if (hT(x, z) < -5 || colisiones.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 3)) continue;
-    if (Math.abs(z - cz) < 5 && x > cx) continue;                     // la entrada desde el camino
+    if ((Math.abs(z-cz)<6&&x>cx)||(z<cz-39&&z>cz-71&&Math.abs(x-cx)<43))continue;                     // la entrada desde el camino
     const k = az();
     if (k < 0.55) { const s = 1.4 + az() * 1.1; arboles[i % 3].push([x, z, s, az() * 6.3]); colisiones.push({ x, z, r: 0.55 * s, tipo: "arbol", s }); }
     else if (k < 0.85) arbustos.push([x, z, 1.5 + az(), az() * 6.3]);
@@ -146,7 +124,7 @@ const pueblo = (async () => {
 ].forEach(([nombre, piel, pelo, peinado, nena, altura, ang, dist, lineas]) => {
   const a = ang * Math.PI / 180, x = PC[0] + Math.sin(a) * dist, z = PC[1] - Math.cos(a) * dist;
   const g = nene({ nombre, piel, pelo, remera: 0xf7f8fc, pantalon: 0x3b4f7a, peinado, nena, altura, zapas: 0x3a3a3a });
-  g.userData.x = x; g.userData.z = z; g.position.set(x, suelo(x, z), z); g.rotation.y = Math.atan2(PC[0] - x, PC[1] - z) + Math.PI;
+  g.userData.x = x; g.userData.z = z; g.position.set(x, suelo(x, z), z); g.rotation.y = Math.atan2(PC[0] - x, PC[1] - z);
   const c = etiqueta(nombre); c.position.y = altura + 0.45; g.add(c);
   PASO2.vecinos.push({ vecino: true, nombre, x, z, g, lineas, file: "vecino" }); lejano(g, x, z);
 });
@@ -155,7 +133,7 @@ async function hablarVecino(v) {
   await hablar(v.lineas);
   pausa = false;
   if (!P.vecinos.includes(v.nombre)) {
-    P.vecinos.push(v.nombre); guardar(); ganarMoneda(5); FX.brillo(J.x, suelo(J.x, J.z) + 1.4, J.z);
+    P.vecinos.push(v.nombre); ganarMoneda(5); guardar(); FX.brillo(J.x, suelo(J.x, J.z) + 1.4, J.z);
     decir(P.vecinos.length >= 4 ? "¡Hablaste con todos los chicos del pueblo! Ya sabés un montón de la primaria." : `¡5 monedas! Te faltan ${4 - P.vecinos.length} chicos para conocer.`);
     if (P.vecinos.length >= 4) gesticular("festejo", 1.6);
   }
@@ -164,56 +142,8 @@ async function hablarVecino(v) {
 [[-150, -20, 1.0, "comun"], [-160, -75, 0.9, "tinta"], [-200, -110, 1.0, "saltarin"], [-265, -95, 1.0, "coraza"], [-280, -20, 1.6, "grande"],
  [-240, 20, 0.9, "tinta"], [-185, 15, 1.0, "saltarin"]].forEach(([x, z, s, clase]) => { borron(x, z, s); prepararBorron(borrones[borrones.length - 1], clase); });
 
-// --- Laguna de los Colores: agua de arcoiris, hojas para saltar, una plataforma que va y viene y un cofre en la isla
-const matLaguna = new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false, uniforms: { t: { value: 0 } },
-  vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-  fragmentShader: `uniform float t; varying vec2 vP;
-    vec3 arcoiris(float h){ return 0.5 + 0.5 * cos(6.2832 * (h + vec3(0.0, 0.33, 0.67))); }
-    void main(){ float r = length(vP), a = atan(vP.y, vP.x);
-      float h = r * 0.035 - t * 0.04 + sin(a * 3.0 + t * 0.5) * 0.04;
-      vec3 c = mix(arcoiris(h), vec3(1.0), 0.42);
-      float onda = smoothstep(0.92, 1.0, sin(r * 1.3 - t * 2.2) * 0.5 + 0.5);
-      c = mix(c, vec3(1.0), onda * 0.35);
-      c = mix(c, vec3(1.0), smoothstep(30.0, 33.0, r) * 0.6);
-      gl_FragColor = vec4(c, 0.88);
-      #include <colorspace_fragment>
-    }`,
-});
+// El muelle, la isla y el agua se construyen en 19f-laguna.
 {
-  const agua = PASO2.agua = new THREE.Mesh(new THREE.CircleGeometry(33, 96), matLaguna);
-  agua.rotation.x = -Math.PI / 2; agua.position.set(LC[0], AGUA, LC[1]); agua.renderOrder = 1; scene.add(agua);
-  // la isla del medio
-  const isla = new THREE.Group(); isla.position.set(LC[0], AGUA, LC[1]); scene.add(isla);
-  part(isla, new THREE.CylinderGeometry(5.2, 5.8, 4, 40), 0x7fcf5a, [0, -1.4, 0]);
-  part(isla, new THREE.CylinderGeometry(5.9, 6.0, 0.4, 40), 0xf3e6b8, [0, -1.0, 0], { outline: false });
-  PISOS.push({ x: LC[0], z: LC[1], r: 5.2, y: AGUA + 0.6, activo: () => true });
-  // hojas de nenufar para ir saltando (hay que saltar: entre una y otra hay agua)
-  const colsHoja = [0x58b85c, 0x6fcf6a, 0x4aa85a];
-  const hojas = [[-28.4, 0], [-24.8, 0], [-21.2, 0]];
-  hojas.forEach(([dx, dz], i) => {
-    const x = LC[0] + dx, z = LC[1] + dz;
-    const h = part(scene, new THREE.CylinderGeometry(1.4, 1.4, 0.18, 28), colsHoja[i % 3], [x, AGUA + 0.1, z]);
-    const flor = part(h, sph(0.28), 0xff9fd0, [0.5, 0.2, 0.3], { outline: false }); flor.scale.y = 0.6;
-    PISOS.push({ x, z, r: 1.4, y: AGUA + 0.19, activo: () => true });
-  });
-  // la plataforma que va y viene, entre las hojas y la isla
-  kk(KKR.plat + "blue/platform_4x4x1_blue.gltf").then((pl) => {
-    const g = ponerKK(pl, LC[0] - 12.3, LC[1], 0.8, 0, AGUA - 0.55);
-    const pis = { x: LC[0] - 12.3, z: LC[1], r: 1.7, y: AGUA + 0.27, activo: () => true, mueve: true, g, x0: LC[0] - 12.3, amp: 3.7 };
-    PISOS.push(pis); PASO2.plataformas.push(pis);
-  });
-  // el cofre en la isla
-  kk(KKR.mazmo + "chest.gltf").then((pl) => {
-    const g = PASO2.cofre = ponerKK(pl, LC[0] + 1.5, LC[1] - 1, 1.0, -Math.PI / 2, AGUA + 0.6);
-    if (!g) return;
-    g.traverse((o) => { if (o.isMesh && /lid|top|tapa/i.test(o.name)) PASO2.tapa = o; });
-    if (P.cofreLaguna && PASO2.tapa) PASO2.tapa.rotation.x = -1.2;
-  });
-  // arcos de colores en la orilla y la playa de entrada
-  Promise.all(["red/arch_wide_red", "yellow/arch_wide_yellow", "green/arch_wide_green", "blue/arch_wide_blue"].map((n) => kk(KKR.plat + n + ".gltf"))).then((arcos) => {
-    arcos.forEach((pl, i) => { const a = Math.PI + (i - 1.5) * 0.5, x = LC[0] + Math.cos(a) * 40, z = LC[1] + Math.sin(a) * 40; ponerKK(pl, x, z, 1.6, -a + Math.PI / 2); });
-  });
   Promise.all(["Bush_2_A_Color1", "Bush_4_A_Color1", "Rock_3_A_Color1", "Tree_4_A_Color1", "Tree_2_C_Color1"].map((n) => kk(KKR.bosque + n + ".gltf"))).then(([b1, b2, roca, arb1, arb2]) => {
     const az = mulberry32(55), L = [[], [], [], [], []];
     for (let i = 0; i < 150; i++) {
@@ -233,23 +163,15 @@ const matLaguna = new THREE.ShaderMaterial({
     scene.add(im);
   }
 }
-const aguaEn = (x, z) => Math.hypot(x - LC[0], z - LC[1]) < 33 && hT(x, z) < AGUA - 0.05 && pisoEn(x, z) < -90;
+const aguaEn = (x, z) => Math.hypot(x - LC[0], z - LC[1]) < 33 && hT(x, z) < AGUA - 0.05 && pisoEn(x, z) < -90 && puenteEn(x,z)<-90;
 [[205, -20, 1.0, "tinta"], [215, -95, 1.0, "saltarin"], [300, -100, 0.9, "coraza"], [310, -10, 1.0, "tinta"], [250, 10, 1.5, "grande"]]
   .forEach(([x, z, s, clase]) => { borron(x, z, s); prepararBorron(borrones[borrones.length - 1], clase); });
-async function abrirCofre() {
-  P.cofreLaguna = true; guardar(); pausa = true; sonido.magia(); SENTIR.cofre(LC[0] + 1.5, AGUA + 0.6, LC[1] - 1);
-  const t0 = PASO2.tapa;
-  await tw(0.5, (q) => { if (t0) t0.rotation.x = -1.2 * suave(q); else PASO2.cofre.scale.setScalar(1.0 * (1 + 0.15 * Math.sin(q * Math.PI))); });
-  const y = AGUA + 1.6; for (let i = 0; i < 6; i++) setTimeout(() => FX.brillo(LC[0] + 1.5, y, LC[1] - 1, [0xffe14a, 0xff7fb0, 0x7fd8ff][i % 3]), i * 120);
-  ganarMoneda(40); P.llaveLaguna = true; guardar(); mostrarPremio("llaveLaguna"); pausa = false; gesticular("festejo", 1.6);
-  decir("💭 ¡El cofre de la laguna! ¡40 monedas y la llave rosa de la Torre!");
-}
 
 // --- un clima para cada lugar: color del cielo, luz y particulas
 const hemi = scene.children.find((o) => o.isHemisphereLight);
 const AMB0 = { hor: HORIZON.clone(), top: sky.material.uniforms.top.value.clone(), mid: sky.material.uniforms.mid.value.clone(), hemi: hemi.intensity, sol: sun.intensity, solC: sun.color.clone() };
 const AMBIENTES = [
-  { id: "bosque", c: [-160, -230], r: 90, hor: 0x46548f, top: 0x0b1238, mid: 0x27386e, hemi: 0.75, sol: 0.55, solC: 0x8fa6ff, part: "luciernagas" },
+  { id: "bosque", c: [-160, -230], r: 90, hor: 0x46548f, top: 0x0b1238, mid: 0x27386e, hemi: 1.04, sol: 1.07, solC: 0xb6caff, part: "luciernagas" },
   { id: "montes", c: [148, -205], r: 70, hor: 0xd7e3f3, top: 0x5f8fcc, mid: 0xb4cde9, hemi: 1.5, sol: 1.9, solC: 0xeef3ff, part: "nieve" },
   { id: "laguna", c: LC, r: 100, hor: 0xffe3f2, top: 0x58a6f0, mid: 0xb6dcff, hemi: 1.8, sol: 2.5, solC: 0xfff0f6, part: "burbujas" },
   { id: "pueblo", c: PC, r: 105, hor: 0xffe6c4, top: 0x3f86e0, mid: 0xa7cff2, hemi: 1.7, sol: 2.7, solC: 0xffe2b8, part: "petalos" },
@@ -285,7 +207,7 @@ const PART = (() => {
 
 PASO2.tick = function (real, dt, t) {
   for (const l of LEJANOS) l.o.visible = !l.o.userData.oculto && Math.hypot(camera.position.x - l.c[0], camera.position.z - l.c[1]) < DIST.lejos;
-  matLaguna.uniforms.t.value = t;
+  LAGUNA.tick(t);
   if (scene.userData.pasto2) scene.userData.pasto2.visible = !enCueva && cine.lugar !== "sala";
   if (scene.userData.pasto3) scene.userData.pasto3.visible = !enCueva && cine.lugar !== "sala";
   // clima: se mezcla segun que tan adentro de cada lugar esta Santino (o la camara, en las cinematicas)
@@ -316,16 +238,20 @@ PASO2.tick = function (real, dt, t) {
   if (!jugando || pausa || cine.activa || enCueva || dlg.abierto || tienda.abierta) return;
   // los chicos del pueblo
   for (const v of PASO2.vecinos) saludar(v.g, t, dt, !P.vecinos.includes(v.nombre));
+  if(LAGUNA.saltando)return;
   // la laguna: si se cae al agua, chapuzon y vuelve a la ultima hoja o a la orilla
   const pie = suelo(J.x, J.z) + J.alto, enAgua = aguaEn(J.x, J.z);
-  if (!enAgua && J.alto === 0 && !PISOS.some((p) => p.mueve && Math.hypot(J.x - p.x, J.z - p.z) < p.r)) PASO2.seguro = [J.x, J.z];
+  if (!enAgua && J.alto === 0 && !PISOS.some((p) => p.mueve && Math.hypot(J.x - p.x, J.z - p.z) < p.r)) {
+    const p=LAGUNA.hojas[LAGUNA.hoja(J.x,J.z)];
+    PASO2.seguro = p?[p.x,p.z]:[J.x,J.z];
+  }
   if (enAgua && pie < AGUA + 0.05) {
     sonido.puf(); for (let i = 0; i < 10; i++) FX.gota(J.x, AGUA + 0.2, J.z, (Math.random() - 0.5) * 4, 3 + Math.random() * 3, (Math.random() - 0.5) * 4, 0xbfe8ff, 0.14, 0.6);
     FX.anillo(J.x, AGUA + 0.05, J.z, 0xffffff, 2.2, 0.4);
-    [J.x, J.z] = PASO2.seguro; J.alto = 0; J.vy = 0; J.ex = J.ez = 0;
-    if (!P.avisoLaguna) { P.avisoLaguna = true; guardar(); decir("¡Splash! Saltá de hoja en hoja. Con la capa podés hacer doble salto."); }
+    [J.x, J.z] = PASO2.seguro; J.alto = 0; J.vy=J.ex=J.ez=J.rueda=0;J.doble=false;J.planea=false;J.saltoPendiente=0;
+    if (!P.avisoLaguna) { P.avisoLaguna = true; guardar(); decir("¡Splash! Probá saltar sin mover el joystick."); }
   }
   // el cofre
-  if (PASO2.cofre && !P.cofreLaguna && Math.hypot(J.x - (LC[0] + 1.5), J.z - (LC[1] - 1)) < 2.4) abrirCofre();
+  if (PASO2.cofre && !P.cofreLaguna && Math.hypot(J.x - (LC[0] + 1.5), J.z - (LC[1] - 1)) < 2.4) LAGUNA.abrir();
 };
 

@@ -1,6 +1,9 @@
 // ---------- HUD con los dibujos de madera y oro ----------
 document.head.insertAdjacentHTML("beforeend", `<style>
   :root { --k: 1; }
+  .fichero{display:inline-flex;gap:.27em;align-items:center;vertical-align:middle;line-height:1;margin:-.27em auto}
+  .fichero i.sello-vocal{display:grid;place-items:center;width:1.41em;height:1.41em;border:1.5px dashed #977452;border-radius:50%;font:bold 1.02em/1 Georgia,serif;color:#725240;background:#e8cf9c}
+  .fichero i.sello-vocal.lista{color:#fff;background:var(--color);border:1.5px solid #fff1ae;box-shadow:0 0 0 1px #81441f,0 .14em #693713;text-shadow:0 1px 2px #3d173c}
   #hud { font-family: "Trebuchet MS", sans-serif; }
   /* retrato, corazones, energia y monedas */
   #vida { top: calc(var(--k) * 10px); left: calc(var(--k) * 40px); padding-left: calc(var(--k) * 70px); min-height: calc(var(--k) * 66px); }
@@ -152,6 +155,7 @@ document.body.insertAdjacentHTML("beforeend", `
     <div id="p-cuenta"></div><div id="p-objetos"></div><p id="p-msg"></p>
     <div id="p-botones">
       <div data-a="seguir"><u style="background-image:url(hud/bt_volver.webp)"></u>Seguir</div>
+      <div data-a="ruta"><u style="background-image:url(hud/ic_mapa.webp)"></u>Capítulos</div>
       <div data-a="album"><u style="background-image:url(hud/ret_santino.webp)"></u>Álbum</div>
       <div data-a="opciones"><u style="background-image:url(hud/bt_opciones.webp)"></u>Opciones</div>
       <div data-a="menu"><u style="background-image:url(hud/bt_casa.webp)"></u>Menú</div>
@@ -197,6 +201,7 @@ const PAUSA = (() => {
     botones.forEach((b, i) => b.classList.toggle("sel", i === est.sel));
   }
   function abrir() {
+    soltarControles(); recordarLugar(true);
     tocarSon("ui_abrir");
     est.abierta = true; est.sel = 0; elOps.classList.remove("ver"); document.getElementById("p-album").classList.remove("ver"); elObj.style.display = ""; pintar(); pan.classList.add("abierta");
     const n = COSAS.filter(([k]) => P[k]).length;
@@ -205,9 +210,10 @@ const PAUSA = (() => {
   function cerrar() { if (est.abierta) tocarSon("ui_cerrar"); est.abierta = false; pan.classList.remove("abierta"); callar(); if (typeof sinPulsos === "function") sinPulsos(); for (const k in pulso) pulso[k] = false; }
   function hacer(a) {
     if (a === "seguir") cerrar();
+      else if (a === "ruta") RUTA.abrir();
     else if (a === "album") { const ver = document.getElementById("p-album").classList.toggle("ver"); elObj.style.display = ver ? "none" : ""; elOps.classList.remove("ver"); const n = (P.figus || []).length; msg(document.getElementById("p-album").classList.contains("ver") ? (n ? `Tu álbum: tenés ${n} de 12 figuritas.` : "Tu álbum está vacío. ¡Buscá figuritas por el mundo!") : ""); }
     else if (a === "opciones") { document.getElementById("p-album").classList.remove("ver"); elObj.style.display = ""; elOps.classList.toggle("ver"); msg(elOps.classList.contains("ver") ? "Tocá para prender o apagar." : ""); }
-    else if (a === "menu") { guardar(); location.reload(); }
+    else if (a === "menu") { if(VISITA)location.assign("./");else if(guardar())location.reload(); }
   }
   alTocar(document.getElementById("b-pausa"), () => (pulso.pausa = true));
   pan.addEventListener("pointerdown", (e) => {
@@ -231,6 +237,7 @@ const PAUSA = (() => {
     const gp = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find((g) => g && g.connected);
     const b = gp ? gp.buttons.map((x) => x.pressed) : [], r = (i) => b[i] && !est.antes[i];
     est.antes = b;
+    if (RUTA.abierta) { RUTA.mandoRuta(r); return; }
     if (r(9)) pulso.pausa = true;
     if (pulso.pausa) {
       pulso.pausa = false;

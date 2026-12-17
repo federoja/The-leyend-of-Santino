@@ -83,6 +83,20 @@ async function correr() {
   };
 
   await paso("El juego carga sin errores", async () => [errores.length === 0 && g.estado().jugando, errores[0] || ""]);
+  await paso("Compañeros con gestos y accesorios independientes", async () => {
+    const pesos = new Set(), ids = new Set();
+    for(const n of g.companeros) {
+      const u=n.userData;
+      await u.listo;
+      const id=u.nombre.normalize("NFD").replace(/[^A-Za-z]/g,"").toLowerCase();
+      ids.add(id);
+      const cara=u.bordes?.[0]?.morphTargetInfluences;
+      if (!u.rostro?.tick || cara?.length!==7 || !cara.every(Number.isFinite) || pesos.has(cara)) return [false,u.nombre+" · expresión"];
+      pesos.add(cara);
+      for(const bone of ["Head","Spine02"]) if(u.modelo.getObjectByName(id+"_"+bone)?.parent.name!==bone) return [false,u.nombre+" · "+bone];
+    }
+    return [ids.size===7, ids.size+" personajes en "+pesos.size+" modelos"];
+  });
   await paso("Sale de la cueva", async () => { if (g.enCueva()) { await g.salirCueva(); await esperar(1500); } const ok = await libre(); return [!g.enCueva() && ok, ok ? "" : "quedó una escena abierta"]; });
   await paso("Camina hacia adelante", async () => {
     await ir(0, 5, 0, -20, 800); J.inmune = 0;
@@ -145,6 +159,8 @@ async function correr() {
     const arriba = g.suelo(J.x, J.z) + J.alto - cr.top;
     return [(P.tesoros || []).includes("cima") && Math.abs(arriba) < 0.3, `altura ${arriba.toFixed(2)}`];
   });
+  const antesTorre={torre:P.torre,torrePiso:P.torrePiso,torreCofres:P.torreCofres?.slice(),
+    torreKira:P.torreKira,torreSol:P.torreSol,enTorre:P.enTorre,llaveGrande:P.llaveGrande,llaveChica:P.llaveChica};
   await paso("Torre: espada de fuego y antorchas", async () => {
     g.DUN.malos.forEach((b) => { b.muere = -1; b.g.visible = false; });
     g.DUN.entrar(0); await esperar(2500);
@@ -154,6 +170,74 @@ async function correr() {
     for (const b of bs.filter((b) => !b.prendido)) await frente(b);
     await esperar(1500); const cf = g.MUNDO.cofres.find((c) => c.id === "antorchas"); J.x = cf.x; J.z = cf.z - 1.2; J.alto = 0; await esperar(2500);
     return [fuego && bs.every((b) => b.prendido) && (P.tesoros || []).includes("antorchas"), ""];
+  });
+  // Verificamos los eventos del juego usando solo la partida de prueba.
+  const dun=g.DUN, cajaT=()=>JSON.parse(localStorage.getItem("santino-prueba"));
+  const esperarT=async(fn,ms=5500)=>{
+    const fin=performance.now()+ms;
+    while(!fn()&&performance.now()<fin)await esperar(90);
+    return !!fn();
+  };
+  await paso("Torre · el cofre y su llave se guardan juntos",async()=>{
+    dun.malos.forEach(b=>{b.muere=-1;b.g.visible=false});
+    await ir(-150,149.9,-150,149,360);
+    const datos=cajaT();
+    await libre();
+    return [datos.llaveChica&&datos.torreCofres.includes(0)&&datos.enTorre,""];
+  });
+  const llegarAlPortal=async()=>{
+    await ir(-150,144.3,-150,142.4,420);
+    await ir(-150,142.6,-150,142.4,380);
+    return dun.subida;
+  };
+  const brincarT=async (n,piso)=>{
+    g.pulso.salto=true;
+    return esperarT(()=>n===3?!dun.subida&&dun.piso===piso&&!g.estado().pausa:P.escaleraTorre===n);
+  };
+  await paso("Torre · reanudar en el segundo engranaje",async()=>{
+    if(!await llegarAlPortal()||!await brincarT(1,1))return [false,"No subió"];
+    const q=cajaT(),x=J.x,z=J.z;
+    J.x+=2;J.z-=1;
+    const retomo=dun.retomar();
+    return [q.torrePiso===1&&q.escaleraTorre===1&&retomo&&Math.hypot(x-J.x,z-J.z)<.01&&J.alto===0,""];
+  });
+  await paso("Torre · tres campanadas y llegada a SOL", async()=>{
+    const ok=await brincarT(2,1)&&await brincarT(3,1);
+    return [ok&&dun.palabra==="SOL"&&g.suelo(J.x,J.z)===52&&cajaT().escaleraTorre===undefined,""];
+  });
+  await paso("Torre · leer en orden y volver al inicio de LUNA",async()=>{
+    const pisar=async letra=>{
+      const b=dun.baldosas.find(b=>b.l===letra);
+      await ir(b.x,b.z,-150,150,260);
+    };
+    for(const l of "MSOL")await pisar(l);
+    if(dun.palabra!=="LUNA"||!cajaT().torreSol)return [false,"SOL"];
+    if(!await esperarT(()=>dun.objetivo().endsWith("Pisá U"),3500))return [false,"No compartió la L"];
+    await dun.entrar(1);
+    if(dun.palabra!=="LUNA")return [false,"Reinicio"];
+    for(const l of "LUNA")await pisar(l);
+    return [cajaT().torrePiso===2&&!dun.palabra,""];
+  });
+  await paso("Torre · segunda escalera y botones con Kira",async()=>{
+    if(!await llegarAlPortal())return [false,"Portal"];
+    for(const n of [1,2,3])if(!await brincarT(n,2))return [false,"Salto "+n];
+    const b=dun.botones[0];
+    await ir(b.x,b.z,-150,150,400);g.pulso.kira=true;
+    const ok=await esperarT(()=>P.torreKira,8500);
+    return [ok&&cajaT().torreKira&&dun.botones.every(b=>b.apretado),""];
+  });
+  await paso("Torre · llave grande y última reja",async()=>{
+    await ir(-150,149,-150,148,420);
+    const gran=cajaT();
+    await libre();await ir(-150,144.2,-150,142.4,460);
+    const fin=cajaT();
+    return [gran.llaveGrande&&gran.torreCofres.includes(2)&&fin.torrePiso===3&&!fin.llaveGrande,""];
+  });
+
+  await paso("Torre · continuar con la puerta dorada abierta",async()=>{
+    if(!dun.retomar())return [false,"Sin punto guardado"];
+    await libre();
+    return [dun.dentro&&dun.piso===2&&dun.pisos[2].abierta&&!P.torre,""];
   });
   await paso("Torre: los tres cristales a tiempo", async () => {
     g.DUN.entrar(2); await esperar(2500);
@@ -170,12 +254,307 @@ async function correr() {
     return [Math.round(cuadros / ((performance.now() - t) / 1000)), Math.round(dibujos / Math.max(1, cuadros))];
   };
   if (g.DUN.dentro) { await g.DUN.salir(); await esperar(1500); }
+  // Salir de la torre de prueba marca la victoria. Retomamos la historia anterior a las llaves.
+  Object.assign(P,antesTorre);g.guardar();
   for (const z of g.ZONAS.concat([{ nombre: "Pradera", c: [0, -20] }])) {
     await paso(`Recorrido: ${z.nombre}`, async () => {
       const [x, zz] = tierra(z.c[0], z.c[1]); await ir(x, zz, z.c[0], z.c[1] - 30, 2500);
       const [fps, dib] = await medir(); return [true, `${fps} cuadros/s, ${dib} dibujos`];
     });
   }
+  // Recorrido del segundo capítulo con la partida de prueba. Se usan las
+  // interacciones reales y se acortan los desplazamientos entre destinos.
+  const bosque=g.bosqueTest, amiga=g.acto2.martina.userData;
+  const fran=g.MAS.ENC.find(a=>a.nombre==="Fran");
+  const pasar=async()=>{
+    let nombre=false;
+    for(let i=0;i<8&&g.estado().dlg;i++){
+      if(!document.getElementById("nombre-santi").hidden)nombre=true;
+      bosque.siguiente();await esperar(90);
+    }
+    return nombre;
+  };
+  await paso("El puente y los senderos quedan libres",async()=>{
+    P.fin1=true;P.vioEstrella=true;bosque.aplicar();
+    return bosque.camino();
+  });
+  await paso("Martina activa los cinco medallones",async()=>{
+    await ir(amiga.x+1.8,amiga.z+.6,amiga.x,amiga.z,640);
+    const aparece=g.estado().quien==="Martina"&&g.estado().dlg;
+    await pasar();
+    return aparece && P.martinaHablo && g.acto2.letras.every(o=>o.m.visible);
+  });
+  await paso("Vocales fuera de orden y sin duplicados",async()=>{
+    for(const l of "OAEIUU"){
+      const o=g.acto2.letras.find(q=>q.l===l);
+      await ir(o.x,o.z,o.sx,o.sz,360);
+    }
+    const guardado=JSON.parse(localStorage.getItem("santino-prueba"));
+    return [P.vocales.length===5&&new Set(P.vocales).size===5&&guardado.vocales?.length===5&&g.acto2.letras.every(o=>!o.m.visible),P.vocales.join(" ")];
+  });
+  await paso("San-ti-no y recompensa de Martina",async()=>{
+    const antes=P.monedas;
+    await ir(amiga.x+1.8,amiga.z+.6,amiga.x,amiga.z,570);
+    const nombre=await pasar();
+    return nombre && document.getElementById("nombre-santi").hidden && P.martinaVocales && P.monedas===antes+30;
+  });
+  await paso("Fran recupera los cuatro dibujos",async()=>{
+    if(!P.martinaVocales)return false;
+    await ir(fran.x,fran.z+1.4,fran.x,fran.z,470);
+    const dialogo=async()=>{const fin=g.MAS.hablarCon(fran.npc);await pasar();await fin;};
+    await dialogo();
+    for(const c of fran.cosas)await ir(c.x,c.z,fran.x,fran.z,430);
+    await ir(fran.x,fran.z+1.4,fran.x,fran.z,530);
+    await dialogo();
+    return P.enc.Fran.paso===2 && new Set(P.enc.Fran.tengo).size===4;
+  });
+  await paso("Lápiz mágico y llegada al refugio",async()=>{
+    P.jefeBosque=true;P.garabatoVisto=true;
+    const viaje=g.premioLapiz();
+    await esperar(2890);bosque.omitir();await viaje;
+    return P.lapiz&&bosque.lugarEstable(g.J.x,g.J.z)&&g.suelo(g.J.x,g.J.z)===bosque.PASARELA.yb&&P.descanso.x===g.J.x&&!g.cine.activa;
+  });
+  await paso("Viaducto, piso y modelos de las cumbres",async()=>{
+    const {a,b,ya,yb}=bosque.PASARELA,{via,rueda,chalet}=bosque.MONTES;
+    if(!via||!rueda||!chalet)return false;
+    const v=via.geometry.attributes.position,L=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    // Tomar la cara superior de cada tablón, a ambos lados del centro.
+    let tablas=0;
+    for(let i=0;i<v.count;i++){
+      if(Math.abs(Math.abs(v.getX(i))-2.12)>.001||v.getY(i)<-.1)continue;
+      const t=v.getZ(i)/L;
+      if(Math.abs(v.getY(i)-t*(yb-ya))<.03)tablas++;
+    }
+    if(tablas<384)return [false,"Altura incorrecta del tablero"];
+    for(let j=0;j<=250;j++){
+      const t=j/250,x=a[0]+t*(b[0]-a[0]),z=a[1]+t*(b[1]-a[1]);
+      const c=g.colisiones.find(c=>Math.hypot(x-c.x,z-c.z)<c.r+.36);
+      if(c||Math.abs(g.suelo(x,z)-(ya+t*(yb-ya)))>.29)return [false,[x,z,c?.tipo,g.suelo(x,z)].join(" ")];
+    }
+    return [true,"251 puntos"];
+  });
+  await paso("Alena y los diez números en cualquier orden",async()=>{
+    await ir(147,-180,148,-181,600);await pasar();
+    if(!P.alenaHablo)return false;
+    for(const i of [8,9,0,3,3,6,1,4,2,5,7]){
+      const o=g.acto3.nums[i];
+      if(!bosque.lugarEstable(o.x,o.z))return [false,"Bloqueado "+(i+1)];
+      await ir(o.x,o.z,142,-192,365);
+    }
+    return [new Set(P.nums).size===10&&P.nums.length===10&&g.acto3.nums.every(o=>!o.m.visible),P.nums.join(" ")];
+  });
+  await paso("El ábaco permite reintentar y omitir",async()=>{
+    const fin=bosque.completarDiez();
+    const ficha=n=>document.querySelector('#decena [data-n="'+n+'"]');
+    ficha(2).click();
+    const sigue=ficha(2).disabled;
+    ficha(3).click();await esperar(1310);ficha(6).click();
+    await fin;
+    const otro=bosque.completarDiez();document.querySelector("#decena .seguir").click();await otro;
+    return sigue&&!document.getElementById("decena");
+  });
+  await paso("El Gólem despierta y habilita la bajada",async()=>{
+    P.numRobados=P.jefeMontana=true;g.aplicarActos2();
+    const antes=P.monedas;
+    const fin=g.finNumeros();await pasar();
+    document.querySelector("#decena .seguir")?.click();
+    for(let i=0;i<100&&!P.regla;i++)await esperar(110);
+    await pasar();await fin;
+    return P.regla&&P.monedas===antes+30&&!g.cine.activa;
+  });
+  await paso("Bajada desde la nieve hasta la pradera",async()=>{
+    const {a,b}=bosque.PASARELA, x0=J.x,z0=J.z;
+    let altura=g.suelo(...b);
+    try{
+      [J.x,J.z]=b;
+      for(let j=1;j<=320;j++){
+        const x=b[0]+(a[0]-b[0])*j/320,z=b[1]+(a[1]-b[1])*j/320;
+        const [nx,nz]=bosque.MONTES.borde(x,z),y=g.suelo(nx,nz);
+        if(Math.hypot(nx-x,nz-z)>.01||Math.abs(y-altura)>.26||g.bloqueAlto(nx,nz,altura))return [false,"Paso "+j];
+        altura=y;J.x=nx;J.z=nz;
+      }
+      return [true,"320 pasos"];
+    }finally{J.x=x0;J.z=z0}
+  });
+  const feria=bosque.RECREO;
+  await paso("La llave abre las dos hojas del portón",async()=>{
+    const v=g.VALLE;
+    if(!feria.arcada||v.puertas.length!==2||!feria.escuela||feria.cabinas.length!==12)return false;
+    await ir(...v.porton,62,-128,640);
+    bosque.omitir();await esperar(300);
+    return P.portonValle&&v.abierto===1&&!g.cine.activa&&v.cierre.every(c=>c.x>999);
+  });
+  await paso("Patio nivelado con once puestos accesibles",async()=>{
+    for(const p of feria.puestos){
+      if(!p.juego||g.colisiones.some(c=>Math.hypot(p.x-c.x,p.z-c.z)<c.r+.37)||Math.abs(g.suelo(p.x,p.z)-g.suelo(62,-128))>.01)return [false,p.nombre];
+    }
+    return new Set(feria.puestos.map(p=>p.clave)).size===11;
+  });
+  await paso("Tobías y la mancha sin repetir amigos",async()=>{
+    await ir(57,-121,57,-122,440);await pasar();
+    if(!P.tobiasHablo)return false;
+    for(const i of [0,0,1,2]){
+      if(i===2){P.trompoVisto=true;P.jefeValle=true;}
+      const c=g.acto4.chicos[i];await ir(c.x,c.z,62,-128,330);
+    }
+    await pasar();P.campana=true;g.aplicarActos2();await esperar(300);
+    return [P.mancha.length===3&&new Set(P.mancha).size===3,P.mancha.join(", ")];
+  });
+  const cartilla=()=>document.getElementById("feriaModal");
+  await paso("La cartilla permite empezar y dejar el sapo",async()=>{
+    await ir(62,-128,62,-133,350);
+    document.getElementById("paseFeria").click();
+    const btns=Array.from(cartilla().querySelectorAll(".rejilla button"));
+    if(btns.length!==12)return [false,"Botones "+btns.length];
+    btns.find(b=>b.textContent.includes("Sapo")).click();await pasar();
+    const inicio=g.KER.juego==="sapo"&&!cartilla().open;
+    if(inicio)g.KER.terminar();
+    return inicio&&!g.KER.juego;
+  });
+  await paso("Eco musical, reintento y premio único",async()=>{
+    const antes=P.monedas;
+    feria.abrir();
+    cartilla().querySelector(".rejilla button:last-child").click();
+    for(let n=2;n<=4;n++){
+      let pasos=0,patron;
+      do{
+        await esperar(105);
+        const txt=cartilla().querySelector(".secuencia").textContent;
+        if(txt.length===n&&/^[123]+$/.test(txt))patron=txt;
+        if(++pasos>61)return [false,"Ronda "+n];
+      }while(!cartilla().querySelector(".pie").textContent.includes("Tu turno"));
+      const teclas=cartilla().querySelectorAll(".sones button");
+      if(n===2&&!cartilla().dataset.reintento){teclas[+patron[0]%3].click();n--;cartilla().dataset.reintento="si";
+        if(n===1)continue;
+      }
+      for(const c of patron)teclas[+c-1].click();
+    }
+    cartilla().querySelector(".cerrar").click();
+    return P.ecoPatio&&P.monedas===antes+15&&!g.estado().pausa;
+  });
+  await paso("Medallas y premios al ganar cinco y once",async()=>{
+    const antes=P.monedas;
+    for(const p of feria.puestos)g.KER.ganar(p.clave);
+    g.KER.ganar("sapo");
+    const q=JSON.parse(localStorage.getItem("santino-prueba"));
+    return P.kermes.length===11&&q.kermes.length===11&&P.monedas===antes+268&&P.monedas===q.monedas;
+  });
+  const villa=bosque.PUEBLO,juana=g.MAS.ENC.find(e=>e.nombre==="Juana");
+  const hablarJuana=async()=>{const fin=g.MAS.hablarCon(juana.npc);await pasar();await fin;};
+  await paso("Calles del pueblo sin obstáculos",async()=>{
+    const marcas=new Set();let total=0;
+    for(const tramo of villa.calles)for(let j=1;j<tramo.length;j++){
+      const [a,b]=tramo[j-1],[u,v]=tramo[j],n=Math.ceil(Math.hypot(u-a,v-b)*4);
+      for(let k=0;k<=n;k++){
+        const x=a+(u-a)*k/n,z=b+(v-b)*k/n;
+        total++;
+        if(g.aguaEn(x,z)||g.suelo(x,z)<0)marcas.add("agua "+x+","+z);
+        const c=g.colisiones.find(c=>Math.hypot(c.x-x,c.z-z)<c.r+.36);
+        if(c)marcas.add(c.x.toFixed(1)+","+c.z.toFixed(1));
+      }
+    }
+    return [!marcas.size&&bosque.lugarEstable(-176,-44),marcas.size?[...marcas].slice(0,6).join(" · "):total+" puntos"];
+  });
+  await paso("Escuela, fuente y tren en circuito cerrado",async()=>{
+    if(!villa.escuela||!villa.fuente||villa.tren.filter(Boolean).length!==4)return false;
+    for(let i=-4;i<=400;i++){
+      const t=villa.L*i/400,[x,z]=villa.via(t),[a,b]=villa.via(t+.31);
+      if(Math.abs(Math.hypot(a-x,b-z)-.31)>.0001)return false;
+    }
+    return true;
+  });
+  await paso("Los cuatro chicos del pueblo dan su premio una sola vez",async()=>{
+    const antes=P.monedas;
+    for(const v of [...g.PASO2.vecinos,g.PASO2.vecinos[0]]){
+      await ir(v.x+1.6,v.z,v.x,v.z,310);
+      const fin=bosque.hablarVecino(v);await pasar();await fin;
+    }
+    return [P.monedas===antes+20&&P.vecinos.length===4,P.vecinos.join(", ")];
+  });
+  await paso("Las pelotas se pueden juntar en cualquier orden",async()=>{
+    P.campana=true;P.jefeValle=true;
+    await ir(juana.x+1.6,juana.z,juana.x,juana.z,510);await hablarJuana();
+    if(P.enc.Juana?.paso!==1)return false;
+    for(const i of [1,1,2,0]){
+      const c=juana.cosas[i];await ir(c.x,c.z,juana.x,juana.z,460);
+    }
+    return [P.enc.Juana.tengo.join()==="1,2,0"&&g.destino()?.[0]===juana.x&&g.destino()?.[1]===juana.z,[P.enc.Juana.tengo,g.destino(),villa.pista()].join(" · ")];
+  });
+  await paso("Llave azul, figurita y 15 monedas guardadas sin duplicar",async()=>{
+    await ir(juana.x+1.6,juana.z,juana.x,juana.z,510);
+    const antes=P.monedas;await hablarJuana();await hablarJuana();
+    const q=JSON.parse(localStorage.getItem("santino-prueba"));
+    return q.llavePueblo&&q.enc.Juana.paso===2&&q.figus.includes("abuela")&&P.monedas===antes+15&&P.monedas===q.monedas;
+  });
+  const lago=bosque.LAGUNA,lucia=g.MAS.ENC.find(e=>e.cosa==="gato");
+  const conLucia=async()=>{const fin=g.MAS.hablarCon(lucia.npc);await pasar();await fin};
+  await paso("Faro, muelle y encargo de Lucía",async()=>{
+    await ir(228,-48,262,-48,500);await conLucia();
+    return [!!lago.faro&&lago.peces.length===12&&lago.hojas.length===5&&!g.aguaEn(231,-48)&&bosque.lugarEstable(228,-48)&&P.enc["Lucía"]?.paso===1,lago.pista()];
+  });
+  const saltoLago=async()=>{
+    g.pulso.salto=true;await esperar(240);let n=0;
+    while(lago.saltando&&n++<65)await esperar(65);
+    await esperar(170);
+  };
+  await paso("Chapuzón sin perder vidas y vuelta al nenúfar",async()=>{
+    const vidas=J.vidas;
+    await saltoLago();
+    if(lago.hoja(J.x,J.z)!==0)return [false,"Primer salto "+[J.x,J.z]];
+    J.x=237;J.z=-52;J.alto=0;J.vy=0;await esperar(450);
+    return [vidas===J.vidas&&lago.hoja(J.x,J.z)===0,[J.x,J.z].join(", ")];
+  });
+  await paso("Cruce con el botón de salto hasta la isla",async()=>{
+    for(let i=1;i<=5;i++){
+      await saltoLago();
+      if(i<5&&lago.hoja(J.x,J.z)!==i)return [false,"Hoja "+(i+1)+" · "+J.x+","+J.z];
+    }
+    return [Math.hypot(J.x-262,J.z+48)<5&&!g.aguaEn(J.x,J.z),lago.pista()];
+  });
+  await paso("Cofre con llave rosa y 40 monedas sin duplicar",async()=>{
+    const antes=P.monedas;
+    await ir(261.52,-48.6,263.5,-49,460);
+    const q=JSON.parse(localStorage.getItem("santino-prueba"));
+    await libre();await lago.abrir();
+    return [q.cofreLaguna&&q.llaveLaguna&&q.monedas===antes+40&&P.monedas===q.monedas&&lago.tapa.rotation.x< -1.5&&lago.camino.count===49,"Premio "+(P.monedas-antes)];
+  });
+  await paso("Puente de colores y regreso de Michi con Lucía",async()=>{
+    if(!lucia.siguiendo)return [false,"Michi quedó en la isla"];
+    for(let i=0;i<=150;i++){
+      const x=228+32*i/150;
+      if(g.aguaEn(x,-48)||g.suelo(x,-48)<0||g.colisiones.some(c=>Math.hypot(x-c.x,-48-c.z)<c.r+.35))return [false,"Paso bloqueado en "+x];
+    }
+    await ir(228,-48,228,-49.32,650);
+    const antes=P.monedas;await conLucia();await conLucia();
+    const q=JSON.parse(localStorage.getItem("santino-prueba"));
+    return q.enc["Lucía"].paso===2&&q.figus.includes("tobias")&&P.monedas===antes+15&&P.monedas===q.monedas;
+  });
+  await paso("Plaza · dos borrones por ronda y progreso guardado",async()=>{
+    await libre();P.torre=true;P.notasTorre=0;
+    const listo=async fn=>{for(let n=0;n<70;n++){if(fn())return true;await esperar(120)}return false};
+    const avanzar=g.bosqueTest.siguiente;
+    const batalla=g.finalTorre();
+    if(!await listo(()=>g.estado().dlg))return [false,"Presentación"];
+    for(let j=0;j<3;j++){avanzar();await esperar(120)}
+    await batalla;
+    for(let i=0;i<3;i++){
+      const vivos=()=>g.acto5.finales.filter(b=>!b.dormido&&b.muere===0);
+      if(!await listo(()=>vivos().length===2))return [false,"Ronda "+(i+1)];
+      for(const b of vivos())g.golpear(b,99,true);
+      if(!await listo(()=>cajaT().notasTorre===i+1))return [false,"Guardado de ronda "+(i+1)];
+    }
+    return !window.__batalla&&P.notasTorre===3;
+  });
+  await paso("Plaza · el timbre espera al jugador y abre el festejo",async()=>{
+    for(let j=0;j<4;j++){
+      if(!await esperarT(()=>g.estado().dlg))return [false,"Diálogo "+j];
+      g.bosqueTest.siguiente();await esperar(180);
+    }
+    const boton=()=>[...document.querySelectorAll("button")].find(b=>b.textContent.includes("Tocar el timbre"));
+    if(!await esperarT(boton))return [false,"Campana"];
+    boton().click();
+    return await esperarT(()=>g.estado().dlg&&g.estado().quien==="Martina")&&!boton();
+  });
   await paso("La partida de Santino quedó igual", async () => [localStorage.getItem("santino-aventura-v3") === deSantino && !!localStorage.getItem("santino-prueba"), ""]);
   await paso("Sin errores en toda la prueba", async () => [errores.length === 0, errores.slice(0, 2).join(" | ")]);
 

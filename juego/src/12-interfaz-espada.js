@@ -21,7 +21,7 @@ function pintarEstrellas() {
   pintarEstrellas.m = P.monedas;
   elEstrellas.innerHTML = `<i class="mon"></i> ${P.monedas}${P.fin1 ? ` &nbsp;<i class="estr"></i> ${J.estrellas}` : ""}`;
   pintarObjetivo(
-    enCueva ? ["🕹️ Caminá hacia la luz", "⤴️ Saltá el tronco", "📦 Empujá la caja", "🐕 Llamá a Kira", "🐶 Llamá a Lola", "☀️ Salí de la cueva"][cueva.paso === 3 && cueva.kiraEmpujo ? 0 : cueva.paso]
+    window.__DUN?.dentro ? window.__DUN.objetivo() : enCueva ? ["🕹️ Caminá hacia la luz", "⤴️ Saltá el tronco", "📦 Empujá la caja", "🐕 Llamá a Kira", "🐶 Llamá a Lola", "☀️ Salí de la cueva"][cueva.paso === 3 && cueva.kiraEmpujo ? 0 : cueva.paso]
     : !P.papaHablo ? "💬 Andá con papá: seguí la luz"
     : !P.espada ? (LISTO.papa() ? "🔨 Llevá las maderas al taller" : `🔨 Juntá maderas para papá: ${P.mad.length} de 3`)
     : !P.mochila ? (LISTO.mama() ? "🏠 Llevá las manzanas a casa" : `🍎 Pegale a los manzanos: ${P.manz.length} de 3`)
@@ -30,16 +30,19 @@ function pintarEstrellas() {
     : !P.reloj ? "🔢 Pisá las piedras: 1, 2, 3, 4"
     : !P.fin1 ? "🎉 ¡Tenés todo!"
     : !P.vioEstrella ? "⭐ ¿Qué cayó del cielo? Andá a ver"
-    : !P.martinaHablo ? "✏️ Cruzá el puente de lápices (al oeste)"
+    : !P.martinaHablo ? (J.x < -112 ? "✏️ Hablá con Martina" : "✏️ Cruzá el puente de lápices")
     : !P.lapiz ? (!P.martinaVocales ? (P.vocales.length >= 5 ? "✏️ Volvé con Martina" : `✏️ Buscá las vocales: ${P.vocales.length} de 5`)
       : !franHecho() ? (!(P.enc.Fran && P.enc.Fran.paso) ? "📄 Hablá con Fran, entre los lápices" : P.enc.Fran.tengo.length >= 4 ? "📄 Llevale las hojas a Fran" : `📄 Buscá las hojas de Fran: ${P.enc.Fran.tengo.length} de 4`)
       : !P.garabatoVisto ? "✏️ Volvé con Martina" : "⚔️ Ganale al Garabato, al sur del bosque")
-    : !P.regla ? (!P.alenaHablo ? "🔢 Andá a las Montañas de los Números (al este)" : P.nums.length >= 10 ? "🔢 Llevale los números a Alena"
+    : !P.regla ? (!P.alenaHablo ? (Math.hypot(J.x-142,J.z+192)<27?"🔢 Hablá con Alena junto al refugio":"🔢 Subí por el puente de las Montañas") : P.nums.length >= 10 ? "🔢 Llevale los números a Alena"
       : P.numRobados && !P.jefeMontana ? "⚔️ Ganale al Borrón Gigante y recuperá los números" : `🔢 Juntá los números: ${P.nums.length} de 10`)
     : !P.jefeValle ? (!P.portonValle ? "🗝️ Abrí el portón del Valle del Recreo" : !P.tobiasHablo ? "🛝 Buscá a Tobías en el Valle del Recreo"
       : P.mancha.length < 3 ? `🏃 Jugá a la mancha: ${P.mancha.length} de 3` : "⚔️ Ganale al Trompo Loco")
+    : P.campana&&Math.hypot(J.x-262,J.z+48)<49&&LAGUNA.pista() ? LAGUNA.pista()
+    : DEMO_JUANA&&P.llavePueblo ? "🗝️ ¡Juana te dio la llave azul!"
+    : !P.llavePueblo&&!llavesTorre()&&Math.hypot(J.x+215,J.z+45)<67 ? PUEBLO.pista()
     : !llavesTorre() ? `🗝️ Llaves de la torre: ${P.llavePueblo ? "✅" : "⬜"} pueblo · ${P.llaveLaguna ? "✅" : "⬜"} laguna`
-    : !P.final ? (window.__batalla ? "⚔️ Limpiá los borrones de la Nube" : ((window.__DUN && window.__DUN.objetivo()) || "🔔 Cruzá el puente de arcoíris a la torre"))
+    : !P.final ? (window.__batalla ? PLAZA.objetivo() : ((window.__DUN && window.__DUN.objetivo()) || "🔔 Cruzá el puente de arcoíris a la torre"))
     : `⭐ Juntá estrellas para el kiosco: ${J.estrellas}`);
 }
 // el cartel del objetivo muestra un dibujo de lo que hay que buscar
@@ -50,6 +53,19 @@ function pintarObjetivo(txt) {
   if (txt === pintarObjetivo.t) return;
   if (pintarObjetivo.t !== undefined) latir(elObjetivo, "nuevo", 560);
   pintarObjetivo.t = txt;
+  if(txt.includes("Juntá los números")){
+    const sellos=acto3.nums.map((o,i)=>'<i class="sello-vocal'+(P.nums.includes(i)?' lista':'')+'" style="--color:#087777">'+(i+1)+'</i>').join("");
+    elObjetivo.innerHTML='<span class="fichero" style="font-size:min(.91em,3.7vw);gap:.15em" aria-label="'+txt+'">'+sellos+'</span>';
+    return;
+  }
+  if(txt.includes("Buscá las vocales")){
+    const fichas=CUENTOS.map(([l,,,col])=>{
+      const lista=P.vocales.includes(l);
+      return '<i class="sello-vocal'+(lista?' lista':'')+'" style="--color:'+col+'">'+l+'</i>';
+    }).join("");
+    elObjetivo.innerHTML='<span class="fichero" aria-label="'+txt+'">Vocales '+fichas+'</span>';
+    return;
+  }
   const hay = ICONO_OBJ.find(([re]) => re.test(txt));
   if (!hay) { elObjetivo.textContent = txt; return; }
   const resto = txt.replace(/^\S+\s/, "");
@@ -61,7 +77,7 @@ const elMapa = document.getElementById("mapa");
 elMapa.innerHTML = `<span class="n">N</span><span class="yo"></span>`;
 const elYo = elMapa.querySelector(".yo");
 const lugaresMapa = [["lu_casa", -26, -34], ["ob_espada", ...LUG.papa], ["ob_mapa", ...LUG.abuelo], ["ob_capa", ...LUG.abuela], ["ob_reloj", ...LUG.tio], ["lu_kiosco", ...LUG.kiosco],
-  ["ob_lapiz", -150, -215], ["lu_montes", 190, -300], ["lu_valle", 62, -128], ["lu_torre", pathX(-270), -300], ["lu_escuela", -215, -45], ["lu_cartel", 262, -48]].map(([ic, x, z]) => {
+  ["ob_lapiz", -150, -215], ["lu_montes", 148, -181], ["lu_valle", 62, -128], ["lu_torre", pathX(-270), -300], ["lu_escuela", -215, -45], ["lu_cartel", 262, -48]].map(([ic, x, z]) => {
   const el = document.createElement("span"); el.className = "lu"; el.style.backgroundImage = `url(hud/${ic}.webp)`; elMapa.append(el); return { el, x, z, ic };
 });
 // en el mapa solo se ven la casa, el kiosco, lo que falta hacer y los lugares ya descubiertos (asi no se llena de iconos)
@@ -73,9 +89,9 @@ function verEnMapa(l, d) {
   return true;
 }
 function pintarMapa() {
-  const dst = destino();
+  const dst = destino(), enPueblo=PUEBLO.minimapa(dst),enLaguna=LAGUNA.minimapa(),enTorre=DUN.mapa();
   for (const l of lugaresMapa) {
-    const nover = !verEnMapa(l, dst); l.el.classList.toggle("nover", nover); if (nover) continue;
+    const nover = enTorre || enPueblo || enLaguna || !verEnMapa(l, dst); l.el.classList.toggle("nover", nover); if (nover) continue;
     const R = elMapa.clientWidth / 2 || 50, borde = R * 0.8;
     let dx = (l.x - J.x) / 120 * R * 0.85, dz = (l.z - J.z) / 120 * R * 0.85;
     const m = Math.hypot(dx, dz); if (m > borde) { dx *= borde / m; dz *= borde / m; }

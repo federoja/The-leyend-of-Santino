@@ -11,9 +11,18 @@ async function arrancar() {
     P.intro = true; guardar();
     jugando = true;
   } else {
-    if (!P.tut) entrarCueva();
+    if(P.tut&&P.torre&&!P.final&&!PRUEBA){
+      jugando=true;PLAZA.ubicar();return;
+    }
+    if (P.tut&&DUN.retomar()){jugando=true;return}
+    if (!P.tut) entrarCueva(); else volverAlLugar();
     jugando = true;
-    if (P.tut) decir("¡A seguir la aventura, Santino!");
+    if(P.tut && !PRUEBA && !P.fin1 && OBJETOS.every(k => P[k])) {
+      // Había recibido el último regalo pero se cerró antes de reparar el puente.
+      await lluviaDeEstrellas();
+    } else if(DEMO_LAGUNA)decir("¡Lucía te espera en el muelle! Esta visita no se guarda.");
+    else if(DEMO_JUANA)decir("¡Buscá a Juana! Esta visita no guarda la partida.");
+    else if (P.tut) decir("¡A seguir la aventura, Santino!");
   }
 }
 const MENU = (() => {
@@ -62,7 +71,7 @@ const MENU = (() => {
       if (P.intro) { mostrar("confirmar", "¿Empezar una aventura nueva?<br>Se borra todo lo que juntaste."); voz("¿Empezar una aventura nueva? Se borra todo lo que juntaste."); }
       else { voz("¡A jugar!"); arrancar(); }
     }
-    else if (acc === "si") { localStorage.removeItem(GUARDADO); location.reload(); }
+    else if (acc === "si" && !VISITA) { try { localStorage.removeItem(GUARDADO); location.reload(); } catch { avisoDatos(false); } }
     else if (acc === "no" || acc === "volver") { mostrar("principal"); marcar(sel, true); }
     else if (acc === "opciones") { mostrar("opciones"); marcar(0, true); }
     else if (acc === "creditos") {
@@ -80,7 +89,7 @@ const MENU = (() => {
   });
   // teclado
   addEventListener("keydown", (e) => {
-    if (iniciado) return; despertar();
+    if (iniciado || e.target.id === "album-elenco") return; despertar();
     if (e.code === "ArrowDown" || e.code === "KeyS") marcar(sel + 1);
     else if (e.code === "ArrowUp" || e.code === "KeyW") marcar(sel - 1);
     else if (e.code === "Enter" || e.code === "Space" || e.code === "KeyJ") { e.preventDefault(); activar(botones()[sel]); }
@@ -109,7 +118,7 @@ const MENU = (() => {
 { const c = document.getElementById("carga"); if (c) { c.classList.add("sale"); setTimeout(() => c.remove(), 700); } }
 // si venimos de saltar la escena inicial, seguimos jugando sin mostrar el menu
 try {
-  if (sessionStorage.getItem("santino-directo")) {
+  if (!PASEO && !VISITA && sessionStorage.getItem("santino-directo")) {
     sessionStorage.removeItem("santino-directo");
     arrancar();
     for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, MENU.despertar, { once: true });
@@ -141,7 +150,10 @@ function actualizar(dt, t) {
     // mientras alguien habla, Santino espera; saltar o espada pasan al texto siguiente
     if (pulso.salto || pulso.ataque) avanzarDlg();
     sinPulsos(); e = quieto;
-  } else if (pausa) { sinPulsos(); e = quieto; }
+  } else if (pausa) {
+    if(PLAZA.boton&&(pulso.salto||pulso.ataque))PLAZA.boton.click();
+    sinPulsos(); e = quieto;
+  }
   else if (KER.juego) e = KER.entrada(e, dt, quieto);
   const libre = !dlg.abierto && !pausa && !tienda.abierta;
   const cerca = libre ? npcCerca() : null;
@@ -149,6 +161,20 @@ function actualizar(dt, t) {
   if (elAtaque.dataset.m !== dibujo) { elAtaque.dataset.m = dibujo; elAtaque.textContent = ""; }
   elAtaque.classList.toggle("apagado", !cerca && !P.espada);
 
+  if(batalla&&libre){
+    cam.yaw=PLAZA.ang;
+    if(e.mag<.15&&(pulso.ataque||e.tenAtaque)){
+      const cerca=acto5.finales.filter(b=>!b.dormido&&!b.muere)
+        .sort((a,b)=>Math.hypot(a.x-J.x,a.z-J.z)-Math.hypot(b.x-J.x,b.z-J.z))[0];
+      if(cerca)J.rumbo=Math.atan2(cerca.x-J.x,cerca.z-J.z);
+    }
+  }
+  if(DUN.subida){
+    if(libre&&pulso.salto)DUN.saltar();
+    sinPulsos();e=quieto;
+  }
+  if(libre&&pulso.salto&&!LAGUNA.saltando&&e.mag<.15&&LAGUNA.iniciar())pulso.salto=false;
+  if(LAGUNA.saltando){e=quieto;pulso.salto=pulso.ataque=pulso.rodar=false;}
   // --- Santino ---
   let vel = 0;
   if (e.mag > 0.15) {
@@ -160,19 +186,41 @@ function actualizar(dt, t) {
     vel = corre ? (P.zapas ? 7.8 : 6.4) : (P.zapas ? 3.3 : 2.7) * Math.max(0.5, e.mag);
     J.corre = corre;
     // la camara se acomoda sola detras cuando avanza
-    if (cam.libre <= 0 && e.mz > 0.2) cam.yaw += difAng(J.rumbo + Math.PI, cam.yaw) * Math.min(1, dt * 1.3);
+    if (!enCueva && cam.libre <= 0 && e.mz > 0.2) cam.yaw += difAng(J.rumbo + Math.PI, cam.yaw) * Math.min(1, dt * 1.3);
   } else J.corre = false;
+  // Un salto desde parado junto al tronco también lo cruza. El jugador puede cancelar moviéndose.
+  if (enCueva && libre && cueva.paso === 1 && pulso.salto && !J.alto && e.mag < 0.15 &&
+      Math.abs(J.z - CUE.z - CZ.tronco - 0.65) < 0.45) cueva.impulso = 0.57;
+  if (cueva.impulso > 0) {
+    if (!libre || e.mag > 0.15 || !enCueva) cueva.impulso = 0;
+    else { cueva.impulso -= dt; vel = 3.7; J.rumbo = Math.PI; }
+  }
   // rodar: un impulso corto que esquiva golpes y bolas de tinta
-  if (pulso.rodar && libre && J.alto === 0 && J.rueda <= 0 && J.giro <= 0 && J.energia > 0.12) { J.rueda = 0.45; J.energia -= 0.14; J.ataque = 0; J.cola = false; sonido.salto(); }
+  if (pulso.rodar && !enCueva && libre && J.alto === 0 && J.rueda <= 0 && J.giro <= 0 && J.energia > 0.12) { J.rueda = 0.45; J.energia -= 0.14; J.ataque = 0; J.cola = false; sonido.salto(); }
   if (J.rueda > 0) { J.rueda -= dt; vel = 9.5; }
   J.vel = vel;
   const y0 = enCueva ? 0 : suelo(J.x, J.z) + J.alto;
   let nx = J.x + (Math.sin(J.rumbo) * vel + J.ex) * dt, nz = J.z + (Math.cos(J.rumbo) * vel + J.ez) * dt;
   J.ex *= Math.exp(-6 * dt); J.ez *= Math.exp(-6 * dt);
   for (const c of colisiones) {
+    if (c.montes && !P.lapiz)continue;
     if (c.tope !== undefined && y0 > c.tope - 0.25) continue; // arriba de algo alto (el crayon gigante) no choca con su costado
     const dx = nx - c.x, dz = nz - c.z, d = Math.hypot(dx, dz), min = c.r + 0.35;
     if (d < min && d > 0.0001) { nx = c.x + dx / d * min; nz = c.z + dz / d * min; if (vel > 1.5) J.toque = c; }
+  }
+  if(!enCueva && P.lapiz && J.x>100 && J.z<-110)[nx,nz]=MONTES.borde(nx,nz);
+  if(!enCueva && P.fin1 && J.alto<.4 && enPuente(J.x,J.z,1.33)){
+    const [ax,az]=PUENTE.a,[bx,bz]=PUENTE.b;
+    const largo=Math.hypot(bx-ax,bz-az), ux=(bx-ax)/largo,uz=(bz-az)/largo;
+    const avance=(nx-ax)*ux+(nz-az)*uz;
+    if(avance>.35&&avance<largo-.35){
+      const lateral=(nx-ax)*uz-(nz-az)*ux;
+      const deMas=lateral-Math.max(-1.14,Math.min(1.14,lateral));
+      nx-=uz*deMas;nz+=ux*deMas;
+    }
+  }
+  if(!enCueva&&P.llaveLaguna&&J.alto<.3&&nx>231.35&&nx<257.5&&Math.abs(J.z+48)<1.71){
+    nz=Math.max(-49.37,Math.min(-46.63,nz));
   }
   if (enCueva) { [J.x, J.z] = moverEnCueva(nx, nz, Math.cos(J.rumbo) * vel, dt); actualizarCueva(dt); }
   else if ((hT(nx, nz) > -6.9 || enPuente(nx, nz, 1.25) || pisoEn(nx, nz) > -90 || puenteEn(nx, nz, 1.4) > -90) && Math.hypot(nx, nz) < 420
@@ -181,20 +229,26 @@ function actualizar(dt, t) {
   // si el piso de abajo baja de golpe (borde de una plataforma, salto sobre el agua) cae en vez de teletransportarse
   if (!enCueva) { const sobra = y0 - suelo(J.x, J.z); if (J.alto > 0 || sobra > 0.35) J.alto = Math.max(0, sobra); }
   // salto
-  if (pulso.salto && libre && J.rueda <= 0) {
-    if (J.alto === 0) { J.vy = P.botas ? 7.6 : 6.6; sonido.salto(); }
-    else if (P.capa && !J.doble) { J.doble = true; J.vy = 6.3; sonido.salto(); bip(880, 0.12, "sine", 0.06, 0, 1500); FX.anillo(J.x, suelo(J.x, J.z) + J.alto, J.z, 0xffffff, 1.5, 0.3); }
+  // Recordar 130 ms una pulsación ligeramente anterior al aterrizaje.
+  if (!libre) J.saltoPendiente = 0;
+  else if (pulso.salto) J.saltoPendiente = 0.13;
+  if (J.saltoPendiente > 0 && J.rueda <= 0) {
+    J.saltoPendiente -= dt;
+    if (J.alto === 0) { J.saltoPendiente = 0; J.vy = P.botas ? 7.6 : 6.6; sonido.salto(); }
+    else if (P.capa && !J.doble) { J.saltoPendiente = 0; J.doble = true; J.vy = 6.3; sonido.salto(); bip(880, 0.12, "sine", 0.06, 0, 1500); FX.anillo(J.x, suelo(J.x, J.z) + J.alto, J.z, 0xffffff, 1.5, 0.3); }
   }
   // con la capa: doble salto y, dejando apretado, planeo
   J.planea = P.capa && J.doble && e.tenSalto && J.vy < -1.6 && J.alto > 0;
   J.vy -= 19 * dt; if (J.planea) J.vy = Math.max(J.vy, -1.6);
   J.alto += J.vy * dt;
   if (J.alto <= 0) { J.alto = 0; J.vy = 0; J.doble = false; }
+  if(LAGUNA.saltando)LAGUNA.volar(libre?dt:0);
+  if(DUN.subida)DUN.moverSalto(libre?dt:0);
   // energia
   if (J.corre) { J.energia -= (P.zapas ? 0.07 : 0.11) * dt; if (J.energia <= 0) { J.energia = 0; J.cansado = true; } }
   else { J.energia = Math.min(1, J.energia + 0.3 * dt); if (J.energia > 0.35) J.cansado = false; }
   // boton rojo: hablar, comprar o dar un espadazo
-  if (pulso.ataque && libre) {
+  if (pulso.ataque && libre && !enCueva) {
     if (cerca === "kiosco") { if (!P.figuMision && P.espada) MAS.ofrecerAlbum(); else abrirTienda(); }
     else if (cerca) conversar(cerca);
     else if (!P.espada) { if (performance.now() > cartelHasta) decir(enCueva ? "Todavía no tenés espada." : "Todavía no tenés espada. Papá te la va a armar."); }
@@ -210,8 +264,8 @@ function actualizar(dt, t) {
     J.carga = 0; J.cargaLista = false;
   }
   if (J.giro > 0) J.giro -= dt;
-  if (pulso.kira && libre && !DUN.kira()) llamarKira();
-  if (pulso.lola && libre) llamarLola();
+  if (pulso.kira && libre && (!enCueva || cueva.paso === 3) && !DUN.kira()) llamarKira();
+  if (pulso.lola && libre && (!enCueva || cueva.paso === 4)) llamarLola();
   if (J.ataque <= 0) J.comboT = Math.max(0, J.comboT - dt);
   if (J.ataque > 0) {
     J.ataque -= dt;
@@ -249,8 +303,12 @@ function actualizar(dt, t) {
   else if (conKay && J.inmune > 1.3) { if (animActual !== "dolor") { aTiempo("dolor", 0.3); animar("dolor", true, 0.05); } }
   else if (conKay && J.alto > 0.25) { if (J.vy > 0 && animActual !== "saltar") { if (animActual !== "subir") { aTiempo("subir", 0.25); animar("subir", true, 0.08); } } else animar("saltar", false, 0.2); }
   else if (conKay && J.carga > 0.2) animar("cargar", false, 0.12);
+  else if (enCueva && cueva.empuja > 0 && acciones.empujar) {
+    gestoT=0; animar("empujar", false, .13);
+  }
   else if (vel > 0.1) { gestoT = 0; andar(vel); }
   else if (gestoT > 0) animar(gesto);
+  else if (acciones.charla && !cine.activa && dlg.abierto && elDlgQuien.textContent === "Santino") animar("charla", false, 0.25);
   else if (acciones.quieto) animar("quieto", false, 0.25);
   else { animar("caminar"); acciones.caminar.timeScale = 0; }
   // sin animaciones de KayKit, el esquive y el giro se hacen girando el cuerpo entero
@@ -261,7 +319,7 @@ function actualizar(dt, t) {
   if (J.inmune > 0) { J.inmune -= dt; santino.visible = Math.floor(t * 14) % 2 === 0 || J.inmune <= 0; }
 
   // --- perras ---
-  for (const k of perras) {
+  if(!DUN.subida)for (const k of perras) {
     let tx, tz, rapido = 8;
     if (k.tarea) {
       [tx, tz] = k.tarea.pts[k.tarea.i]; rapido = 6.5;
@@ -372,7 +430,7 @@ function actualizar(dt, t) {
       // los comunes vuelven a aparecer despues de un rato, cuando Santino esta lejos
       if (b.tipo !== "ladron" && !b.final && !b.hijo) {
         b.vuelve -= dt;
-        if (b.vuelve <= 0 && Math.hypot(b.cx - J.x, b.cz - J.z) > 16) { if (b.clase === "coraza") { b.coraza = true; b.casco.visible = true; } b.alerta = false; b.muere = 0; b.golpes = b.golpes0; b.x = b.cx; b.z = b.cz; b.g.visible = true; }
+        if (b.vuelve <= 0 && Math.hypot(b.cx - J.x, b.cz - J.z) > 16) { if (b.clase === "coraza") ponerCoraza(b, true); b.alerta = false; b.muere = 0; b.golpes = b.golpes0; b.x = b.cx; b.z = b.cz; b.g.visible = true; }
       }
       continue;
     }
@@ -390,7 +448,7 @@ function actualizar(dt, t) {
         } else {
           const n = b.s >= 1.4 ? 5 : b.clase === "comun" ? 2 : 3;
           for (let i = 0; i < n; i++) tirar("moneda", b.x, b.z);
-          if (b.s >= 1.4 && !b.hijo) partir(b);
+          if (b.s >= 1.4 && !b.hijo && !b.final) partir(b);
           if (J.vidas < J.maxVidas && (b.s >= 1.4 || Math.random() < 0.35)) tirar("corazon", b.x, b.z);
         }
         pintarEstrellas();
@@ -469,7 +527,7 @@ function actualizar(dt, t) {
     }
   }
   matFaro.opacity = 0.16 + Math.sin(t * 3) * 0.06;
-  for (const k in faros) faros[k].visible = !enCueva && !P[REGALOS[k].clave] && (k === "papa" ? P.tut : P.espada) && Math.hypot(LUG[k][0] - J.x, LUG[k][1] - J.z) > 9;
+  for (const k in faros) faros[k].visible = !cine.activa && !enCueva && !P[REGALOS[k].clave] && (k === "papa" ? P.tut : P.espada) && Math.hypot(LUG[k][0] - J.x, LUG[k][1] - J.z) > 9;
   for (const k in REGALOS) {
     const n = NPC[k]; if (!n || !n.p.visible || pausa) continue;
     if (Math.hypot(n.x - J.x, n.z - J.z) < 9) n.p.rotation.y += difAng(Math.atan2(J.x - n.x, J.z - n.z), n.p.rotation.y) * Math.min(1, dt * 4);
@@ -480,7 +538,10 @@ function actualizar(dt, t) {
   // --- interfaz ---
   elEnergia.style.setProperty("--e", J.energia.toFixed(3));
   elEnergia.style.filter = J.cansado ? "hue-rotate(-70deg)" : "";
-  pintarMapa();
+  if (P.mapa && !enCueva && t >= (pintarMapa.proximo || 0)) {
+    pintarMapa.proximo = t + 1/18;
+    pintarMapa();
+  }
   if (cartelHasta && performance.now() > cartelHasta) { cartel.style.opacity = 0; cartelHasta = 0; }
 }
 

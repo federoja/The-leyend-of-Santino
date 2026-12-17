@@ -249,7 +249,7 @@ function rayo(x, z, desde) {
   trueno(); FX.sacudir(0.3); FX.anillo(x, y0 + 0.1, z, 0xfff3a0, 3.4, 0.45);
   for (let i = 0; i < 10; i++) { const an = i / 10 * 6.28; FX.gota(x, y0 + 0.3, z, Math.cos(an) * 3.5, 3 + Math.random() * 3, Math.sin(an) * 3.5, i % 2 ? 0x4a3f6e : 0xfff3a0, 0.14, 0.7); }
 }
-function despertar(b) { if (b.clase === "coraza") { b.coraza = true; b.casco.visible = true; } b.susto = 0; b.dormido = false; b.muere = 0; b.golpes = b.golpes0; b.dolor = 0.5; b.x = b.cx; b.z = b.cz; b.g.visible = true; }
+function despertar(b) { if (b.clase === "coraza") ponerCoraza(b, true); b.susto = 0; b.dormido = false; b.muere = 0; b.golpes = b.golpes0; b.dolor = 0.5; b.x = b.cx; b.z = b.cz; b.g.visible = true; }
 async function tormenta() {
   const n = NPC.papa, y = suelo(n.x, n.z);
   pausa = true; cine.activa = true; cine.lugar = "mundo"; document.body.classList.add("cine"); cartel.style.opacity = 0;
@@ -342,22 +342,8 @@ const ZONAS = [
   { id: "valle", nombre: "El Valle del Recreo", c: [62, -128], r: 26, frase: "¡Un tobogán y un arcoíris! Esto tiene que ser el recreo." },
   { id: "montes", nombre: "Las Montañas de los Números", c: [142, -196], r: 27, frase: "¡Qué números grandotes! Acá se aprende a contar." },
   { id: "pueblo", nombre: "El Pueblo del Guardapolvo", c: [-215, -45], r: 48, frase: "¡Chicos con guardapolvo blanco! Acá viven los de primaria." },
-  { id: "laguna", nombre: "La Laguna de los Colores", c: [262, -48], r: 42, frase: "¡El agua tiene todos los colores! ¿Llegaré a esa isla?" },
+  { id: "laguna", nombre: "La Laguna de los Colores", c: [262, -48], r: 42, frase: "¡Hay un faro en la isla! Voy a probar esos nenúfares." },
   { id: "torre", nombre: "La Torre del Timbre", c: [pathX(-270), -300], r: 42, frase: "La torre del timbre... y allá arriba está la Nube de los Nervios." },
 ];
 let zonaActual = "";
-async function presentar(z) {
-  pausa = true; cine.activa = true; cine.lugar = "mundo"; document.body.classList.add("cine"); cartel.style.opacity = 0;
-  const [cx, cz] = z.c, y = Math.max(hT(cx, cz), 0), R0 = Math.max(z.r * 1.15, 40), py = suelo(J.x, J.z);
-  toma(B0, [J.x + (J.x - cx) * 0.06, py + 3, J.z + (J.z - cz) * 0.06], [cx, y + 10, cz]);
-  await esperar(500);
-  rotulo(z.nombre); sonido.magia();
-  await viaje(B0, [cx + R0, y + 66, cz + R0], [cx, y + 8, cz], 3.4);
-  await viaje(B0, [cx - R0 * 0.9, y + 50, cz + R0 * 0.8], [cx, y + 6, cz], 3.8);
-  rotulo("");
-  toma(B0, [J.x + 1.4, py + 1.5, J.z + 3.6], [J.x, py + 0.9, J.z]);
-  if (z.frase) await hablar([["Santino", z.frase]]);
-  cine.activa = false; cine.lugar = ""; document.body.classList.remove("cine");
-  pausa = false;
-}
-
+function presentar(z) { return LLEGADA.zona(z); }

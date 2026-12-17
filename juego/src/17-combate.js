@@ -36,7 +36,7 @@ function golpear(b, dano, fuerte, dePerra) {
       }
       return;
     }
-    b.coraza = false; if (b.casco) b.casco.visible = false;
+    ponerCoraza(b, false);
     bip(300, 0.22, "sawtooth", 0.12, 0, 120); puf(b.x, y + 0.5, b.z, 0xaab3c4, 8, 1.2);
   }
   b.golpes -= dano;
@@ -77,21 +77,15 @@ function herir(dx, dz, d) {
 }
 
 // --- clases de borrones: se reparten entre los que ya estaban en el mundo
-const tintes = {};
-function tenir(b, clave, col) {
-  b.g.traverse((o) => { if (o.isMesh && o.userData.cuerpo) { if (!tintes[clave]) { tintes[clave] = o.material.clone(); tintes[clave].color = col; } o.material = tintes[clave]; } });
-}
+// cada clase tiene su modelo; el de coraza abajo es un borron comun, que aparece cuando se le rompe
+function cambiarCuerpo(b, clave) { const m = MOLDES[clave].clone(true); b.g.add(m); return m; }
+function ponerCoraza(b, si) { b.coraza = si; if (b.casco) { b.casco.visible = si; b.desnudo.visible = !si; } }
 const matBarra = [new THREE.MeshBasicMaterial({ color: 0x241c3a, depthTest: false, transparent: true }), new THREE.MeshBasicMaterial({ color: 0x7dff6a, depthTest: false, transparent: true })];
 const geoBarra = new THREE.PlaneGeometry(1, 1);
 function prepararBorron(b, clase) {
   b.clase = clase || (b.s >= 1.4 ? "grande" : "comun"); b.tiro = 1.6; b.brinco = 1; b.aire = 0; b.susto = 0;
-  if (b.clase === "tinta") tenir(b, "tinta", new THREE.Color(0.7, 1.45, 2.3));
-  if (b.clase === "saltarin") tenir(b, "saltarin", new THREE.Color(1.0, 2.0, 1.1));
-  if (b.clase === "coraza") {
-    b.golpes = b.golpes0 = 3; b.coraza = true;
-    b.casco = part(b.g, sph(0.5), 0xaab3c4, [0, 0.6, -0.03], { s: [1.12, 0.62, 1.12], outlineMat: outlineMat(0.02) });
-    for (const a of [0, 2.1, 4.2]) part(b.casco, new THREE.ConeGeometry(0.1, 0.24, 8), 0xe8edf5, [Math.sin(a) * 0.25, 0.47, Math.cos(a) * 0.25], { outline: false });
-  }
+  if (b.clase === "tinta" || b.clase === "saltarin") { b.g.remove(b.g.children[0]); cambiarCuerpo(b, "borron_" + b.clase); }
+  if (b.clase === "coraza") { b.golpes = b.golpes0 = 3; b.desnudo = b.g.children[0]; b.casco = cambiarCuerpo(b, "borron_coraza"); ponerCoraza(b, true); }
   b.barra = new THREE.Group(); b.barra.position.y = 1.45; b.barra.visible = false; b.barra.renderOrder = 5;
   const f = new THREE.Mesh(geoBarra, matBarra[0]); f.scale.set(0.84, 0.13, 1); const l = new THREE.Mesh(geoBarra, matBarra[1]); l.scale.set(0.78, 0.07, 1); l.position.z = 0.001;
   f.renderOrder = 5; l.renderOrder = 6; b.barra.add(f, l); b.lleno = l; b.g.add(b.barra);

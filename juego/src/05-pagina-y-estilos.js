@@ -34,6 +34,11 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   .tabla:disabled { filter: grayscale(.8) brightness(.85); opacity: .6; }
   .tabla.chica { width: calc(calc(var(--u) * 9) * 2.9); height: calc(var(--u) * 9); font-size: calc(var(--u) * 3); }
   #m-cartel { position: absolute; left: 50%; top: calc(var(--u) * 48); transform: translateX(-50%); width: calc(var(--u) * 86); box-sizing: border-box; border: solid transparent; border-width: calc(var(--u) * 3.6) calc(var(--u) * 4.2); border-image: url(menu/tabla1.webp) 80 90 fill / calc(var(--u) * 3.6) calc(var(--u) * 4.2) stretch; color: #fff6dc; text-shadow: 0 calc(var(--u) * .25) 0 #5a3414; font-weight: bold; font-size: calc(var(--u) * 3); text-align: center; padding: calc(var(--u) * 1.6) calc(var(--u) * 3); display: none; line-height: 1.35; }
+  #volver-cuento{position:fixed;left:max(2vw,env(safe-area-inset-left));top:2vh;z-index:14;color:#ffefbf;font:700 15px system-ui;text-decoration:none;background:#10243ae0;padding:.5em 1em;border-radius:2em}
+  body:not(.cine) #volver-cuento{top:auto;left:50%;transform:translateX(-50%);bottom:2vh}
+  #album-elenco,#ver-cuento { display:flex; align-items:center; gap:.55em; position:absolute; right:max(env(safe-area-inset-right),2vw); top:max(env(safe-area-inset-top),3vh); background:linear-gradient(#245a69,#153447); border:2px solid #ffdf94; box-shadow:0 3px 0 #432c29,0 6px 14px #192c4460; padding:.57em 1em .57em .55em; border-radius:3em; color:#fff5cf; font:bold clamp(12px,2.6vh,20px) "Trebuchet MS",sans-serif; text-decoration:none; z-index:3; }
+  #album-elenco img,#ver-cuento img {height:1.8em;width:1.8em; object-fit:cover; border-radius:50%; background:#ffc961}
+  #album-elenco:hover,#album-elenco:focus-visible {transform:translateY(-2px);filter:brightness(1.18)}
   #m-pie { position: absolute; left: 50%; bottom: calc(var(--u) * .8); transform: translateX(-50%); color: #fff; font-weight: bold; font-size: calc(var(--u) * 2); text-shadow: 0 calc(var(--u) * .2) calc(var(--u) * .3) rgba(0,0,0,.6); text-align: center; white-space: nowrap; pointer-events: none; }
   #m-pie span { display: block; font-size: calc(var(--u) * 1.5); font-weight: normal; opacity: .9; }
   .globo { position: absolute; width: calc(var(--u) * 4); height: calc(var(--u) * 5); border-radius: 50% 50% 48% 48%; box-shadow: inset -calc(var(--u) * .6) -calc(var(--u) * .6) 0 rgba(0,0,0,.12), inset calc(var(--u) * .5) calc(var(--u) * .5) 0 rgba(255,255,255,.35); animation: globo 7s ease-in-out infinite alternate; pointer-events: none; }
@@ -99,6 +104,8 @@ document.body.insertAdjacentHTML("beforeend", `
     <i class="globo" style="right:9vw;top:22vh;background:#9fd0f5;animation-delay:-3s"></i>
     <b class="chispa" style="left:31vw;top:5vh">✦</b><b class="chispa" style="left:66vw;top:8vh;animation-delay:.5s">✦</b><b class="chispa" style="left:72vw;top:30vh;animation-delay:1s">✦</b><b class="chispa" style="left:27vw;top:34vh;animation-delay:.8s">✦</b>
     <img id="m-heroes" src="menu/heroes.webp" alt="">
+    <a id="ver-cuento" href="?cine" aria-label="Ver cuento sin guardar la partida"><img src="hud/ret_chispa.webp" alt="">Ver cuento</a>
+    <a id="album-elenco" href="personajes.html"><img src="hud/ret_santino.webp" alt="">Personajes</a>
     <div id="m-escena">
     <img id="m-logo" src="menu/logo.webp" alt="The Legend of Santino">
     <div class="m-pantalla ver" id="m-principal">

@@ -2,10 +2,37 @@
 // Es una malla chica (dos capas con grosor, para que tenga contorno) que se recalcula en cada cuadro.
 // Va colgada del pivote de Santino, a la altura del cuello y por la espalda (en el pivote, adelante es +Z).
 const CAPA = (() => {
-  const COL = 8, FIL = [0, 0.22, 0.44, 0.64, 0.82, 0.91, 1]; // las dos ultimas filas son el borde dorado
-  const CX = -0.065, CY = 0.585, CZ = 0.0, LARGO = 0.2, R0 = 0.105, R1 = 0.2, ABRE = 1.3, GROSOR = 0.012;
+  const COL = 16, FIL = [0,.12,.22,.34,.44,.54,.64,.73,.82,.91,1];
+  // va por arriba de la mochila: de costado es angosta y para atras se abre rapido
+  const CX = 0, CY = 0.665, CZ = -0.02, LARGO = 0.33, R0 = 0.13, R1 = 0.215, A0 = 0.11, A1 = 0.29, ABRE = 1.25, GROSOR = 0.012;
   const nF = FIL.length, porCapa = (COL + 1) * nF, pos = new Float32Array(porCapa * 2 * 3), col = new Float32Array(porCapa * 2 * 3);
-  const rojo = new THREE.Color(0x9e2f3a), rojoAdentro = new THREE.Color(0x6e1f2a), oro = new THREE.Color(0xd9a84e);
+  // El dibujo se estira y se pliega con la tela. El forro tiene otro color.
+  const uv = new Float32Array(porCapa * 4);
+  const tela = document.createElement("canvas"); tela.width = tela.height = 256;
+  const ctx=tela.getContext("2d"), g=ctx.createLinearGradient(0,0,0,256);
+  g.addColorStop(0,"#8b2040");g.addColorStop(.43,"#d74048");g.addColorStop(1,"#9e1e45");
+  ctx.fillStyle=g;ctx.fillRect(0,0,256,256);
+  ctx.strokeStyle="#ffbc41";ctx.lineWidth=8;ctx.strokeRect(5,6,246,244);
+  ctx.strokeStyle="#ffdfa0";ctx.lineWidth=2;ctx.strokeRect(14,16,228,221);
+  for (let j=0;j<8;j++) {
+    const pl=ctx.createLinearGradient(j*32,0,j*32+32,0);
+    pl.addColorStop(0,"#52112b30");pl.addColorStop(.5,"#ffb58815");pl.addColorStop(1,"#52112b30");
+    ctx.fillStyle=pl;ctx.fillRect(j*32,0,32,256);
+  }
+  ctx.translate(128,143);ctx.scale(.56,1);
+  function estrella(x,y,r,c) {
+    ctx.beginPath();
+    for(let i=0;i<8;i++) {
+      const a=i*Math.PI/4, k=i%2===0?r:r*.35;
+      ctx.lineTo(x+Math.sin(a)*k,y+Math.cos(a)*k);
+    }
+    ctx.closePath();ctx.fillStyle=c;ctx.fill();
+  }
+  ctx.beginPath();ctx.arc(0,0,54,0,Math.PI*2);ctx.fillStyle="#223858";ctx.fill();
+  ctx.strokeStyle="#feb440";ctx.lineWidth=6;ctx.stroke();
+  estrella(0,0,72,"#ffedaa");estrella(0,0,48,"#ffb634");estrella(0,0,21,"#3be3d4");
+  for(let j of [-1,1]){estrella(j*115,12,20,"#ffdd77");estrella(j*154,-14,10,"#fff6d3");}
+  const patron=new THREE.CanvasTexture(tela); patron.colorSpace=THREE.SRGBColorSpace; patron.anisotropy=2;
   const idx = (capa, f, c) => capa * porCapa + f * (COL + 1) + c;
   const caras = [];
   for (let f = 0; f < nF - 1; f++) for (let c = 0; c < COL; c++) {
@@ -19,13 +46,15 @@ const CAPA = (() => {
   for (let c = 0; c < COL; c++) { coser(idx(0, nF - 1, c), idx(0, nF - 1, c + 1), idx(1, nF - 1, c), idx(1, nF - 1, c + 1)); coser(idx(1, 0, c), idx(1, 0, c + 1), idx(0, 0, c), idx(0, 0, c + 1)); }
   for (let f = 0; f < nF - 1; f++) { coser(idx(1, f, 0), idx(1, f + 1, 0), idx(0, f, 0), idx(0, f + 1, 0)); coser(idx(0, f, COL), idx(0, f + 1, COL), idx(1, f, COL), idx(1, f + 1, COL)); }
   for (let capa = 0; capa < 2; capa++) for (let f = 0; f < nF; f++) for (let c = 0; c <= COL; c++) {
-    const borde = f >= nF - 2 || f === 0, k = idx(capa, f, c) * 3, cc = borde ? oro : capa ? rojoAdentro : rojo;
-    col[k] = cc.r; col[k + 1] = cc.g; col[k + 2] = cc.b;
+    const k=idx(capa,f,c);
+    uv[2*k]=c/COL;uv[2*k+1]=1-FIL[f];
+    col[3*k]=capa?.49:1;col[3*k+1]=capa?.34:1;col[3*k+2]=capa?.46:1;
   }
   const geo = new THREE.BufferGeometry();
+  geo.setAttribute("uv",new THREE.BufferAttribute(uv,2));
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute("color", new THREE.BufferAttribute(col, 3)); geo.setIndex(caras);
-  const malla = new THREE.Mesh(geo, new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: gradSuave }));
+  const malla = new THREE.Mesh(geo, new THREE.MeshToonMaterial({ map: patron, vertexColors: true, gradientMap: gradSuave }));
   malla.castShadow = true; malla.frustumCulled = false; malla.add(new THREE.Mesh(geo, outlineMat(0.007)));
   malla.children[0].frustumCulled = false;
   santino.add(malla);
@@ -33,11 +62,11 @@ const CAPA = (() => {
   const R = { ang: 0.1, v: 0 };
   function armar(t, flamea) {
     for (let f = 0; f < nF; f++) {
-      const u = FIL[f], radio = R0 + (R1 - R0) * Math.pow(u, 0.8);
+      const u = FIL[f], radio = R0 + (R1 - R0) * Math.pow(u, 0.8), fondo = A0 + (A1 - A0) * Math.sin(Math.min(1, u / 0.5) * Math.PI / 2);
       for (let c = 0; c <= COL; c++) {
-        const fi = (c / COL - 0.5) * 2 * ABRE, lado = Math.sin(fi), atras = Math.cos(fi);
+        const fi = (c / COL - 0.5) * 2 * ABRE, cuad = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.62), lado = cuad(Math.sin(fi)), atras = cuad(Math.cos(fi)); // medio cuadrada, como la mochila
         const ang = R.ang * Math.pow(u, 1.2) + Math.sin(t * 11 - u * 4 + fi * 2) * 0.2 * flamea * u;
-        const baja = LARGO * u, x = CX + lado * radio, zBase = CZ - atras * radio;
+        const baja = LARGO * u, x = CX + lado * radio, zBase = CZ - atras * fondo;
         const y = CY - baja * Math.cos(ang), z = zBase - baja * Math.sin(ang) * (0.35 + 0.65 * atras);
         for (let capa = 0; capa < 2; capa++) {
           const g = capa ? -GROSOR : 0, k = idx(capa, f, c) * 3; // la capa de adentro queda un poquito mas cerca del cuerpo

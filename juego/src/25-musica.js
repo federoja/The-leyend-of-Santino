@@ -95,6 +95,19 @@ const MUSICA = (() => {
 
 // partida guardada: lo que ya junto
 estrellas.forEach((s, i) => { s.tomada = 1; s.m.visible = false; s.fijo = true; s.vuelve = 0.5 + i * 0.4; });
+// Recuperar premios si se cerró la pestaña entre vencer al jefe y su diálogo.
+// La victoria ya quedó grabada. La recompensa solo se completa una vez.
+if (!PRUEBA && P.tut) {
+  let reparada = false;
+  if(P.jefeBosque && !P.lapiz) { prepararLlegada(); P.lapiz=true; reparada=true; }
+  if(P.jefeValle && !P.campana) { P.campana=true; P.monedas+=30; reparada=true; }
+  if(P.enc?.Juana?.paso===2&&!P.llavePueblo){
+    P.llavePueblo=true;
+    if(!P.figus.includes("abuela"))P.figus.push("abuela");
+    reparada=true;
+  }
+  if(reparada) guardar();
+}
 if (P.espada && !P.tormenta) P.tormenta = true;
 if (!P.tormenta) borrones.forEach((b) => { b.dormido = true; b.muere = -1; b.g.visible = false; });
 acto5.finales.forEach((b) => { b.dormido = true; b.muere = -1; b.g.visible = false; });

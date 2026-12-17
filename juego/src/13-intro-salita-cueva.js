@@ -94,10 +94,27 @@ const clase = { dibujan: false, nenes: [] };
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), toon(color));
     m.position.set(x, y, z); m.receiveShadow = true; sala.add(m); return m;
   };
-  pared(10, 0.2, 8, 0xe9c79a, 0, -0.1, 0);
+  const parquet = tablones(); parquet.repeat.set(3,2.4);
+  pared(10, 0.2, 8, 0xe9c79a, 0, -0.1, 0).material = toon(0xffebd7,{map:parquet});
   pared(10, 4.6, 0.2, 0xfff0b8, 0, 2.3, -4); pared(10, 4.6, 0.2, 0xd9f5c8, 0, 2.3, 4);
   pared(0.2, 4.6, 8, 0xcdeeff, -5, 2.3, 0); pared(0.2, 4.6, 8, 0xffd9e3, 5, 2.3, 0);
   pared(10, 0.2, 8, 0xffffff, 0, 4.7, 0);
+  // Zócalos de madera, repisa de tizas y libros de cuentos.
+  pared(9.9,.65,.09,0x58b1a3,0,.33,-3.83);
+  pared(9.9,.07,.14,0xf5bd7b,0,.69,-3.8);
+  for (const lado of [-1,1]) {
+    pared(.08,.65,7.8,0x58b1a3,4.84*lado,.33,0);
+    pared(.13,.07,7.8,0xf5bd7b,4.82*lado,.69,0);
+  }
+  pared(4.6,.08,.19,0xb2753e,0,1.21,-3.75);
+  for(let i=0;i<3;i++) pared(.18,.04,.05,[0xfef5be,0xcfedf6,0xf9ada2][i],-.77+i*.25,1.27,-3.69);
+  for(let i=0;i<3;i++) pared(1.85,.07,.44,0xaf6638,3.57,.12+i*.54,-3.55);
+  for(let i of [-1,1]) pared(.08,1.24,.44,0xbc7345,3.57+i*.9,.63,-3.55);
+  for(let i=0;i<20;i++) {
+    const h=.32+Math.sin(i*12.9)*.10;
+    pared(.135,h,.32,[0x4eabbe,0xe8a640,0x559379,0xf66959,0x986cbb][i%5],2.83+i%10*.16,.16+h/2+Math.floor(i/10)*.54,-3.55);
+  }
+  pintarSalita(sala,pared);
   // pizarron
   const c = document.createElement("canvas"); c.width = 1024; c.height = 460; const x = c.getContext("2d");
   x.fillStyle = "#2f6b4a"; x.fillRect(0, 0, 1024, 460);
@@ -147,7 +164,17 @@ const clase = { dibujan: false, nenes: [] };
   // la hoja de Santino, con su dibujo
   const hoja0 = new THREE.Mesh(new THREE.PlaneGeometry(HOJA.w, HOJA.h), new THREE.MeshBasicMaterial({ map: dib.tex }));
   hoja0.rotation.x = -Math.PI / 2; hoja0.position.set(HOJA.x, 0.594, HOJA.z); sala.add(hoja0);
-  part(crayon, new THREE.CylinderGeometry(0.007, 0.007, 0.07, 8), 0xe8553f, [0, 0.035, 0], { outline: false });
+  const cera=new THREE.MeshLambertMaterial({color:0xe8553f});
+  crayon.userData.cera=cera;
+  function piezaCrayon(y,h,r,R,mat){
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(R,r,h,14),mat);
+    m.position.y=y;crayon.add(m);
+  }
+  piezaCrayon(.009,.018,.0018,.010,cera);
+  piezaCrayon(.062,.088,.01,.01,cera);
+  const papel=new THREE.MeshLambertMaterial({color:0xffe5a9});
+  piezaCrayon(.057,.057,.0104,.0104,papel);
+  for(const y of [.033,.081])piezaCrayon(y,.004,.0108,.0108,cera);
   crayon.rotation.set(0.5, 0, -0.5); crayon.visible = false; sala.add(crayon);
   block("A", "#e8553f", 0.55, SAL.x - 4.2, SAL.y, SAL.z + 3.0, 0.4);
   block("B", "#4a9fe0", 0.55, SAL.x - 3.5, SAL.y, SAL.z + 3.3, -0.3);
@@ -165,7 +192,10 @@ function animarClase(t, dt) {
     u.salto = Math.max(0, u.salto - dt);
     u.cuerpo.position.y = Math.abs(Math.sin(u.salto * 9)) * 0.12 * Math.min(1, u.salto * 3);
     u.cabeza.rotation.z = Math.sin(t * 1.3 + i * 2) * 0.07;
-    u.cabeza.rotation.y = Math.sin(t * 0.7 + i) * 0.15;
+    const q=dlg.abierto?elDlgQuien.textContent:"";
+    const meta=u.charla?1.16:q==="Martina"&&apertura.paso===1?-1.85:q==="Ramiro"?.45:1.5;
+    const objetivo=u.charla?-.13:clase.dibujan?0:THREE.MathUtils.clamp(Math.atan2(n.position.x-meta,3.6),-.57,.57);
+    u.cabeza.rotation.y += (objetivo+Math.sin(t*.93+i)*.045-u.cabeza.rotation.y)*(1-Math.exp(-dt*5));
     const b = u.brazos[0];
     let quiere = 0;
     if (u.mano > 0) quiere = -2.9;
@@ -177,6 +207,7 @@ function animarClase(t, dt) {
 }
 const cine = { activa: false, lugar: "", pos: new THREE.Vector3(), mira: new THREE.Vector3(), miraAhora: new THREE.Vector3() };
 function toma(b, p, m, corte = true) {
+  ++viajeAhora;
   cine.pos.set(b.x + p[0], b.y + p[1], b.z + p[2]); cine.mira.set(b.x + m[0], b.y + m[1], b.z + m[2]);
   if (corte) { camera.position.copy(cine.pos); cine.miraAhora.copy(cine.mira); }
 }
@@ -189,93 +220,104 @@ function viaje(b, p, m, dur) {
 const saltar = (quien) => { if (AMIGOS[quien]) AMIGOS[quien].userData.salto = 0.9; };
 
 async function cinematica() {
+  document.body.classList.add("inicio-cine");
+  apertura.seccion(1,"La noticia");
   cine.activa = true; cine.lugar = "sala"; document.body.classList.add("cine"); escenaMusica = "salita";
   fundido.style.transition = "none"; fundido.style.opacity = 1;
-  santino.position.set(SAL.x - 0.45, SAL.y - 0.06, SAL.z + 1.62); santino.rotation.set(0, Math.PI, 0);
+  if(acciones.salita)animar("salita",true,.15);
+  santino.position.set(SAL.x - 0.45, SAL.y - 0.009, SAL.z + 1.62); santino.rotation.set(0, Math.PI, 0);
   kira.visible = lola.visible = false;
   dib.limpiar(); clase.dibujan = false;
-  toma(SAL, [-4.0, 2.9, 3.5], [0.5, 0.8, -1.2]);
-  await esperar(150);
-  fundido.style.transition = ""; fundido.style.opacity = 0;
-  rotulo("Salita de 5 · El último mes del jardín");
-  await viaje(SAL, [-2.3, 1.9, 3.3], [0.7, 0.9, -1.6], 4.2);
-  rotulo("");
-  // --- la seño da la noticia ---
-  let antes = "", charla = false;
-  dlg.alHablar = (q) => {
-    if (q === antes) return; antes = q;
+  const desdeCueva=VISITA_CINE&&new URLSearchParams(location.search).get("cine")==="despertar";
+  if(!desdeCueva){
+    toma(SAL, [-3.62, 2.58, 3.28], [.35,.94,-.54]);
+    await esperar(150);
+    fundido.style.transition = ""; fundido.style.opacity = 0;
+    rotulo("Salita de 5 · El último mes del jardín");
+    await apertura.camara(SAL,[-3.62,2.58,3.28],[-1.32,1.61,3.04],[.35,.94,-.54],[1.08,1.1,-1.92],4.2,.25);
+    rotulo("");
+    // --- la seño da la noticia ---
+    let lineaSala=0,charla=false;
+    dlg.alHablar=q=>apertura.aula(q,lineaSala++,charla);
+    await hablar([
+      ["Seño", "¡Chicos, chicos! Vengan a la ronda, que les tengo que contar algo re importante."],
+      ["Seño", "Este es nuestro último mes en el jardín. ¡El año que viene arrancan primer grado!"],
+      ["Todos", "¡Uaaa! ¡La primaria!"],
+      ["Ramiro", "Seño, ¿en la primaria hay recreo? ¿Y se puede jugar a la pelota?"],
+      ["Seño", "¡Obvio, Ramiro! Hay recreo, y además van a aprender a leer y a contar un montón."],
+      ["Santino 💭", "La primaria... suena re lindo. Pero me hace cosquillitas en la panza."],
+      ["Martina", "Seño, ¿vamos a seguir siendo amigos todos?"],
+      ["Seño", "¡Siempre! Y encima van a tener amigos nuevos. A ver, saquen los crayones y dibujen lo que más les guste."],
+    ]);
+    // --- la clase sigue: todos dibujan ---
     for (const k in AMIGOS) AMIGOS[k].userData.mano = 0;
-    if (q === "Seño") { toma(SAL, [0.0, 1.2, 0.3], [1.5, 1.3, -2.5]); viaje(SAL, [0.5, 1.3, -0.5], [1.5, 1.34, -2.5], 7); }
-    else if (q === "Todos") { toma(SAL, [0, 1.9, -2.9], [0, 0.6, 1.0]); viaje(SAL, [0, 1.5, -2.2], [0, 0.6, 1.0], 4); sonido.ohh(); Object.keys(AMIGOS).forEach((k, i) => setTimeout(() => saltar(k), i * 90)); }
-    else if (q === "Ramiro") { toma(SAL, [1.5, 1.05, 0.2], [0.35, 0.75, 1.6]); viaje(SAL, [1.2, 1.0, 0.5], [0.35, 0.75, 1.6], 5); AMIGOS.Ramiro.userData.mano = 1; saltar("Ramiro"); }
-    else if (q === "Martina" && charla) { toma(SAL, [-0.55, 1.05, 0.55], [-1.85, 0.74, 1.1]); viaje(SAL, [-0.8, 1.0, 0.45], [-1.85, 0.74, 1.1], 6); saltar("Martina"); }
-    else if (q === "Martina") { toma(SAL, [-0.9, 1.05, -0.5], [-1.85, 0.72, 1.1]); viaje(SAL, [-1.2, 1.0, -0.2], [-1.85, 0.72, 1.1], 5); AMIGOS.Martina.userData.mano = 1; saltar("Martina"); }
-    else if (q.startsWith("Santino")) { toma(SAL, [-1.7, 1.2, 0.3], [-0.45, 0.92, 1.6]); viaje(SAL, [-1.3, 1.12, 0.7], [-0.45, 0.94, 1.6], 6); }
-  };
-  await hablar([
-    ["Seño", "¡Chicos, chicos! Vengan a la ronda, que les tengo que contar algo re importante."],
-    ["Seño", "Este es nuestro último mes en el jardín. ¡El año que viene arrancan primer grado!"],
-    ["Todos", "¡Uaaa! ¡La primaria!"],
-    ["Ramiro", "Seño, ¿en la primaria hay recreo? ¿Y se puede jugar a la pelota?"],
-    ["Seño", "¡Obvio, Ramiro! Hay recreo, y además van a aprender a leer y a contar un montón."],
-    ["Santino 💭", "La primaria... suena re lindo. Pero me hace cosquillitas en la panza."],
-    ["Martina", "Seño, ¿vamos a seguir siendo amigos todos?"],
-    ["Seño", "¡Siempre! Y encima van a tener amigos nuevos. A ver, saquen los crayones y dibujen lo que más les guste."],
-  ]);
-  // --- la clase sigue: todos dibujan ---
-  for (const k in AMIGOS) AMIGOS[k].userData.mano = 0;
-  clase.dibujan = true; antes = "";
-  toma(SAL, [3.6, 1.7, 2.6], [-0.3, 0.6, 0.9]);
-  const rayas = setInterval(() => sonido.raya(), 130);
-  await viaje(SAL, [1.2, 1.25, 2.9], [-0.4, 0.65, 1.3], 3.6);
-  // --- Santino le pregunta a Martina, que le cuenta de las Tierras de Primaria ---
-  charla = true; AMIGOS.Martina.userData.charla = true;
-  tw(0.8, (k) => { AMIGOS.Martina.rotation.y = Math.PI - (Math.PI - 1.2) * suave(k); santino.rotation.y = Math.PI + 1.15 * suave(k); });
-  await hablar([
-    ["Santino", "Marti... ¿a vos no te dan nervios la primaria?"],
-    ["Martina", "¡Un poquito! Pero mi papá me contó un secreto: la primaria es como un mundo gigante."],
-    ["Martina", "Se llama las Tierras de Primaria. ¡Tiene un bosque lleno de letras!"],
-    ["Martina", "...montañas de números, un valle para el recreo ¡y una torre altísima con un timbre!"],
-    ["Santino", "¿Y hay monstruos?"],
-    ["Martina", "Nada más unos borrones traviesos. ¡Pero con amigos no dan nada de miedo!"],
-  ]);
-  tw(0.8, (k) => { AMIGOS.Martina.rotation.y = 1.2 + (Math.PI - 1.2) * suave(k); santino.rotation.y = Math.PI + 1.15 * (1 - suave(k)); });
-  AMIGOS.Martina.userData.charla = false;
-  // --- Santino se lo imagina ---
-  await hablar([
-    ["Santino 💭", "Un bosque de letras, montañas de números, una torre con timbre..."],
-    ["Santino 💭", "¡Ya sé lo que voy a dibujar!"],
-  ]);
-  dlg.alHablar = null;
-  // --- el dibujo aparece raya por raya ---
-  toma(SAL, [HOJA.x, 1.5, HOJA.z + 0.2], [HOJA.x, 0.59, HOJA.z + 0.0]);
-  viaje(SAL, [HOJA.x, 1.02, HOJA.z + 0.1], [HOJA.x, 0.59, HOJA.z + 0.0], 9.5);
-  crayon.visible = true;
-  const frases = [[0.02, "Lomas verdes y un camino largo..."], [0.28, "...la torre con el timbre..."], [0.56, "...las letras y las montañas de números..."], [0.74, "...Kira, Lola y yo..."], [0.9, "¿Y esa nube de borrones?"]];
-  await tw(10, (k) => {
-    const [cx, cy] = dib.hasta(k);
-    crayon.position.set(HOJA.x + (cx / 1024 - 0.5) * HOJA.w, 0.6, HOJA.z + (cy / 720 - 0.5) * HOJA.h);
-    if (frases.length && k >= frases[0][0]) { const f = frases.shift()[1]; rotulo(f); voz(f, 1.9, 1); }
-  });
-  dib.hasta(1); clearInterval(rayas); crayon.visible = false;
-  await esperar(900);
-  // --- neblina de imaginacion: el dibujo llena la pantalla y Santino despierta en una cueva ---
-  rotulo("");
-  niebla.classList.add("ver"); sonido.magia();
-  await esperar(2300);
-  niebla.classList.add("conhumo");
-  await esperar(1800);
-  niebla.classList.add("sindib");
+    clase.dibujan = true; lineaSala=0;
+    apertura.seccion(2,"El secreto");
+    toma(SAL, [3.6, 1.7, 2.6], [-0.3, 0.6, 0.9]);
+    let rayas = setInterval(() => sonido.raya(), 185);
+    await viaje(SAL, [1.2, 1.25, 2.9], [-0.4, 0.65, 1.3], 3.6);
+    // --- Santino le pregunta a Martina, que le cuenta de las Tierras de Primaria ---
+    clearInterval(rayas); charla = true; AMIGOS.Martina.userData.charla = true;
+    tw(0.8, (k) => { AMIGOS.Martina.rotation.y = Math.PI - (Math.PI - 1.2) * suave(k); santino.rotation.y = Math.PI + 1.15 * suave(k); });
+    await hablar([
+      ["Santino", "Marti... ¿a vos no te dan nervios la primaria?"],
+      ["Martina", "¡Un poquito! Pero mi papá me contó un secreto: la primaria es como un mundo gigante."],
+      ["Martina", "Se llama las Tierras de Primaria. ¡Tiene un bosque lleno de letras!"],
+      ["Martina", "...montañas de números, un valle para el recreo ¡y una torre altísima con un timbre!"],
+      ["Santino", "¿Y hay monstruos?"],
+      ["Martina", "Nada más unos borrones traviesos. ¡Pero con amigos no dan nada de miedo!"],
+    ]);
+    tw(0.8, (k) => { AMIGOS.Martina.rotation.y = 1.2 + (Math.PI - 1.2) * suave(k); santino.rotation.y = Math.PI + 1.15 * (1 - suave(k)); });
+    charla=false; AMIGOS.Martina.userData.charla = false;
+    // --- Santino se lo imagina ---
+    await hablar([
+      ["Santino 💭", "Un bosque de letras, montañas de números, una torre con timbre..."],
+      ["Santino 💭", "¡Ya sé lo que voy a dibujar!"],
+    ]);
+    dlg.alHablar = null;
+    apertura.seccion(3,"El dibujo");
+    rayas=setInterval(()=>sonido.raya(),165);
+    // --- el dibujo aparece raya por raya ---
+    // Vista desde los ojos del dibujante. El flequillo no debe cruzar el plano.
+    santino.visible=false;document.body.classList.add("trazando");
+    apertura.camara(SAL,[HOJA.x-.06,1.35,HOJA.z+.21],[HOJA.x,1.117,HOJA.z+.028],
+      [HOJA.x,.594,HOJA.z+.008],[HOJA.x,.594,HOJA.z+.01],9.8,.03);
+    crayon.visible = true;
+    const frases = [[0.02, "Lomas verdes y un camino largo..."], [0.28, "...la torre con el timbre..."], [0.56, "...las letras y las montañas de números..."], [0.74, "...Kira, Lola y yo..."], [0.9, "¿Y esa nube de borrones?"]];
+    await tw(10, (k) => {
+      apertura.trazo(k);
+      const [cx, cy,color] = dib.hasta(k);
+      crayon.userData.cera.color.set(color);
+      crayon.rotation.set(.48+.08*Math.cos(k*71),.18*Math.sin(k*53),-.66+.12*Math.sin(k*59));
+      crayon.position.set(HOJA.x + (cx / 1024 - 0.5) * HOJA.w, 0.596, HOJA.z + (cy / 720 - 0.5) * HOJA.h);
+      if (frases.length && k >= frases[0][0]) { const f = frases.shift()[1]; rotulo(f); voz(f, 1.9, 1); }
+    });
+    dib.hasta(1); clearInterval(rayas); crayon.visible = false;
+    await esperar(900);
+    // --- neblina de imaginacion: el dibujo llena la pantalla y Santino despierta en una cueva ---
+    rotulo("");
+    niebla.classList.add("ver"); sonido.magia();
+    await esperar(1550);
+    niebla.classList.add("conhumo");
+    await esperar(1800);
+    niebla.classList.add("sindib");
+  }else{
+    niebla.classList.add("ver","conhumo","sindib");
+    fundido.style.transition="";fundido.style.opacity=0;
+  }
+  document.body.classList.remove("trazando");
+  santino.visible=true;
+  apertura.seccion(4,"El despertar");
   cine.lugar = "cueva"; clase.dibujan = false; enCueva = true; escenaMusica = "";
   const X = CUE.x, Z = CUE.z, Y = CUE.y;
   // Santino aparece acostado en el piso de la cueva, de costado a la camara
   santino.position.set(X, Y, Z + 3); santino.rotation.set(0, Math.PI / 2, 0); animar("acostado", true, 0);
   kira.visible = lola.visible = true;
   kira.position.set(X + 3.2, Y, Z - 4); lola.position.set(X - 3, Y, Z - 3.4);
-  toma(CUE, [0, 5.6, 6.4], [0, 2.4, -14]);
+  toma(CUE, [-1.22,3.82,6.4],[0,.59,-5]);
   await esperar(500);
   niebla.classList.remove("conhumo");
-  const baja = viaje(CUE, [1.6, 1.5, 6.0], [0, 0.3, 3], 6.5);
+  const baja = apertura.camara(CUE,[-1.22,3.82,6.4],[1.56,1.52,6],[0,.59,-5],[0,.25,3],4.8,.35);
   await esperar(2400);
   niebla.classList.remove("ver"); // primero se va la niebla entera; el dibujo no vuelve a asomar
   setTimeout(() => niebla.classList.remove("sindib"), 1400);
@@ -287,23 +329,34 @@ async function cinematica() {
     return tw(dur, (k) => { const x = x0 + (x1 - x0) * k, z = z0 + (z1 - z0) * k; p.position.set(x, Y + Math.abs(Math.sin(k * dur * paso)) * 0.08, z); });
   };
   sonido.guau();
-  correr(lola, X - 0.2, Z + 3.75, 2.4, 17);
-  await correr(kira, X + 0.15, Z + 2.25, 1.9, 13);
-  kira.rotation.set(0, 0, 0); lola.rotation.set(0, Math.PI, 0);
-  toma(CUE, [1.9, 0.9, 3.4], [0, 0.25, 3]);
-  viaje(CUE, [1.5, 0.75, 3.2], [0, 0.25, 3], 3);
+  const llegadaLola=correr(lola, X - 1.15, Z + 2.78, 2.15, 17);
+  await correr(kira, X - 0.52, Z + 2.38, 1.9, 13);
+  await llegadaLola;
+  kira.rotation.set(0, .59, 0); lola.rotation.set(0, 1.5, 0);
+  toma(CUE, [1.02, 1.64, 1.26], [-.24, .29, 2.89]);
+  viaje(CUE, [.85, 1.35, 1.39], [-.24, .28, 2.9], 3);
   rotulo("¡Slurp! ¡Slurp!");
   const lamidas = setInterval(() => sonido.lamida(), 330);
   await tw(2.8, (k) => {
     kira.rotation.x = 0.28 + Math.sin(k * 26) * 0.2;
-    kira.position.z = Z + 2.25 + 0.07 * Math.abs(Math.sin(k * 26));
-    lola.position.y = Y + Math.abs(Math.sin(k * 20)) * 0.12;
+    kira.position.z = Z + 2.38 + 0.07 * Math.abs(Math.sin(k * 26));
+    lola.position.y = Y + Math.abs(Math.sin(k * 20)) * 0.09 * Math.sin(k*Math.PI);
   });
   clearInterval(lamidas); rotulo("");
+  let turnoCueva=0;
+  dlg.alHablar=q=>{
+    const i=turnoCueva++;
+    apertura.dialogo(i,7);
+    if(i===0) apertura.camara(CUE,[.85,1.35,1.39],[.76,1.24,1.55],[-.24,.17,2.9],[-.24,.19,2.9],4);
+    if(i===1) apertura.camara(CUE,[1.95,1.04,3.84],[1.51,.95,3.73],[0,.745,3],[0,.78,3],5);
+    if(i===2||i===4) apertura.camara(CUE,[.25,1.26,5.59],[.49,1.19,5.06],[.37,.88,3.04],[.39,.93,3.08],6);
+    if(i===3) apertura.camara(CUE,[1.49,1.1,4.96],[1.36,1.04,4.92],[.29,.83,3],[.26,.87,3],4);
+    if(i===6) apertura.camara(CUE,[2.55,1.47,5.12],[2.83,1.44,4.64],[.07,.54,3],[0,.53,3],5);
+  };
   await hablar([["Santino", "¡Ja, ja, ja! ¡Kira, pará! ¡Me hacés cosquillas!"]]);
   kira.rotation.x = 0;
   // --- se levanta de verdad (animacion de pararse) ---
-  correr(kira, X + 1.1, Z + 2.2, 0.5, 13); correr(lola, X - 1.0, Z + 3.9, 0.5, 17);
+  correr(kira, X + 1.1, Z + 2.2, .78, 13); correr(lola, X - 1.0, Z + 3.9, .56, 17);
   toma(CUE, [2.6, 1.2, 4.6], [0, 0.6, 3]);
   sonido.salto(); animar("levantarse", true, 0.15);
   const durLev = acciones.levantarse ? acciones.levantarse.getClip().duration : 1;
@@ -329,14 +382,23 @@ async function cinematica() {
     ["Chispa", "Si no sabés qué hacer, tocá mi botón y te doy una mano."],
     ["Santino", "¡Qué copado! Allá al fondo hay una luz. ¡Vamos, Kira! ¡Vamos, Lola!"],
   ]);
-  tw(0.8, (k) => (santino.rotation.y = Math.PI / 2 + Math.PI / 2 * suave(k)));
-  await viaje(CUE, [0.4, 2.4, 7.2], [0, 1.2, -4], 0.9);
+  dlg.alHablar=null;
+  tw(1.1, (k) => (santino.rotation.y = Math.PI / 2 + Math.PI / 2 * suave(k)));
+  correr(kira,X+.65,Z+3.82,1.14,12);correr(lola,X-.65,Z+3.88,.84,14);
+  const giros=[kira.rotation.y,lola.rotation.y];
+  tw(1.69,k=>{const u=suave(THREE.MathUtils.clamp((k-.67)/.33,0,1));
+    kira.rotation.y=giros[0]+u*difAng(Math.PI,giros[0]);lola.rotation.y=giros[1]+u*difAng(Math.PI,giros[1]);});
+  // Enlazar con la cámara de juego, ya orientada hacia el primer paso.
+  const p=cine.pos.clone().sub(CUE).toArray(), m=cine.mira.clone().sub(CUE).toArray();
+  await apertura.camara(CUE,p,[0,2.4,7],m,[0,1.05,3],1.72,.18);
+  apertura.salir();
   // --- empieza el juego, adentro de la cueva ---
   cine.activa = false; cine.lugar = ""; document.body.classList.remove("cine");
+  document.body.classList.remove("inicio-cine");
   entrarCueva();
 }
 // saltar la escena: se recarga y se entra directo al juego, sin pasar por el menu
-alTocar(document.getElementById("saltar"), () => { P.intro = true; guardar(); try { sessionStorage.setItem("santino-directo", "1"); } catch (e) {} location.reload(); });
+alTocar(document.getElementById("saltar"), () => { if (LLEGADA.omitir() || !document.body.classList.contains("inicio-cine")) return; if(VISITA_CINE){location.replace("?cine=tutorial");return;} P.intro = true; if (!guardar()) return; try { sessionStorage.setItem("santino-directo", "1"); } catch (e) {} location.reload(); });
 
 // ---------- la cueva del comienzo: aca se aprende a moverse, saltar, empujar y llamar a las perras ----------
 const CZ = { tronco: -5, muro1: -11, muro2: -18, muro3: -24, fin: -29 };
@@ -358,6 +420,13 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   const g = new THREE.Group(); g.position.copy(CUE); scene.add(g);
   const az = mulberry32(5), A = (a, b) => a + (b - a) * az();
   const roca = (w, h, d, color, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), toon(color)); m.position.set(x, y, z); m.receiveShadow = true; g.add(m); return m; };
+  function ayudaPerrita(nombre,tam) {
+    const t=new THREE.TextureLoader().load("hud/ret_"+nombre+".webp");
+    t.colorSpace=THREE.SRGBColorSpace;
+    const o=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false,fog:false}));
+    o.scale.setScalar(tam);cueva[nombre+"Retrato"]=o;
+    return o;
+  }
   const PARED = 0x5b5273;
   roca(12, 0.4, 40, 0xa79bbd, 0, -0.2, -11);                         // piso
   roca(12, 0.4, 40, 0x3c3552, 0, 7.2, -11);                          // techo
@@ -400,10 +469,13 @@ document.head.insertAdjacentHTML("beforeend", `<style>
     if (tipo === 0 && lado === 1) m.rotation.z = Math.PI; g.add(m);
   }
   // 1) tronco para saltar
-  part(g, new THREE.CylinderGeometry(0.3, 0.3, 11.2, 12), 0x8a5a2b, [0, 0.3, CZ.tronco], { r: [0, 0, Math.PI / 2] });
+  part(g, new THREE.CylinderGeometry(0.3, 0.3, 11.2, 16), toon(0xffffff,{map:corteza()}), [0, 0.3, CZ.tronco], { r: [0, 0, Math.PI / 2] });
+  const ladrillos = paredCueva();
+  const piedraTallada = toon(0xf8efff,{map:ladrillos});
   // muritos bajos con un paso en el medio
   for (const z of [CZ.muro1, CZ.muro2, CZ.muro3]) for (const s of [-1, 1]) {
-    part(g, new THREE.BoxGeometry(4.4, 1.6, 1), 0x7b7199, [s * 3.3, 0.8, z]);
+    part(g, new THREE.BoxGeometry(4.4, 1.6, 1), piedraTallada, [s * 3.3, 0.8, z]);
+    part(g,new THREE.BoxGeometry(4.45,.15,1.08),0x9e90b5,[s*3.3,1.58,z],{outline:false});
     cueva.rects.push({ x0: s < 0 ? -5.6 : 1.1, x1: s < 0 ? -1.1 : 5.6, z0: z - 0.5, z1: z + 0.5 });
   }
   // 2) caja de crayones que se empuja
@@ -411,12 +483,22 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   part(cueva.caja, new THREE.BoxGeometry(2, 1.3, 1.4), 0xf4c430, [0, 0.65, 0]);
   part(cueva.caja, new THREE.BoxGeometry(2.02, 0.3, 1.42), 0xe8553f, [0, 0.75, 0], { outline: false });
   [0xe8553f, 0x4a9fe0, 0x58b85c, 0xb06fd8, 0xf08a3c].forEach((c, i) => part(cueva.caja, new THREE.ConeGeometry(0.15, 0.4, 8), c, [-0.72 + i * 0.36, 1.5, 0], { outline: false }));
+  const rotuloCaja = pintura(384,192,9,(c,r,oval)=>{
+    c.fillStyle="#ffcc43"; c.fillRect(0,0,384,192);
+    for(let i=0;i<7;i++) {
+      c.fillStyle=["#d64643","#ec7034","#f1aa26","#52ad7e","#448be4","#7651bf","#df648b"][i];
+      c.fillRect(i*55,0,56,192);
+    }
+    c.fillStyle="#fff0c1"; c.beginPath(); c.roundRect(12,33,360,124,26); c.fill();
+    c.fillStyle="#623034"; c.font="900 54px Trebuchet MS,Arial"; c.textAlign="center"; c.fillText("CRAYONES",192,115);
+  });
+  part(cueva.caja,new THREE.PlaneGeometry(1.92,.96),new THREE.MeshBasicMaterial({map:rotuloCaja}),[0,.68,.72],{outline:false});
   cueva.caja.position.z = CZ.muro1; g.add(cueva.caja);
   // 3) piedra pesada: solo Kira la mueve
   cueva.pesado = new THREE.Group();
   part(cueva.pesado, new THREE.BoxGeometry(2, 1.7, 1.5), 0x6d6d7a, [0, 0.85, 0]);
   part(cueva.pesado, new THREE.BoxGeometry(2.04, 0.12, 1.54), 0x55555f, [0, 1.2, 0], { outline: false });
-  const pk = icono("🐕", 0.8); pk.position.y = 2.5; cueva.pesado.add(pk);
+  const pk = ayudaPerrita("kira",.84); pk.position.y = 2.5; cueva.pesado.add(pk);
   cueva.pesado.position.z = CZ.muro2; g.add(cueva.pesado);
   // 4) rejas, tunel para Lola y boton
   cueva.reja = new THREE.Group();
@@ -424,29 +506,31 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   part(cueva.reja, new THREE.BoxGeometry(2.2, 0.12, 0.14), 0x444a58, [0, 1.76, 0], { outline: false });
   cueva.reja.position.set(0, 0, CZ.muro3); g.add(cueva.reja);
   for (const dz of [0.52, -0.52]) { const t = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0x17131f, side: THREE.DoubleSide })); t.position.set(3.6, 0, CZ.muro3 + dz); g.add(t); }
-  const pl = icono("🐶", 0.7); pl.position.set(3.6, 2.3, CZ.muro3); g.add(pl);
+  const pl = ayudaPerrita("lola",.83); pl.position.set(3.6, 2.3, CZ.muro3); g.add(pl);
   cueva.boton = part(g, new THREE.CylinderGeometry(0.45, 0.5, 0.16, 20), 0xe8382f, [3.6, 0.08, -26.2]);
 }
-function pistaCueva() { decir(PISTAS_CUEVA[cueva.paso]); }
+function pistaCueva() {
+  decir(cueva.paso === 3 && cueva.kiraEmpujo ? "¡Seguí hacia la luz!" : PISTAS_CUEVA[cueva.paso]);
+}
 // camino de una perra adentro de la cueva: pasa por los huecos de los muritos y rodea la caja
 function rutaCueva(p, xFin, zFin) {
   const r = [], z = p.z - CUE.z, lado = (p.x - CUE.x) >= 0 ? 1 : -1;
   if (z > CZ.muro1 - 0.3 && zFin < CZ.muro1) r.push([CUE.x, CUE.z + CZ.muro1 + 1.2], [CUE.x, CUE.z + CZ.muro1 - 0.9]);
-  if (z > cueva.cajaZ - 1 && zFin < cueva.cajaZ && cueva.cajaZ < CZ.muro1 - 0.5) r.push([CUE.x + lado * 1.7, Math.min(CUE.z + CZ.muro1 - 0.9, CUE.z + cueva.cajaZ + 0.9)], [CUE.x + lado * 1.7, CUE.z + cueva.cajaZ - 1]);
+  if (!cueva.cajaLista && z > cueva.cajaZ - 1 && zFin < cueva.cajaZ && cueva.cajaZ < CZ.muro1 - 0.5) r.push([CUE.x + lado * 1.7, Math.min(CUE.z + CZ.muro1 - 0.9, CUE.z + cueva.cajaZ + 0.9)], [CUE.x + lado * 1.7, CUE.z + cueva.cajaZ - 1]);
   if (z > CZ.muro2 - 0.3 && zFin < CZ.muro2) r.push([CUE.x, CUE.z + CZ.muro2 + 1.2], [CUE.x, CUE.z + CZ.muro2 - 1.2]);
   return r;
 }
 function entrarCueva() {
   enCueva = true;
-  J.x = CUE.x; J.z = CUE.z + 3; J.rumbo = Math.PI; J.alto = 0;
-  PK.x = CUE.x + 0.9; PK.z = CUE.z + 3.9; PL.x = CUE.x - 0.9; PL.z = CUE.z + 4.1;
+  colocarEnCueva();
   kira.visible = lola.visible = true;
   santino.rotation.set(0, J.rumbo, 0);
   cam.yaw = 0; cam.pitch = 0.26;
   camera.position.set(J.x, CUE.y + 2.4, J.z + 4);
-  P.chispa = true; cueva.paso = 0;
+  P.chispa = true;
   pintarEstrellas();
-  setTimeout(() => { if (enCueva && cueva.paso === 0) pistaCueva(); }, 900);
+  const inicio = cueva.paso;
+  setTimeout(() => { if (enCueva && cueva.paso === inicio) pistaCueva(); }, 700);
 }
 function cuevaKira() {
   sonido.guau(); PK.gesto = 0.6;
@@ -459,7 +543,7 @@ function cuevaKira() {
     if (i !== ruta.length - 1) return;
     PK.tarea.espera = 2.7; PK.tarea.sinCavar = true; PK.rumbo = Math.PI;
     tw(2.5, (k) => { cueva.pesadoZ = CZ.muro2 - 3.6 * suave(k); PK.z = CUE.z + cueva.pesadoZ + 1.5; PK.gesto = 0.2; if (Math.random() < 0.25) sonido.raya(); });
-  }, () => { sonido.fiesta(); tw(0.9, (k) => (cueva.pesadoY = -1.62 * suave(k))).then(() => { cueva.hundido = true; cueva.pesado.visible = false; }); pintarEstrellas(); decir("💭 ¡Bien ahí, Kira! ¡Corriste la piedra!"); });
+  }, () => { sonido.fiesta(); tw(0.9, (k) => (cueva.pesadoY = -1.62 * suave(k))).then(() => { cueva.hundido = true; cueva.pesado.visible = false; gesticular("festejo",.9); if (enCueva && !cueva.saliendo) guardarPaso(); }); pintarEstrellas(); decir("💭 ¡Bien ahí, Kira! ¡Corriste la piedra!"); });
 }
 function cuevaLola() {
   sonido.guau(); PL.gesto = 0.6;
@@ -486,7 +570,7 @@ function pasoCueva(x, z, tx, tz) {
 }
 function fueraCueva(nx, nz) {
   let x = nx - CUE.x, z = nz - CUE.z;
-  const rects = cueva.rects.concat([{ x0: -1, x1: 1, z0: cueva.cajaZ - 0.7, z1: cueva.cajaZ + 0.7 }]);
+  const rects = cueva.cajaLista ? cueva.rects.slice() : cueva.rects.concat([{ x0: -1, x1: 1, z0: cueva.cajaZ - 0.7, z1: cueva.cajaZ + 0.7 }]);
   if (!cueva.hundido && !cueva.kiraEmpujo) rects.push({ x0: -1, x1: 1, z0: cueva.pesadoZ - 0.75, z1: cueva.pesadoZ + 0.75 });
   for (const r of rects) {
     const px = Math.min(r.x1, Math.max(r.x0, x)), pz = Math.min(r.z1, Math.max(r.z0, z)), dx = x - px, dz = z - pz, d = Math.hypot(dx, dz);
@@ -499,13 +583,15 @@ function fueraCueva(nx, nz) {
 function moverEnCueva(nx, nz, vz, dt) {
   let x = nx - CUE.x, z = nz - CUE.z;
   const contra = (cz, medio) => Math.abs(x) < 1.25 && z > cz + medio && z < cz + medio + 0.5;
-  if (vz < -0.3 && contra(cueva.cajaZ, 0.7) && cueva.cajaZ > CZ.muro1 - 3.2) {
+  cueva.empuja = Math.max(0, (cueva.empuja || 0) - dt);
+  if (vz < -0.3 && ((!cueva.cajaLista && contra(cueva.cajaZ, 0.7)) || (contra(cueva.pesadoZ, 0.75) && !cueva.kiraEmpujo))) cueva.empuja = 0.15;
+  if (!cueva.cajaLista && vz < -0.3 && contra(cueva.cajaZ, 0.7) && cueva.cajaZ > CZ.muro1 - 3.2) {
     cueva.cajaZ = Math.max(CZ.muro1 - 3.2, cueva.cajaZ + vz * dt * 0.6);
     if (Math.random() < 0.2) sonido.raya();
   }
   if (vz < -0.3 && contra(cueva.pesadoZ, 0.75) && !cueva.kiraEmpujo) cueva.tope += dt;
   const rects = cueva.rects.slice();
-  rects.push({ x0: -1, x1: 1, z0: cueva.cajaZ - 0.7, z1: cueva.cajaZ + 0.7 }); if (!cueva.hundido) rects.push({ x0: -1, x1: 1, z0: cueva.pesadoZ - 0.75, z1: cueva.pesadoZ + 0.75 });
+  if (!cueva.cajaLista) rects.push({ x0: -1, x1: 1, z0: cueva.cajaZ - 0.7, z1: cueva.cajaZ + 0.7 }); if (!cueva.hundido) rects.push({ x0: -1, x1: 1, z0: cueva.pesadoZ - 0.75, z1: cueva.pesadoZ + 0.75 });
   if (!cueva.rejaAbierta) rects.push({ x0: -1.1, x1: 1.1, z0: CZ.muro3 - 0.25, z1: CZ.muro3 + 0.25 });
   if (J.alto < 0.38) rects.push({ x0: -5.6, x1: 5.6, z0: CZ.tronco - 0.14, z1: CZ.tronco + 0.14 });
   for (const r of rects) {
@@ -523,54 +609,30 @@ function actualizarCueva(dt) {
   const z = J.z - CUE.z;
   cueva.caja.position.set(0, 0, cueva.cajaZ); cueva.pesado.position.set(0, cueva.pesadoY || 0, cueva.pesadoZ);
   const paso = cueva.rejaAbierta ? 5 : z < CZ.muro2 - 0.8 ? 4 : z < CZ.muro1 - 0.8 ? 3 : z < CZ.tronco - 0.6 ? 2 : z < 0.5 ? 1 : 0;
-  if (paso > cueva.paso) { cueva.paso = paso; sonido.estrella(); pintarEstrellas(); if (!(paso === 3 && cueva.kiraEmpujo) && !(paso === 4 && cueva.rejaAbierta)) pistaCueva(); }
+  if (paso > cueva.paso) { cueva.paso = paso; if (paso >= 3) despejarCaja(); if (paso === 5) gesticular("festejo",1.1); guardarPaso(); sonido.estrella(); pintarEstrellas(); if (!(paso === 3 && cueva.kiraEmpujo) && !(paso === 4 && cueva.rejaAbierta)) pistaCueva(); }
   // si empuja la piedra pesada sin llamar a Kira, Chispa se lo recuerda una sola vez
   if (cueva.tope > 0.5 && cueva.paso === 3 && !cueva.topeDicho) { cueva.topeDicho = true; decir("¡Es re pesada! Tocá el botón de Kira.", 1.6, true); }
   document.getElementById("b-salto").classList.toggle("titila", cueva.paso === 1);
   elKira.classList.toggle("titila", cueva.paso === 3 && !cueva.kiraEmpujo);
   elLola.classList.toggle("titila", cueva.paso === 4);
+  cueva.kiraRetrato.visible=!cueva.kiraEmpujo;
+  cueva.lolaRetrato.visible=!cueva.rejaAbierta;
   if (z < CZ.fin - 0.3 && !cueva.saliendo) salirCueva();
 }
-// al salir se ve todo el mundo, y papa llama desde lejos
-async function salirCueva() {
-  cueva.saliendo = true; pausa = true;
-  for (const el of [document.getElementById("b-salto"), elKira, elLola]) el.classList.remove("titila");
-  fundido.style.opacity = 1; sonido.magia();
-  await esperar(1000);
-  enCueva = false; P.tut = true; guardar();
-  J.x = 0; J.z = 5; J.rumbo = Math.PI; J.alto = 0;
-  PK.x = 1; PK.z = 6; PL.x = -1; PL.z = 6.2;
-  cine.activa = true; cine.lugar = "mundo"; document.body.classList.add("cine");
-  cartel.style.opacity = 0;
-  toma(B0, [0.6, 1.9, 9.4], [0, 1.2, 0]);
-  pintarEstrellas();
-  await esperar(300);
-  fundido.style.opacity = 0;
-  await esperar(900);
-  rotulo("Las Tierras de Primaria");
-  await viaje(B0, [5, 30, 40], [pathX(-140), 4, -140], 7);
-  rotulo("");
-  await hablar([
-    ["Santino", "¡Uaaa! Las lomas, el camino, la torre con el timbre..."],
-    ["Santino", "¡Es mi dibujo! ¡Son las Tierras de Primaria, como me contó Martina!"],
-  ]);
-  const [px, pz] = LUG.papa, py = suelo(px, pz);
-  if (NPC.papa) NPC.papa.p.rotation.y = Math.atan2(-px, 5 - pz);
-  toma(B0, [px - 2.6, py + 1.7, pz + 5.2], [px + 0.6, py + 1.2, pz]);
-  viaje(B0, [px - 1.8, py + 1.6, pz + 4], [px + 0.6, py + 1.25, pz], 5);
-  await hablar([["Papá", "¡Santinooo! ¡Acá, en el taller! ¡Vení que te cuento dónde estás!"]]);
-  toma(B0, [0.6, 2.4, 10], [px, py + 3, pz]);
-  await esperar(1400);
-  cine.activa = false; cine.lugar = ""; document.body.classList.remove("cine");
-  cam.yaw = 0; cam.pitch = 0.26;
-  pausa = false; cueva.saliendo = false;
-  decir("💭 ¡Allá está papá! Voy por el camino hasta la luz.");
-}
+function salirCueva() { return LLEGADA.pradera(); }
 // la boca de la cueva, vista desde afuera
 {
   const g = new THREE.Group(), x = 0, z = 16;
   [[0, 2.2, 0, 5.2, 4.2, 4.4], [-3.6, 1.2, 0.6, 3, 2.6, 3], [3.8, 1.4, 0.4, 3.2, 3, 3.2], [-1.8, 4.6, 0.8, 2.6, 2, 2.6], [2, 4.4, 1, 2.4, 2.2, 2.6]]
-    .forEach(([px, py, pz, sx, sy, sz], i) => { const m = new THREE.Mesh(KIT.piedras[i % 3], matPiedra); m.position.set(px, py, pz); m.scale.set(sx * 0.92, sy * 0.92, sz * 0.92); m.rotation.y = i * 1.3; m.castShadow = true; m.add(new THREE.Mesh(m.geometry, KIT.bordePiedra)); g.add(m); });
+    .forEach(([px, py, pz, sx, sy, sz], i) => {
+      const m = new THREE.Mesh(KIT.piedras[i % 3], matPiedra);
+      m.position.set(px, py, pz); m.scale.set(sx * .92, sy * .92, sz * .92);
+      m.rotation.y = i * 1.3;
+      // El relieve irregular de la roca debe quedar detrás del plano de la entrada.
+      const frente = new THREE.Box3().setFromObject(m, true).min.z;
+      m.position.z += Math.max(0, -4.55 - frente);
+      m.castShadow = true; m.add(new THREE.Mesh(m.geometry, KIT.bordePiedra)); g.add(m);
+    });
   const boca = new THREE.Mesh(new THREE.CircleGeometry(1.9, 24, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0x1c1826 }));
   boca.position.set(0, 0, -4.1); boca.rotation.y = Math.PI; boca.scale.y = 1.25; g.add(boca);
   g.position.set(x, hT(x, z) - 0.3, z); scene.add(g);

@@ -4,22 +4,42 @@ Object.assign(PREMIOS, { jefeBosque: [["sig_medalla"], "¡Venciste al Garabato!"
 // al ganarle al Garabato: el lapiz magico vuelve y dibuja el camino a las Montañas de los Numeros
 async function premioLapiz() {
   await esperar(2600);
-  P.lapiz = true; guardar(); aplicarActos2(); mostrarPremio("lapiz"); sonido.fiesta();
-  pausa = true; cine.activa = true; cine.lugar = "mundo"; document.body.classList.add("cine"); cartel.style.opacity = 0;
-  const py = suelo(J.x, J.z);
-  toma(B0, [J.x + 2.2, py + 1.6, J.z + 3], [J.x, py + 1.2, J.z]);
-  await hablar([["Santino", "¡El lápiz mágico de Martina!"], ["Chispa", "¡Mirá! ¡El lápiz está dibujando un camino!"]]);
-  viajeAhora++; toma(B0, [140, 40, -110], [148, 0, -181]);
-  await viaje(B0, [160, 22, -150], [148, 2, -181], 3);
-  await hablar([["Chispa", "¡Es el camino a las Montañas de los Números! Alena te espera ahí."]]);
-  cine.activa = false; cine.lugar = ""; document.body.classList.remove("cine"); pausa = false; pintarEstrellas();
+  P.lapiz = true; prepararLlegada(); guardar(); aplicarActos2(); mostrarPremio("lapiz"); sonido.fiesta();
+  await LLEGADA.rodar(async({arco,paso,esperarPlano})=>{
+    const py=suelo(J.x,J.z);
+    toma(B0,[J.x+2.2,py+1.6,J.z+3],[J.x,py+1.2,J.z]);
+    await paso(hablar([["Santino","¡El lápiz mágico de Martina!"],["Chispa","¡Dibujó un puente! Agarrate fuerte, Santi."]]));
+    fundido.style.opacity=1;await esperarPlano(.48);
+    aterrizarMontes();
+    fundido.style.opacity=0;sonido.magia();RUTA.titulo(RUTA.indice("montes"),2400);
+    await vueloMontes(arco);
+    await paso(hablar([["Chispa","¡Llegamos a las Montañas de los Números! Alena te espera junto al refugio."]]));
+  });
+  aterrizarMontes();guardar();pintarEstrellas();SENDEROS.mostrar();
+}
+function vueloMontes(arco){
+  return arco(5.2,[[119,17,-141],[122,34,-188],[143,12,-194],[142.8,7.22,-176.5]],
+    [[137,9,-179],[130,11,-208],[151,11,-184],[148,COTA+1.1,-181]]);
+}
+function prepararLlegada(){
+  const yaw=Math.atan2(137-148,-173+181);
+  P.descanso={x:137,z:-173,yaw,rumbo:yaw+Math.PI};
+}
+function aterrizarMontes(){
+  if(!P.zonas.includes("montes"))P.zonas.push("montes");
+  prepararLlegada();
+  Object.assign(J,{x:P.descanso.x,z:P.descanso.z,alto:0,vy:0,ex:0,ez:0,rueda:0,doble:false});
+  PK.x=136;PK.z=-172.6;PL.x=137.2;PL.z=-171.9;
+  cam.yaw=P.descanso.yaw;cam.pitch=.24;J.rumbo=P.descanso.rumbo;
+  CAMS.ok=false;PASO2.seguro=[J.x,J.z];
+  camera.position.set(J.x+Math.sin(cam.yaw)*5,COTA+2.8,J.z+Math.cos(cam.yaw)*5);
 }
 const JEFE = (() => {
   document.head.insertAdjacentHTML("beforeend", `<style>
     #jefe { position: absolute; left: 50%; top: calc(var(--k) * 2px); width: calc(var(--k) * 250px); height: calc(var(--k) * 77px); transform: translateX(-50%); background: url(hud/jefe_barra.webp) center / 100% 100% no-repeat; display: none; pointer-events: none; }
     #jefe.ver { display: block; animation: jefeEntra .5s ease-out; }
     @keyframes jefeEntra { from { transform: translate(-50%, -30px); opacity: 0; } }
-    #jefe .ret { position: absolute; left: 7.4%; top: 25%; width: 16%; height: 48%; border-radius: 50%; background: center / cover no-repeat; }
+    #jefe .ret { position: absolute; left: 7.4%; top: 25%; width: 16%; height: 48%; border-radius: 50%; background: center / 122% no-repeat; }
     #jefe .vida { position: absolute; left: 26.3%; top: 38.8%; width: 66%; height: 20%; border-radius: 99px; overflow: hidden; background: #3a1e0c; }
     #jefe .vida b { position: absolute; inset: 0 auto 0 0; width: 100%; background: linear-gradient(#ff8a6a, #d8382a 55%, #9e1d14); box-shadow: inset 0 2px 0 rgba(255,255,255,.4); transition: width .3s; }
     #jefe .nom { position: absolute; left: 27%; top: 64%; color: #fff6dc; font-weight: bold; font-size: calc(var(--k) * 13px); text-shadow: 0 1px 0 #3a1e08, 0 0 4px #3a1e08; white-space: nowrap; }
@@ -29,59 +49,19 @@ const JEFE = (() => {
   </style>`);
   document.getElementById("hud").insertAdjacentHTML("beforeend", `<div id="jefe"><div class="ret"></div><div class="vida"><b></b></div><div class="nom"></div></div>`);
   const elJ = document.getElementById("jefe"), elVida = elJ.querySelector(".vida b"), elNom = elJ.querySelector(".nom"), elRet = elJ.querySelector(".ret");
-  // retratos dibujados para la barra
-  const retrato = (fn) => { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"); fn(x); return c.toDataURL(); };
-  const ojitos = (x, y) => { for (const s of [-1, 1]) { x.fillStyle = "#fff"; x.beginPath(); x.arc(64 + s * 20, y, 13, 0, 7); x.fill(); x.fillStyle = "#111"; x.beginPath(); x.arc(64 + s * 18, y + 2, 6, 0, 7); x.fill(); x.strokeStyle = "#140c26"; x.lineWidth = 6; x.beginPath(); x.moveTo(64 + s * 32, y - 20); x.lineTo(64 + s * 8, y - 12); x.stroke(); } };
-  const RET = {
-    garabato: retrato((x) => {
-      x.fillStyle = "#3b2f6b"; x.beginPath(); x.arc(64, 70, 54, 0, 7); x.fill();
-      ["#e8553f", "#f4c430", "#4a9fe0", "#58b85c", "#ff7fb0"].forEach((c, i) => { x.strokeStyle = c; x.lineWidth = 5; x.beginPath(); for (let k = 0; k < 30; k++) { const a = k * 0.9 + i, r = 30 + Math.sin(k * 1.7 + i) * 22; x.lineTo(64 + Math.cos(a) * r, 74 + Math.sin(a) * r * 0.8); } x.stroke(); });
-      ojitos(x, 58); x.fillStyle = "#140c26"; x.fillRect(42, 92, 44, 9);
-    }),
-    trompo: retrato((x) => {
-      x.fillStyle = "#e8553f"; x.beginPath(); x.moveTo(14, 52); x.lineTo(114, 52); x.lineTo(64, 122); x.fill();
-      ["#f4c430", "#4a9fe0", "#58b85c"].forEach((c, i) => { x.fillStyle = c; x.fillRect(22 + i * 8, 62 + i * 14, 84 - i * 16, 7); });
-      x.fillStyle = "#c0392b"; x.beginPath(); x.ellipse(64, 50, 52, 16, 0, 0, 7); x.fill(); x.fillStyle = "#8a5a2a"; x.fillRect(58, 14, 12, 26);
-      ojitos(x, 70);
-    }),
-    borron: retrato((x) => {
-      x.fillStyle = "#4a3f6e"; x.beginPath(); for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, r = 50 + (k % 2 ? 6 : -2); x.lineTo(64 + Math.cos(a) * r, 70 + Math.sin(a) * r); } x.fill();
-      ojitos(x, 56); x.fillStyle = "#ffe14a"; x.font = "900 30px 'Trebuchet MS', sans-serif"; x.textAlign = "center"; x.fillText("123", 64, 108);
-    }),
-  };
+  // retratos para la barra: los mismos que en los dialogos, sin el aro
+  const RET = { garabato: "hud/ret_garabato.webp", trompo: "hud/ret_trompo.webp", borron: "hud/ret_gigante.webp" };
 
   // --- los modelos
   const geoEstre = sph(0.11), matEstre = new THREE.MeshBasicMaterial({ color: 0xffe14a });
   const mareo = (alto) => { const m = new THREE.Group(); for (let i = 0; i < 5; i++) { const e = new THREE.Mesh(geoEstre, matEstre); e.position.set(Math.cos(i * 1.257) * 0.8, 0, Math.sin(i * 1.257) * 0.8); m.add(e); } m.position.y = alto; m.visible = false; return m; };
   function armarGarabato() {
-    const g = new THREE.Group(), cuerpo = new THREE.Group(); g.add(cuerpo);
-    part(cuerpo, sph(0.9), 0x3b2f6b, [0, 1.0, 0], { s: [1, 1.08, 0.92] });
-    [0xe8553f, 0xf4c430, 0x4a9fe0, 0x58b85c, 0xff7fb0, 0xb06fd8].forEach((col, i) => {
-      const pts = []; for (let k = 0; k < 10; k++) { const a = k * 1.25 + i * 1.05, r = 0.93 + Math.sin(k * 2.1 + i) * 0.1; pts.push(new THREE.Vector3(Math.cos(a) * r, 1.0 + Math.sin(k * 1.7 + i * 0.8) * 0.72, Math.sin(a) * r * 0.86)); }
-      cuerpo.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 70, 0.055, 6, false), toon(col)));
-    });
-    for (const s of [-1, 1]) {
-      part(cuerpo, sph(0.23), 0xffffff, [s * 0.32, 1.33, 0.7]); part(cuerpo, sph(0.11), 0x111111, [s * 0.29, 1.31, 0.9], { outline: false });
-      part(cuerpo, new THREE.BoxGeometry(0.38, 0.09, 0.08), 0x140c26, [s * 0.33, 1.62, 0.78], { r: [0, 0, s * -0.4], outline: false });
-      part(cuerpo, sph(0.24), 0x3b2f6b, [s * 0.45, 0.16, 0.12], { s: [1, 0.6, 1.3] });
-    }
-    part(cuerpo, new THREE.BoxGeometry(0.62, 0.15, 0.08), 0x140c26, [0, 0.84, 0.84], { outline: false });
-    for (let i = 0; i < 4; i++) part(cuerpo, new THREE.ConeGeometry(0.06, 0.12, 4), 0xffffff, [-0.21 + i * 0.14, 0.86, 0.88], { r: [Math.PI, 0, 0], outline: false });
-    const cray = new THREE.Group(); part(cray, new THREE.CylinderGeometry(0.13, 0.13, 1.1, 8), 0xe8553f, [0, 0, 0]); part(cray, new THREE.CylinderGeometry(0.14, 0.14, 0.5, 8), 0xfff4dc, [0, -0.1, 0], { outline: false }); part(cray, new THREE.ConeGeometry(0.13, 0.32, 8), 0xe8553f, [0, 0.71, 0]);
-    cray.position.set(1.05, 1.05, 0.25); cray.rotation.z = -0.55; cuerpo.add(cray);
+    const g = new THREE.Group(), cuerpo = new THREE.Group(); g.add(cuerpo); cuerpo.add(MOLDES.garabato.clone(true));
     const mr = mareo(2.35); g.add(mr); g.scale.setScalar(1.35); return { g, cuerpo, mareo: mr };
   }
   function armarTrompo() {
     const g = new THREE.Group(), cuerpo = new THREE.Group(); g.add(cuerpo);
-    part(cuerpo, new THREE.ConeGeometry(1.25, 1.9, 24), 0xe8553f, [0, 1.15, 0], { r: [Math.PI, 0, 0] });
-    part(cuerpo, new THREE.CylinderGeometry(1.25, 1.25, 0.35, 24), 0xc0392b, [0, 2.27, 0]);
-    [[0xf4c430, 1.98, 1.05], [0x4a9fe0, 1.62, 0.8], [0x58b85c, 1.26, 0.56]].forEach(([c, y, r]) => part(cuerpo, new THREE.TorusGeometry(r, 0.07, 6, 28), c, [0, y, 0], { r: [Math.PI / 2, 0, 0], outline: false }));
-    part(cuerpo, new THREE.CylinderGeometry(0.16, 0.2, 0.6, 10), 0x8a5a2a, [0, 2.7, 0]);
-    part(cuerpo, new THREE.ConeGeometry(0.1, 0.3, 8), 0x6a6a6a, [0, 0.08, 0], { r: [Math.PI, 0, 0], outline: false });
-    for (const s of [-1, 1]) {
-      part(cuerpo, sph(0.2), 0xffffff, [s * 0.32, 1.85, 0.86]); part(cuerpo, sph(0.1), 0x111111, [s * 0.3, 1.84, 1.03], { outline: false });
-      part(cuerpo, new THREE.BoxGeometry(0.34, 0.08, 0.08), 0x3a1010, [s * 0.32, 2.1, 0.92], { r: [0, 0, s * -0.4], outline: false });
-    }
+    cuerpo.add(MOLDES.trompo.clone(true));
     // la soga del trompo (para el juego de saltar la soga)
     const soga = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1, 8), toon(0xfff4dc)); soga.add(new THREE.Mesh(soga.geometry, OUT));
     soga.rotation.z = Math.PI / 2; const brazo = new THREE.Group(); brazo.add(soga); brazo.visible = false; g.add(brazo);
@@ -89,7 +69,7 @@ const JEFE = (() => {
   }
   function armarBorron() {
     const g = new THREE.Group(), cuerpo = new THREE.Group(); g.add(cuerpo);
-    cuerpo.add(MOLDES.borron_grande.clone(true)); cuerpo.scale.setScalar(2.3);
+    cuerpo.add(MOLDES.borron_gigante.clone(true)); cuerpo.scale.setScalar(2.3);
     const escudo = new THREE.Mesh(sph(2.3), new THREE.MeshBasicMaterial({ color: 0x9be3ff, transparent: true, opacity: 0.22, depthWrite: false }));
     escudo.position.y = 1.7; g.add(escudo);
     const mr = mareo(3.6); g.add(mr); return { g, cuerpo, mareo: mr, escudo };
@@ -118,7 +98,7 @@ const JEFE = (() => {
   ];
   for (const b of lista) {
     b.x = b.c[0]; b.z = b.c[1]; b.g.position.set(b.x, suelo(b.x, b.z), b.z); scene.add(b.g); lejano(b.g, b.x, b.z);
-    b.faro = faro(b.x, b.z, 0.7, 20); b.faro.material = b.faro.material.clone(); b.faro.material.color = new THREE.Color(0xff6a5a);
+    b.faro = faro(b.x, b.z, 0.7, 20); if(b.id==="jefeMontana")b.faro.position.y=COTA+10; b.faro.material = b.faro.material.clone(); b.faro.material.color = new THREE.Color(0xff6a5a);
   }
   let a = null; // jefe en pelea
   const cubos = [], balas = [], ondas = [], gotas = [];

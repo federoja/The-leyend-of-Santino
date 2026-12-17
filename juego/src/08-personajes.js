@@ -1,4 +1,6 @@
 // ---------- personajes ----------
+import {cargarInsignias, vestir, reposoNatural, duracionSaludo, adaptarSaludo} from "./elenco.js";
+const retratosVivos = new Map();
 const MODELOS = "../vista-previa/modelos/";
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
@@ -6,7 +8,7 @@ loader.setMeshoptDecoder(MeshoptDecoder);
 // (las copias _m las arma herramientas/achicar_texturas.py) y calidad baja de arranque
 const LIVIANO = /[?&]liviano=1/.test(location.search) || (navigator.deviceMemory !== undefined && navigator.deviceMemory <= 4) ||
   ((/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) && devicePixelRatio < 3);
-const CON_LIVIANO = new Set(["santino_rig", "mama_rig", "papa_rig", "abuela_rig", "abuelo_rig", "tio_rig", "seno_rig", "kira_tripo", "lola_tripo", "bosque_a_j", "bosque_b_j"]);
+const CON_LIVIANO = new Set(["kira_tripo", "lola_tripo", "bosque_a_j", "bosque_b_j"]);
 const archivo = (file) => MODELOS + file + (LIVIANO && CON_LIVIANO.has(file) ? "_m" : "") + ".glb";
 // en modo liviano toda textura de modelo se achica a 512 al cargarla (KayKit, personajes, monstruos):
 // el iPhone 11 pinta de negro lo que ya no le entra en la memoria de video
@@ -27,6 +29,7 @@ if (LIVIANO) {
     return g;
   };
 }
+const piezasElenco = cargarInsignias(loader);
 const gradSuave = new THREE.DataTexture(new Uint8Array([150, 215, 255]), 3, 1, THREE.RedFormat);
 gradSuave.minFilter = gradSuave.magFilter = THREE.NearestFilter; gradSuave.needsUpdate = true;
 
@@ -54,20 +57,33 @@ async function personaje(file, altura) {
   pivote.rotation.order = "YXZ";
   pivote.add(g); pivote.userData.modelo = g;
   scene.add(pivote);
+  const id = file.replace(/_(r|tripo)$/, "");
+  if (["santino","papa","mama","seno","abuela","abuelo","tio","kira","lola"].includes(id)) {
+    try {
+      const actor = vestir(id,pivote,await piezasElenco);
+      retratosVivos.set(id,actor);
+      // El contorno usa la misma geometría que el cuerpo.
+      for(const o of mallas) if(o.morphTargetInfluences) {
+        for(const b of o.parent.children) if(b!==o && b.geometry===o.geometry) b.morphTargetInfluences=o.morphTargetInfluences;
+      }
+    } catch(error){ console.warn("Detalle del personaje",id,error); }
+  }
   return pivote;
 }
 // monstruos del usuario: se cargan una vez y despues se copian
 const MOLDES = {};
-async function molde(file, alto, th, giro = 0) {
+// tinte: aclara a los muy oscuros, que con la luz del juego quedaban negros
+async function molde(file, alto, th, giro = 0, tinte = null) {
   const g = (await loader.loadAsync(MODELOS + file + ".glb")).scene, caja = new THREE.Box3().setFromObject(g), e = alto / (caja.max.y - caja.min.y), p = new THREE.Group();
   const borde = outlineMat(th / e), mallas = []; g.traverse((o) => o.isMesh && mallas.push(o));
-  for (const o of mallas) { o.material = new THREE.MeshToonMaterial({ map: o.material.map, gradientMap: gradSuave }); o.castShadow = true; o.userData.cuerpo = true; o.add(new THREE.Mesh(o.geometry, borde)); }
+  for (const o of mallas) { o.material = new THREE.MeshToonMaterial({ map: o.material.map, gradientMap: gradSuave }); if (tinte) o.material.color.setRGB(...tinte); o.castShadow = true; o.userData.cuerpo = true; o.add(new THREE.Mesh(o.geometry, borde)); }
   g.scale.setScalar(e); g.position.y = -caja.min.y * e; g.rotation.y = giro; p.add(g); return p;
 }
-const cargaMoldes = Promise.all([["borron", 0.95, 0.02], ["borron_grande", 1.0, 0.02], ["borron_ladron", 1.2, 0.02, -1.1], ["nube", 15, 0.2], ["golem", 3.2, 0.03]]
-  .map(async ([k, alto, th, giro]) => (MOLDES[k] = await molde(k + "_j", alto, th, giro))));
+const cargaMoldes = Promise.all([["borron", 0.95, 0.02], ["borron_grande", 1.0, 0.02], ["borron_ladron", 1.2, 0.02, -1.1], ["nube", 15, 0.2], ["golem", 3.2, 0.03],
+  ["borron_tinta", 0.95, 0.02, 0, [1.7, 2.1, 2.8]], ["borron_saltarin", 1.15, 0.02], ["borron_coraza", 1.05, 0.02, 0, [1.7, 1.65, 1.9]], ["borron_gigante", 1.3, 0.013, 0, [1.45, 1.4, 1.6]], ["garabato", 2.1, 0.022, 0, [1.3, 1.25, 1.35]], ["trompo", 3.0, 0.03], ["chispa", 2.3, 0.035], ["michi", 0.66, 0.008], ["puesto", 2.6, 0.02, -0.515]]
+  .map(async ([k, alto, th, giro, tinte]) => (MOLDES[k] = await molde(k + "_j", alto, th, giro, tinte))));
 const [santino, kira, lola] = await Promise.all([
-  personaje("santino_rig", 1.17), personaje("kira_tripo", 0.46), personaje("lola_tripo", 0.34),
+  personaje("santino_r", 1.17), personaje("kira_tripo", 0.46), personaje("lola_tripo", 0.34),
 ]);
 
 function etiqueta(texto, ancho = 256) {
@@ -108,7 +124,7 @@ const acciones = {};
     try { clip = (await loader.loadAsync(`${MODELOS}santino_${nombre}.glb`)).animations[0]; } catch (e) { continue; }
     if (!clip) continue;
     // la animacion solo mueve el cuerpo: el avance lo hace el juego
-    clip.tracks = clip.tracks.filter((tr) => !tr.name.endsWith(".scale"));
+    clip.tracks = clip.tracks.filter((tr) => !tr.name.endsWith(".scale") && santino.getObjectByName(tr.name.split(".")[0])); // el modelo nuevo no tiene huesos en los dedos
     const cadera = clip.tracks.find((tr) => tr.name === "Hip.position");
     if (cadera) {
       const v = cadera.values, k = cadera.times, n = k.length, dur = k[n - 1] - k[0];
@@ -122,6 +138,7 @@ const acciones = {};
       corr.addScaledVector(arriba, -corr.dot(arriba));
       for (let i = 0; i < n; i++) { v[i * 3] -= corr.x; v[i * 3 + 1] -= corr.y; v[i * 3 + 2] -= corr.z; }
     }
+    if (nombre === "quieto") reposoNatural(santino,clip);
     acciones[nombre] = mixer.clipAction(clip);
   }
   if (acciones.espada) { acciones.espada.setLoop(THREE.LoopOnce, 1); acciones.espada.clampWhenFinished = true; }
@@ -133,7 +150,10 @@ const KAYKIT = [
   ["cargar", "CombatMelee", "Melee_Blocking", 0], ["rodar", "MovementAdvanced", "Dodge_Forward", 1],
   ["saltar", "MovementBasic", "Jump_Idle", 0], ["subir", "MovementBasic", "Jump_Start", 1], ["dolor", "General", "Hit_A", 1],
   ["festejo", "Simulation", "Cheering", 1], ["saludo", "Simulation", "Waving", 1], ["agarrar", "General", "PickUp", 1],
+  ["salita", "Simulation", "Sit_Chair_Idle", 0],
   ["acostado", "Simulation", "Lie_Idle", 0, 1], ["levantarse", "Simulation", "Lie_StandUp", 1, 1],
+  // de la Universal Animation Library (Quaternius)
+  ["charla", "UAL", "Idle_Talking_Loop", 0], ["empujar", "UAL", "Push_Loop", 0], ["abrir", "UAL", "Chest_Open", 1], ["baile", "UAL", "Dance_Loop", 0],
 ];
 try {
   const paquetes = {};
@@ -142,6 +162,7 @@ try {
   for (const [nombre, paq, clip, unaVez, mover] of KAYKIT) {
     const c = reanimar(santino.userData.modelo, paquetes[paq], clip, nombre, { mover: !!mover });
     if (!c) continue;
+    if(nombre==="salita")c.tracks=c.tracks.filter(t=>t.name.endsWith(".quaternion"));
     const a = acciones[nombre] = mixer.clipAction(c);
     if (unaVez) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
   }
@@ -175,6 +196,9 @@ function andar(vel) {
 }
 function gesticular(nombre, seg = 1.4) { if (acciones[nombre]) { gesto = nombre; gestoT = seg; aTiempo(nombre, seg); animar(nombre, true, 0.2); } }
 
+// se agacha y mete las manos en el cofre; la tapa se levanta un ratito despues de que empieza
+async function manosAlCofre(x, z) { J.rumbo = Math.atan2(x - J.x, z - J.z); if (acciones.abrir) { gesticular("abrir", 1.15); await esperar(380); } }
+
 // ---------- familia y seño ----------
 // Usan la misma animacion de "quieto" que Santino (solo los giros de los huesos).
 // La familia no esta a la vista: cada uno aparece cuando Santino resuelve su desafio.
@@ -188,130 +212,121 @@ const FIJOS = [
   ["abuela", "Abuela", 1.56, -35.2, -76.2, "capa"], ["tio", "Tío", 1.78, 8, -116], ["seno", "Seño", 1.64, 3, 4],
 ];
 FIJOS[4].push("reloj");
+// lo que hace cada uno mientras Santino esta lejos: papa arregla algo y la abuela junta cosas de la huerta
+const OCUPADOS = { papa: "Fixing_Kneeling", abuela: "Farm_Harvest" };
+// pasa a un personaje de la familia de una animacion a otra
+function ponerNPC(p, nombre) {
+  const acc = p.userData.acc; if (!acc) return; if (!acc[nombre]) nombre = "quieto";
+  const antes = p.userData.accAhora || "quieto"; if (antes === nombre) return;
+  acc[nombre].reset().setEffectiveWeight(1).fadeIn(0.35).play(); acc[antes].fadeOut(0.35); p.userData.accAhora = nombre;
+}
 await Promise.all(FIJOS.map(async ([file, nombre, altura, x, z, clave]) => {
   let p;
-  try { p = await personaje(file + "_rig", altura); }
+  try { p = await personaje(file + "_r", altura); }
   catch (e) { try { p = await personaje(file, altura); } catch (e2) { return; } }
   // el saludo de KayKit se calcula con el personaje todavia derecho en el origen
-  let ola = null;
+  let ola = null; const suyas = {};
+  if (window.__paquetesKay?.UAL && p.getObjectByName("Hip")) {
+    p.updateMatrixWorld(true);
+    for (const [k, clip] of [["charla", "Idle_Talking_Loop"], ["ocupado", OCUPADOS[file]], ["brazos", file === "tio" && "Idle_FoldArms_Loop"]]) if (clip) suyas[k] = reanimar(p.userData.modelo, window.__paquetesKay.UAL, clip, k);
+  }
   if (window.__paquetesKay && p.getObjectByName("Hip")) { p.updateMatrixWorld(true); ola = reanimar(p.userData.modelo, window.__paquetesKay.Simulation, "Waving", "saludo"); }
   p.position.set(x, suelo(x, z), z);
   p.rotation.y = Math.atan2(pathX(z) - x, 3);
   const cartelito = etiqueta(nombre); cartelito.position.y = altura + 0.3; p.add(cartelito);
   if (clipNPC && p.getObjectByName("Hip")) {
     const m = new THREE.AnimationMixer(p.userData.modelo);
-    const a = m.clipAction(clipNPC); a.time = Math.random() * 2; a.timeScale = 0.8 + Math.random() * 0.3; a.play();
+    const a = m.clipAction(reposoNatural(p.userData.modelo,clipNPC.clone())); a.time = Math.random() * 2; a.timeScale = 0.8 + Math.random() * 0.3; a.play();
     mixers.push(m);
-    if (ola) { p.userData.ola = m.clipAction(ola); p.userData.ola.setLoop(THREE.LoopOnce, 1); p.userData.ola.clampWhenFinished = true; }
+    p.userData.acc = { quieto: a }; for (const k in suyas) if (suyas[k]) p.userData.acc[k] = m.clipAction(suyas[k]);
+    if (ola) { p.userData.ola = m.clipAction(adaptarSaludo(file,ola,a.getClip())); p.userData.ola.setLoop(THREE.LoopOnce, 1); p.userData.ola.clampWhenFinished = true; }
   }
   if (clave) p.visible = !!P[clave] || file === "papa";
   NPC[file] = { p, nombre, x, z, altura, file, cartelito, clave, ola: p.userData.ola || null };
 }));
 
-// ---------- chicos hechos por codigo (compañeros y kiosquero) ----------
-// tela cuadrille del pintorcito, del color de cada chico
-const telas = new Map();
-function cuadrille(color) {
-  if (telas.has(color)) return telas.get(color);
-  const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), hex = "#" + new THREE.Color(color).getHexString();
-  x.fillStyle = "#ffffff"; x.fillRect(0, 0, 64, 64);
-  x.fillStyle = hex; x.globalAlpha = 0.55; x.fillRect(0, 0, 32, 64); x.fillRect(0, 0, 64, 32); x.globalAlpha = 1;
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(7, 3);
-  const m = new THREE.MeshToonMaterial({ map: t, gradientMap }); telas.set(color, m); return m;
+// ---------- chicos, Tobias y kiosquero: modelos con huesos (los arma herramientas/armar_personajes.py) ----------
+// quien usa que modelo. Los que repiten modelo cambian el color del pelo y de la remera, con la mascara de cada uno.
+const MODELO_DE = {
+  Martina: "martina", Alena: "alena", Ramiro: "ramiro", Neytan: "neytan", Lennon: "lennon", "Tobías": "tobias", Kiosquero: "kiosquero",
+  Valen: ["chico_guardapolvo", 0x2b1d14], Cami: ["chica_guardapolvo"], Tomi: ["chico_guardapolvo", 0xb07a3c], "Mía": ["chica_anteojos", 0x2a1a12], Juana: ["chica_guardapolvo", 0xa4521f],
+  Benja: ["chico_rubio", 0x5a3a20, 0x58b85c], Lauti: ["chico_gorra", 0x2a1c14, 0xf08a3c], Nico: ["chico_anteojos", 0xc98a3a, 0x4aa8ef], Lucas: ["chico_gorra"], "Tomás": ["chico_buzo", 0x2a1c14, 0xf4c430],
+  Gonza: ["chico_anteojos", 0xd9602a], Bauti: ["chico_rubio"], Joaco: ["chico_buzo", 0x9a6a3a, 0x4a9fe0], Fran: ["chico_buzo"],
+  Juli: ["chica_algodon", 0x8a4a20, 0xff7fb0], Sofi: ["chica_pochoclo", 0xdcae55, 0x4a9fe0], Emma: ["chica_algodon", 0x33221a, 0xb06fd8], Pili: ["chica_pochoclo", 0x5a3320, 0xf4c430], Mili: ["chica_algodon", 0x6b3a1e, 0x58c8b8],
+  Caro: ["chica_pochoclo", 0x2a1a12, 0xff9a3a], Abril: ["chica_algodon", 0xdcae55, 0xb06fd8], Vicky: ["chica_pochoclo"], Uma: ["chica_algodon"], "Lucía": ["chica_algodon", 0xdcae55, 0x4a9fe0],
+};
+// la carita de cada uno para los dialogos (las hace herramientas/retratos.py)
+for (const n in MODELO_DE) RETRATOS[n] = "ret_" + n.normalize("NFD").replace(/[^A-Za-z]/g, "").toLowerCase();
+// brazos que sostienen algo (auto, pochoclos, algodon de azucar, globo): no se mueven
+const MANOS_OCUPADAS = { neytan: "LR", chica_pochoclo: "L", chica_algodon: "R", chico_gorra: "R" };
+const ALTO_NENE = 1.13, NENES = [], MOLDES_NENES = {}, ROPAS = {};
+const CLIPS_NENE = [["correr", "MovementBasic", "Running_A"], ["saludo", "Simulation", "Waving"], ["festejo", "Simulation", "Cheering"], ["sentado", "Simulation", "Sit_Chair_Idle"], ["charla", "UAL", "Idle_Talking_Loop"]];
+function moldeNene(k) {
+  return MOLDES_NENES[k] || (MOLDES_NENES[k] = (async () => {
+    const g = (await loader.loadAsync(MODELOS + k + "_r.glb")).scene, caja = new THREE.Box3().setFromObject(g), e = ALTO_NENE / (caja.max.y - caja.min.y), p = new THREE.Group();
+    g.scale.setScalar(e); g.position.y = -caja.min.y * e; g.rotation.y = -Math.PI / 2; p.add(g);
+    const borde = outlineMat(0.0075 / e), mallas = []; g.traverse((o) => o.isMesh && mallas.push(o));
+    for (const o of mallas) {
+      o.material = new THREE.MeshToonMaterial({ map: o.material.map, gradientMap: gradSuave }); o.castShadow = true; o.userData.cuerpo = true;
+      const b = o.clone(false); b.material = borde; b.castShadow = false; b.userData = { borde: true }; o.parent.add(b);
+    }
+    const clips = {}, paq = window.__paquetesKay; p.updateMatrixWorld(true);
+    if (clipNPC) clips.quieto = clipNPC;
+    if (paq) for (const [n, pq, c] of CLIPS_NENE) { const q = paq[pq] && reanimar(g, paq[pq], c, n); if (q) { if (n === "sentado") q.tracks = q.tracks.filter((t) => t.name.endsWith(".quaternion")); clips[n] = q; } }
+    if (Object.values(MODELO_DE).includes(k)) {
+      if (clipNPC) clips.quieto = reposoNatural(g,clipNPC.clone());
+      if (clips.saludo) clips.saludo = k === "neytan" ? clips.quieto?.clone() : adaptarSaludo(k,clips.saludo,clips.quieto);
+    }
+    return { g, clips, escala: e, centro: new THREE.Vector3(0, (caja.min.y + caja.max.y) / 2, 0), radio: caja.max.y - caja.min.y };
+  })());
 }
-const NENES = [];
+// copia la textura del modelo con otro color de pelo y de remera, respetando las sombras pintadas
+function ropa(k, mapa, pelo, remera) {
+  const id = [k, pelo, remera].join(); if (ROPAS[id]) return ROPAS[id];
+  return (ROPAS[id] = (async () => {
+    const N = 512, lienzo = () => { const c = document.createElement("canvas"); c.width = c.height = N; return c.getContext("2d", { willReadFrequently: true }); };
+    const mas = await new THREE.ImageLoader().loadAsync(MODELOS + k + "_mascara.png"), x = lienzo(), y = lienzo(); x.drawImage(mapa.image, 0, 0, N, N); y.drawImage(mas, 0, 0, N, N);
+    const D = x.getImageData(0, 0, N, N), d = D.data, m = y.getImageData(0, 0, N, N).data;
+    [pelo, remera].forEach((col, c) => {
+      if (col == null) return;
+      const luz = (i) => d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11, q = [(col >> 16) & 255, (col >> 8) & 255, col & 255];
+      let s = 0, n = 0; for (let i = 0; i < d.length; i += 4) if (m[i + c] > 128) { s += luz(i); n++; }
+      const media = s / Math.max(1, n);
+      for (let i = 0; i < d.length; i += 4) { const a = m[i + c] / 255; if (a < 0.1) continue; const f = Math.min(1.5, Math.max(0.6, luz(i) / media)); for (let j = 0; j < 3; j++) d[i + j] += (Math.min(255, q[j] * f) - d[i + j]) * a; }
+    });
+    x.putImageData(D, 0, 0);
+    const t = new THREE.CanvasTexture(x.canvas); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = mapa.wrapS; t.wrapT = mapa.wrapT; t.anisotropy = mapa.anisotropy;
+    return new THREE.MeshToonMaterial({ map: t, gradientMap: gradSuave });
+  })());
+}
+// El resto del juego mueve a los chicos girando estas articulaciones de mentira (cabeza, brazos, piernas);
+// animarNene (en 28) las pasa a los huesos del modelo, encima de la animacion que toque.
 function nene(o) {
-  const O = outlineMat(0.008);
-  const pz = (padre, geo, color, pos, opt = {}) => part(padre, geo, color, pos, { outlineMat: O, ...opt });
-  const liso = (padre, geo, color, pos, opt = {}) => part(padre, geo, color, pos, { outline: false, ...opt });
-  const g = new THREE.Group(), cuerpo = new THREE.Group(); g.add(cuerpo);
-  const tela = o.delantal ? toon(o.remera) : cuadrille(o.remera), oscuro = new THREE.Color(o.piel).multiplyScalar(0.82).getHex();
-  // --- piernas: short, rodilla, media y zapatilla con suela
-  const pierna = (sx) => {
-    const p = new THREE.Group(); p.position.set(sx, 0.36, 0); cuerpo.add(p);
-    pz(p, cap(0.068, 0.07), o.pantalon, [0, -0.06, 0]);
-    pz(p, cap(0.048, 0.1), o.piel, [0, -0.19, 0]);
-    liso(p, new THREE.CylinderGeometry(0.052, 0.05, 0.06, 20), 0xffffff, [0, -0.26, 0]);
-    pz(p, sph(0.075), o.zapas || 0xffffff, [0, -0.315, 0.035], { s: [1, 0.66, 1.5] });
-    liso(p, new THREE.CylinderGeometry(0.07, 0.072, 0.025, 22), 0x39404f, [0, -0.352, 0.035], { s: [1, 1, 1.5] });
-    liso(p, sph(0.03), o.remera, [0, -0.29, 0.1], { s: [1.2, 0.5, 1] });
-    return p;
-  };
-  // --- brazos: manga, codo que dobla, antebrazo y mano con pulgar
-  const codos = [];
-  const brazo = (sx) => {
-    const b = new THREE.Group(); b.position.set(sx, 0.665, 0); cuerpo.add(b);
-    pz(b, cap(0.05, 0.08), tela, [0, -0.06, 0]);
-    const codo = new THREE.Group(); codo.position.y = -0.135; b.add(codo); codos.push(codo);
-    pz(codo, cap(0.04, 0.08), o.piel, [0, -0.05, 0]);
-    pz(codo, sph(0.05), o.piel, [0, -0.135, 0], { s: [0.9, 1.1, 0.75] });
-    pz(codo, sph(0.02), o.piel, [sx > 0 ? -0.035 : 0.035, -0.12, 0.03]);
-    b.rotation.z = sx > 0 ? 0.22 : -0.22;
-    return b;
-  };
-  const piernas = [pierna(-0.085), pierna(0.085)], brazos = [brazo(-0.205), brazo(0.205)];
-  // --- torso: pintorcito acampanado con cuello, botones y bolsillo
-  const perfil = [[0.0, 0.335], [0.165, 0.335], [0.178, 0.36], [0.168, 0.44], [0.15, 0.56], [0.14, 0.64], [0.12, 0.7], [0.07, 0.725], [0, 0.73]].map(([r, y]) => new THREE.Vector2(r, y));
-  const torso = pz(cuerpo, new THREE.LatheGeometry(perfil, 32), tela, [0, 0, 0], { s: [1, 1, 0.86] });
-  liso(cuerpo, new THREE.TorusGeometry(0.075, 0.022, 10, 28), 0xffffff, [0, 0.725, 0.005], { r: [Math.PI / 2, 0, 0], s: [1, 0.9, 1] });
-  for (let i = 0; i < 3; i++) liso(cuerpo, sph(0.014), 0xffffff, [0, 0.63 - i * 0.085, 0.127 + i * 0.012]);
-  if (!o.delantal) liso(cuerpo, new THREE.BoxGeometry(0.075, 0.07, 0.012), 0xffffff, [0.085, 0.47, 0.135], { r: [0.07, 0.25, 0] });
-  else pz(cuerpo, new THREE.BoxGeometry(0.25, 0.33, 0.03), o.delantal, [0, 0.5, 0.15], { r: [0.05, 0, 0] });
-  pz(cuerpo, new THREE.CylinderGeometry(0.05, 0.055, 0.07, 16), o.piel, [0, 0.745, 0]);
-  // --- cabeza
-  const cabeza = new THREE.Group(); cabeza.position.set(0, 0.9, 0); cuerpo.add(cabeza);
-  pz(cabeza, sph(0.215), o.piel, [0, 0, 0], { s: [1, 0.96, 0.97] });
-  for (const sx of [-1, 1]) { pz(cabeza, sph(0.045), o.piel, [sx * 0.205, -0.015, -0.005], { s: [0.6, 1, 0.85] }); liso(cabeza, sph(0.022), oscuro, [sx * 0.222, -0.015, 0.0], { s: [0.5, 1, 0.8] }); }
-  liso(cabeza, sph(0.024), oscuro, [0, -0.04, 0.207], { s: [1, 0.8, 0.7] });
-  const ojos = [];
-  for (const sx of [-0.082, 0.082]) {
-    const ojo = new THREE.Group(); ojo.position.set(sx, 0.008, 0.183); cabeza.add(ojo); ojos.push(ojo);
-    liso(ojo, sph(0.046), 0xffffff, [0, 0, 0], { s: [1, 1.18, 0.4] });
-    liso(ojo, sph(0.031), o.ojos || 0x4a2e1a, [0, -0.003, 0.014], { s: [1, 1.18, 0.35] });
-    liso(ojo, sph(0.018), 0x16100c, [0, -0.003, 0.021], { s: [1, 1.18, 0.35] });
-    liso(ojo, sph(0.01), 0xffffff, [0.012, 0.016, 0.027]);
-    liso(cabeza, cap(0.008, 0.055), o.pelo, [sx, 0.082, 0.19], { r: [0, 0, Math.PI / 2 + (sx > 0 ? -0.18 : 0.18)] });
-    if (o.nena) liso(ojo, cap(0.004, 0.024), 0x16100c, [Math.sign(sx) * 0.04, 0.042, 0.006], { r: [0, 0, -Math.sign(sx) * 0.8] });
-    liso(cabeza, sph(0.038), 0xff9d9d, [sx * 1.75, -0.072, 0.158], { s: [1, 0.65, 0.35] });
-  }
-  liso(cabeza, new THREE.TorusGeometry(0.042, 0.009, 8, 18, Math.PI), 0xa83a32, [0, -0.082, 0.193], { r: [0.25, 0, Math.PI] });
-  // --- pelo: casquete, flequillo y peinado propio
-  const casco = new THREE.SphereGeometry(0.228, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.56);
-  const pelo = pz(cabeza, casco, o.gorra || o.pelo, [0, 0.012, -0.012], { r: [-0.42, 0, 0] });
-  pelo.material = toon(o.gorra || o.pelo, { side: THREE.DoubleSide });
-  if (o.peinado !== "gorra") for (let i = 0; i < 6; i++) {
-    const a = -0.95 + i * 0.38 + (o.peinado === "corto" ? 0.25 : 0);
-    pz(cabeza, sph(0.058), o.pelo, [Math.sin(a) * 0.165, 0.15 - Math.abs(a) * 0.03, Math.cos(a) * 0.165], { s: [1.1, 0.62, 0.6], r: [0, a, a * 0.5] });
-  }
-  if (o.peinado === "corto") for (let i = 0; i < 5; i++) pz(cabeza, sph(0.05), o.pelo, [-0.08 + i * 0.045, 0.215 - Math.abs(i - 2) * 0.012, 0.02 - i * 0.012], { s: [0.8, 0.9, 1.4], r: [0.4, 0, 0.3] });
-  if (o.peinado === "colitas") for (const sx of [-1, 1]) {
-    pz(cabeza, sph(0.08), o.pelo, [sx * 0.245, 0.04, -0.04]);
-    pz(cabeza, cap(0.052, 0.12), o.pelo, [sx * 0.275, -0.085, -0.045], { r: [0, 0, sx * 0.25] });
-    pz(cabeza, sph(0.04), o.pelo, [sx * 0.29, -0.2, -0.045], { s: [0.8, 1.2, 0.8] });
-    liso(cabeza, new THREE.TorusGeometry(0.045, 0.016, 8, 18), 0xff5fa2, [sx * 0.215, 0.045, -0.035], { r: [0, Math.PI / 2, 0] });
-  }
-  if (o.peinado === "largo") {
-    pz(cabeza, cap(0.175, 0.22), o.pelo, [0, -0.14, -0.1], { s: [1.14, 1, 0.6] });
-    for (const sx of [-1, 1]) pz(cabeza, cap(0.045, 0.2), o.pelo, [sx * 0.19, -0.12, 0.05], { r: [0.1, 0, sx * 0.08] });
-    liso(cabeza, new THREE.TorusGeometry(0.205, 0.022, 8, 28, Math.PI), 0xffd23a, [0, 0.06, 0.02], { r: [-0.25, 0, 0] });
-    liso(cabeza, sph(0.03), 0xff5fa2, [0.15, 0.2, 0.075]);
-  }
-  if (o.peinado === "rulos") for (let i = 0; i < 18; i++) {
-    const a = i / 18 * Math.PI * 2, capa = i % 3, r = [0.19, 0.13, 0.06][capa];
-    pz(cabeza, sph(0.068), o.pelo, [Math.cos(a) * r, [0.1, 0.18, 0.225][capa], Math.sin(a) * r - 0.03]);
-  }
-  if (o.peinado === "gorra") {
-    const visera = new THREE.CylinderGeometry(0.15, 0.15, 0.02, 24, 1, false, -Math.PI / 2, Math.PI);
-    pz(cabeza, visera, o.gorra, [0, 0.085, 0.16], { r: [0.12, Math.PI / 2, 0], s: [1, 1, 1] });
-    liso(cabeza, sph(0.022), 0xffffff, [0, 0.235, -0.07]);
-    liso(cabeza, new THREE.CircleGeometry(0.04, 16), 0xffe14a, [0, 0.13, 0.205], { r: [-0.5, 0, 0] });
-    pz(cabeza, sph(0.2), o.pelo, [0, -0.05, -0.06], { s: [1.03, 0.7, 0.9] });
-  }
-  if (o.bigote) for (const sx of [-1, 1]) liso(cabeza, cap(0.02, 0.055), 0x3a2c1a, [sx * 0.04, -0.062, 0.207], { r: [0, 0, Math.PI / 2 + sx * 0.35] });
-  g.scale.setScalar((o.altura || 1) / 1.13);
-  g.userData = { cuerpo, cabeza, brazos, piernas, codos, ojos, torso, salto: 0, mano: 0, nombre: o.nombre, guino: Math.random() * 3 };
-  NENES.push(g);
-  scene.add(g);
+  const g = new THREE.Group(), cuerpo = new THREE.Group(), art = () => new THREE.Object3D(); g.add(cuerpo);
+  const [modelo, pelo = null, remera = null] = [].concat(MODELO_DE[o.nombre] || (o.nena ? "chica_algodon" : "chico_buzo"));
+  g.scale.setScalar((o.altura || 1) / ALTO_NENE);
+  const u = g.userData = { cuerpo, cabeza: art(), brazos: [art(), art()], piernas: [art(), art()], codos: [art(), art()], salto: 0, mano: 0, nombre: o.nombre, altura: o.altura || 1, fijos: MANOS_OCUPADAS[modelo] || "", desfase: Math.random() * 3 };
+  u.listo = (async () => {
+    const M = await moldeNene(modelo), m = clonarConHuesos(M.g); let esq = null; u.bordes = [];
+    const mallas = []; m.traverse((q) => q.isMesh && mallas.push(q));
+    for (const q of mallas) {
+      q.boundingSphere = new THREE.Sphere(M.centro.clone(), M.radio); // fija: asi no se recalcula con los huesos y no se dibuja lo que queda fuera de la pantalla
+      if (esq) q.skeleton = esq; else esq = q.skeleton;
+      if (q.userData.borde) u.bordes.push(q); else if (pelo != null || remera != null) q.material = await ropa(modelo, q.material.map, pelo, remera);
+    }
+    m.traverse((b) => { if (b.isBone) b.userData.q0 = b.quaternion.clone(); });
+    cuerpo.add(m); g.userData.modelo = m;
+    if (typeof MODELO_DE[o.nombre] === "string") {
+      try {
+        u.rostro = vestir(modelo,g,await piezasElenco);
+        const pesos = mallas.find(q=>!q.userData.borde)?.morphTargetInfluences;
+        if (pesos) for(const b of u.bordes) b.morphTargetInfluences = pesos;
+      } catch(e) { console.warn("Detalles de",o.nombre,e); }
+    }
+    u.mix = new THREE.AnimationMixer(m); u.acc = {}; for (const n in M.clips) u.acc[n] = u.mix.clipAction(M.clips[n]);
+    if (u.acc.quieto) { u.acc.quieto.time = u.desfase; u.acc.quieto.timeScale = 0.85 + Math.random() * 0.3; u.acc.quieto.play(); u.accAhora = "quieto"; }
+  })().catch((e) => console.warn("no se pudo cargar a", o.nombre, e));
+  NENES.push(g); scene.add(g);
   return g;
 }
 const sentar = (n) => n.userData.piernas.forEach((p) => (p.rotation.x = -Math.PI / 2));
@@ -322,4 +337,5 @@ const AMIGOS = {
   Neytan: nene({ nombre: "Neytan", piel: 0xc98f62, pelo: 0x1e1612, remera: 0xf4c430, pantalon: 0x3a7a3f, peinado: "rulos", altura: 0.98 }),
   Lennon: nene({ nombre: "Lennon", piel: 0xf3c9a5, pelo: 0x7a4a26, remera: 0xef5a4a, pantalon: 0x444a58, peinado: "gorra", gorra: 0x3f7fd9, altura: 0.97 }),
 };
+await Promise.all(Object.values(AMIGOS).map((n) => n.userData.listo));
 

@@ -1,17 +1,33 @@
 // ---------- sonido y voz ----------
 // con ?prueba en la dirección, el juego usa una partida y opciones aparte (nunca toca las de Santino) y corre la prueba automática
 const PRUEBA = new URLSearchParams(location.search).has("prueba");
+const PASEO = !PRUEBA && new URLSearchParams(location.search).has("paseo");
+const DEMO_JUANA=!PASEO&&!PRUEBA&&new URLSearchParams(location.search).get("mision")==="juana";
+const DEMO_LAGUNA=!PASEO&&!PRUEBA&&new URLSearchParams(location.search).get("mision")==="michi";
+const DEMO_TORRE=!PASEO&&!PRUEBA&&["torre","engranajes","nube","timbre"].includes(new URLSearchParams(location.search).get("mision"));
+const VISITA_CINE=!PRUEBA&&!PASEO&&!DEMO_JUANA&&!DEMO_LAGUNA&&!DEMO_TORRE&&new URLSearchParams(location.search).has("cine");
+const VISITA=VISITA_CINE||DEMO_JUANA||DEMO_LAGUNA||DEMO_TORRE;
 const CLAVE_OP = PRUEBA ? "santino-prueba-opciones" : "santino-opciones";
 // en la prueba, si la pestaña está escondida el navegador no dibuja: se lo obliga antes de que arranque el bucle
 if ((PRUEBA || /[?&]siempre/.test(location.search)) && document.hidden) { // ?siempre: lo mismo, sin el robot
   Object.defineProperty(document, "hidden", { get: () => false }); Object.defineProperty(document, "visibilityState", { get: () => "visible" });
   window.requestAnimationFrame = (cb) => setTimeout(() => cb(performance.now()), 16);
 }
-const OP = Object.assign({ musica: true, voz: true, sonidos: true, dif: 1, calidad: "auto" }, JSON.parse(localStorage.getItem(CLAVE_OP) || "{}"));
+// Safari puede limitar el almacenamiento. Un dato inválido no debe bloquear el arranque.
+function leerDatos(clave) {
+  if(PASEO||VISITA)return {};
+  try {
+    const datos = JSON.parse(localStorage.getItem(clave) || "{}");
+    if (datos && typeof datos === "object" && !Array.isArray(datos)) return datos;
+  } catch {}
+  return {};
+}
+const OP = Object.assign({ musica: true, voz: true, sonidos: true, dif: 1, calidad: "auto" }, leerDatos(CLAVE_OP));
 // dificultad: 0 fácil, 1 normal, 2 difícil
 const DIFS = [["FÁCIL", "Fácil"], ["NORMAL", "Normal"], ["DIFÍCIL", "Difícil"]];
 const dificultad = () => (OP.dif === 0 ? 0 : OP.dif === 2 ? 2 : 1);
-const guardarOP = () => localStorage.setItem(CLAVE_OP, JSON.stringify(OP));
+if(PASEO) Object.assign(OP,{musica:false,voz:false,sonidos:false});
+const guardarOP = () => { if(PASEO||VISITA)return;try { localStorage.setItem(CLAVE_OP, JSON.stringify(OP)); } catch { avisoDatos(false); } };
 let audio = null, enMenu = true;
 // mezcla (etapa 4): todo pasa por un compresor suave; sonidos, ambiente y musica tienen su volumen aparte
 // y la cueva suma un eco. Se arma la primera vez que hay audio.
@@ -148,7 +164,7 @@ function cargarVoz(arch) {
   return HABLA.bufs.get(arch);
 }
 function callar() {
-  HABLA.turno++;
+  HABLA.turno++; HABLA.grabada = false; HABLA.muestras = null;
   if (HABLA.fuente) { try { HABLA.fuente.stop(); } catch (e) {} HABLA.fuente = null; }
   try { speechSynthesis.cancel(); } catch (e) {}
 }
@@ -162,7 +178,9 @@ function voz(texto, tono = 1.25, ritmo = 0.95, quien = "") {
     if (turno !== HABLA.turno) return;
     if (!buf || !mezcla()) return vozNavegador(texto, tono, ritmo);
     if (audio.state === "suspended") audio.resume();
-    const s = audio.createBufferSource(); s.buffer = buf; s.connect(MEZ.voz); s.start();
+    const s = audio.createBufferSource(); s.buffer = buf; s.connect(MEZ.voz);
+    HABLA.grabada = true; HABLA.muestras = buf.getChannelData(0);
+    HABLA.comienzo = audio.currentTime; s.start(HABLA.comienzo);
     HABLA.fuente = s; s.onended = () => { if (HABLA.fuente === s) HABLA.fuente = null; };
   });
 }
@@ -198,9 +216,10 @@ function decirUnaVez(texto) { if (dichos.has("1:" + texto)) return; dichos.set("
 // ---------- dialogos ----------
 const elDlg = document.getElementById("dialogo"), elDlgQuien = elDlg.querySelector("b"), elDlgTexto = elDlg.querySelector("span"), elDlgRet = elDlg.querySelector(".ret");
 // la carita de quien habla, para que Santino sepa quien es aunque no lea
-const RETRATOS = { Santino: "ret_santino", "Papá": "ret_papa", "Mamá": "ret_mama", Abuelo: "ret_abuelo", Abuela: "ret_abuela", "Tío": "ret_tio",
+const RETRATOS = { Santino: "ret_santino", "Papá": "ret_papa", "Mamá": "ret_mama", Abuelo: "ret_abuelo", Abuela: "ret_abuela", "Tío": "ret_tio", "Seño": "ret_seno",
   Martina: "ret_martina", Alena: "ret_alena", "Tobías": "ret_tobias", Kiosquero: "ret_kiosquero", "Don Kiosco": "ret_kiosquero", Nube: "ret_nube", "La Nube": "ret_nube",
-  "Nube de los Nervios": "ret_nube", "La Nube de los Nervios": "ret_nube", Kira: "ret_kira", Lola: "ret_lola", Chispa: "ret_chispa" };
+  "Nube de los Nervios": "ret_nube", "La Nube de los Nervios": "ret_nube", Kira: "ret_kira", Lola: "ret_lola", Chispa: "ret_chispa",
+  Garabato: "ret_garabato", Trompo: "ret_trompo", "Borrón Gigante": "ret_gigante", "Gólem Contador": "ret_golem" };
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 // tono y velocidad de la voz de cada personaje
 const VOCES = { "Nube de los Nervios": [0.45, 0.8], "Seño": [1.4, 0.95], "Santino": [1.9, 1.05], "Santino 💭": [1.9, 0.95], "Mamá": [1.25, 0.95], "Papá": [0.75, 0.95], "Abuela": [1.05, 0.85],
@@ -212,6 +231,8 @@ function hablar(lineas) {
 }
 function sigLinea() {
   const l = dlg.cola.shift();
+  const silabas=document.getElementById("nombre-santi");
+  if(silabas)silabas.hidden=!(l?.[0]==="Martina" && l[1].includes("SAN-TI-NO"));
   if (!l) {
     dlg.abierto = false; elDlg.style.display = "none";
     callar();
@@ -227,5 +248,10 @@ function sigLinea() {
   dlg.desde = performance.now();
 }
 function avanzarDlg() { if (dlg.abierto && performance.now() - dlg.desde > 400) sigLinea(); }
-addEventListener("pointerdown", () => avanzarDlg(), true);
+// el click que cierra un dialogo no tiene que pegar ni volver a hablar: dlg.clic le avisa a los controles
+addEventListener("pointerdown", e => {
+  // El botón no puede avanzar el diálogo en captura y saltar otra escena en el mismo toque.
+  if(e.target.closest?.("#saltar,#volver-cuento,#auto-cuento"))return;
+  dlg.clic = dlg.abierto; avanzarDlg();
+}, true);
 

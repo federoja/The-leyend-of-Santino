@@ -94,10 +94,12 @@ const KER = (() => {
     const primera = !P.kermes.includes(j);
     if (primera) { P.kermes.push(j); P.monedas += 15; mostrarPremio("kermes"); sonido.fiesta(); }
     else { P.monedas += 3; sonido.moneda(); }
+    const bono=primera?(P.kermes.length===11?60:P.kermes.length===5?40:0):0;
+    P.monedas+=bono;
     guardar(); pintarEstrellas(); FX.brillo(J.x, suelo(J.x, J.z) + 1.4, J.z); gesticular("festejo", 1.6);
     decir(primera ? `¡Ganaste ${NOMBRE[j]}! Una medalla y 15 monedas.` : "¡Ganaste otra vez! 3 monedas.");
-    if (primera && (P.kermes.length === 5 || P.kermes.length === 11)) setTimeout(async () => {
-      const todo = P.kermes.length === 11; P.monedas += todo ? 60 : 40; guardar(); pintarEstrellas(); sonido.fiesta(); mostrarPremio("kermes");
+    if (bono) setTimeout(() => {
+      const todo = bono===60; pintarEstrellas(); sonido.fiesta(); mostrarPremio("kermes");
       decir(todo ? "¡Ganaste los once juegos de la kermés! ¡Sos el campeón del recreo! ¡60 monedas!" : `¡Ya ganaste cinco juegos! ¡40 monedas de premio! Quedan ${11 - P.kermes.length} juegos más.`);
     }, 3800);
   }
@@ -172,11 +174,11 @@ const KER = (() => {
   const facil = () => dificultad() === 0, porDif = (a) => a[dificultad()];
   const frente = (ang, r) => { const [x, z] = enAro(ang, r), [fx, fz] = haciaCentro(x, z); return { x, z, f: [fx, fz], L: [-fz, fx] }; };
   const pElas = host({ nombre: "Mili", piel: 0xf3d2b3, pelo: 0x6b3a1e, remera: 0x58c8b8, pantalon: 0x7b5cc9, peinado: "colitas", nena: true, altura: 0.96 }, 110);
-  const pPay = host({ nombre: "Caro", piel: 0xe9c09a, pelo: 0x1f1510, remera: 0xffb04a, pantalon: 0x2d3a66, peinado: "largo", nena: true, altura: 0.97 }, 140);
+  const pPay = host({ nombre: "Caro", piel: 0xe9c09a, pelo: 0x1f1510, remera: 0xffb04a, pantalon: 0x2d3a66, peinado: "largo", nena: true, altura: 0.97 }, 50);
   const pManc = host({ nombre: "Nico", piel: 0xf6d6bd, pelo: 0xc98a3a, remera: 0x4aa8ef, pantalon: 0x3a7a3f, peinado: "rulos", altura: 1.01 }, 170);
   const pFig = host({ nombre: "Lucas", piel: 0xd9a77f, pelo: 0x2b1d14, remera: 0xe8553f, pantalon: 0x444a58, peinado: "gorra", gorra: 0x58b85c, altura: 1.0 }, 232);
   const pBarr = host({ nombre: "Abril", piel: 0xfad9bd, pelo: 0xe0b45a, remera: 0xb06fd8, pantalon: 0x2d3a66, peinado: "colitas", nena: true, altura: 0.95 }, 290);
-  const pMete = host({ nombre: "Tomás", piel: 0xc98f62, pelo: 0x1e1612, remera: 0xf4c430, pantalon: 0x2d3a66, peinado: "corto", altura: 1.03 }, 340);
+  const pMete = host({ nombre: "Tomás", piel: 0xc98f62, pelo: 0x1e1612, remera: 0xf4c430, pantalon: 0x2d3a66, peinado: "corto", altura: 1.03 }, 350);
   [[pSapo, "sapo"], [pRayu, "rayuela"], [pBolsa, "embolsados"], [pBoli, "bolitas"], [pEsc, "escondida"], [pElas, "elastico"], [pPay, "payana"], [pManc, "mancha"], [pFig, "figuritas"], [pBarr, "barrilete"], [pMete, "metegol"]].forEach(([p, k]) => (p.clave = k));
 
   // --- elástico: dos chicos sostienen el elástico, que sube de los tobillos a la cintura
@@ -203,7 +205,7 @@ const KER = (() => {
 
   // --- payana: cinco piedritas; tirás una para arriba y la agarrás cuando baja
   const PAY = (() => {
-    const q = frente(140, 10.2), cols = [0xf4c430, 0xe8553f, 0x4a9fe0, 0x58b85c, 0xb06fd8];
+    const q = frente(50, 10.2), cols = [0xf4c430, 0xe8553f, 0x4a9fe0, 0x58b85c, 0xb06fd8];
     const piedras = cols.map((c, i) => { const a = (i - 2) * 0.32, x = q.x + q.f[0] * 0.9 + q.L[0] * a, z = q.z + q.f[1] * 0.9 + q.L[1] * a; const m = part(scene, sph(0.085), c, [x, suelo(x, z) + 0.08, z]); lejano(m, x, z); return { m, x, z, c }; });
     return { q, piedras };
   })();
@@ -622,6 +624,6 @@ const KER = (() => {
     if (NUEVOS[j] && est.d) tickNuevo(j, d, dt, t);
     est.alto0 = J.alto;
   }
-  return { entrada, tick, puestos, ELA, PAY, FIG, BAR, MET, corredores, terminar, get juego() { return est.juego; }, RAY, BOL, sapo, hoyo };
+  return { ...(PRUEBA?{ganar}:{}), entrada, tick, puestos, ELA, PAY, FIG, BAR, MET, corredores, terminar, get juego() { return est.juego; }, RAY, BOL, sapo, hoyo };
 })();
 

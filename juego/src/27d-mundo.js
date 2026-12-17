@@ -95,7 +95,7 @@ const MUNDO = (() => {
     if (texto) decir(texto);
   }
   async function abrirCofre(c) {
-    c.abierto = true; pausa = true; SENTIR.cofre(c.x, c.y + 0.5, c.z, c.oro);
+    c.abierto = true; pausa = true; SENTIR.cofre(c.x, c.y + 0.5, c.z, c.oro); await manosAlCofre(c.x, c.z);
     await tw(0.5, (k) => (c.tapa.rotation.x = -1.9 * suave(k)));
     for (let i = 0; i < 6; i++) setTimeout(() => FX.brillo(c.x, c.y + 1.2, c.z, [0xffe14a, 0xffffff, 0x7fd8ff][i % 3]), i * 110);
     pausa = false; tesoro(c.id);
@@ -125,7 +125,7 @@ const MUNDO = (() => {
   for (const m of [mV, bV, mBanda, mBoca]) { m.frustumCulled = false; m.count = 0; scene.add(m); }
   mV.castShadow = true;
   function ponerV(v) {
-    const ve = !v.rota && (v.piso == null ? !DUN.dentro : DUN.dentro && DUN.piso === v.piso);
+    const ve = !v.rota && (v.piso == null ? !DUN.dentro : DUN.dentro && !DUN.subida && DUN.piso === v.piso);
     v.vis = ve;
     D.position.set(v.x, v.y, v.z); D.rotation.set(v.ladeo, v.giro, 0); D.scale.setScalar(ve ? v.s * (v.rebote || 1) : 0); D.updateMatrix();
     for (const m of [mV, bV, mBanda, mBoca]) m.setMatrixAt(v.i, D.matrix);
@@ -496,7 +496,7 @@ const MUNDO = (() => {
     cortar((mx, mz) => prueba(mx, mz, 0), x, z, r);
     for (const c of cristales) if (activo(c.piso) && prueba(c.x, c.z, 0.4) && c.golpe <= 0) tocarCristal(c);
   }
-  const activo = (piso) => (piso == null ? !DUN.dentro : DUN.dentro && DUN.piso === piso);
+  const activo = (piso) => (piso == null ? !DUN.dentro : DUN.dentro && !DUN.subida && DUN.piso === piso);
   function tocarCristal(c) {
     c.golpe = 0.35; FX.impacto(c.x, c.y + 1.5, c.z, 0x5ab8ff); LUZ.saltar(c.x, c.y + 1.5, c.z, 8, 0x9fdcff, 0.6);
     if (c.tipo === "lee") {

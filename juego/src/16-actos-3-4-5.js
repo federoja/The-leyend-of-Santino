@@ -44,12 +44,15 @@ function puenteArco(a, b, ya, yb) {
 }
 
 // --- acto 3: la meseta que dibuja el lapiz magico, Alena, los numeros en orden y el Golem Contador
+const COTA=4.6;
+const PASARELA={a:SUBIDA.at(-2),b:SUBIDA.at(-1),ya:hT(...SUBIDA.at(-2)),yb:COTA,activo:()=>P.lapiz};
+PUENTES2.push(PASARELA);
 const acto3 = { meseta: new THREE.Group(), alena: null, golem: new THREE.Group(), nums: [], faro: null };
 {
-  const [mx, mz] = MESETA, Y = -5.4;
-  PISOS.push({ x: mx, z: mz, r: 24, y: Y, activo: () => P.lapiz });
-  part(acto3.meseta, new THREE.CylinderGeometry(24, 26, 6, 56), 0x8fd65a, [mx, Y - 3, mz], { outline: false });
-  part(acto3.meseta, new THREE.TorusGeometry(24, 0.35, 8, 64), 0xf4c430, [mx, Y + 0.05, mz], { r: [Math.PI / 2, 0, 0], outline: false });
+  const [mx, mz] = MESETA, Y = COTA;
+  PISOS.push({ x: mx, z: mz, r: 24, y: Y, activo: () => P.lapiz, salto:true });
+  part(acto3.meseta,new THREE.CylinderGeometry(24,24,17,96),0x54748b,[mx,Y-8.6,mz],{outline:false});
+  part(acto3.meseta,new THREE.CylinderGeometry(24,24.3,1.18,96),0xc2e5ef,[mx,Y-.59,mz],{outline:false});
   scene.add(acto3.meseta);
   acto3.alena = chico({ nombre: "Alena", piel: 0xfad9bd, pelo: 0xe0b45a, remera: 0x8fd66a, pantalon: 0x3f7fd9, peinado: "largo", nena: true, ojos: 0x3f7fb0, altura: 0.95 }, 148, -181);
   acto3.faro = faro(148, -181);
@@ -58,36 +61,15 @@ const acto3 = { meseta: new THREE.Group(), alena: null, golem: new THREE.Group()
   const c = etiqueta("Gólem Contador"); c.position.y = 3.5; g.add(c);
   g.scale.setScalar(1.7); // grande, para que se vea de lejos
   for (let i = 0; i < 3; i++) { const zz = icono("💤", 0.55 + i * 0.12); zz.position.set(0.5 + i * 0.25, 3.0 + i * 0.4, 0.3); g.add(zz); g.userData.dormido.push(zz); }
-  g.userData.x = gx; g.userData.z = gz; g.position.set(gx, suelo(gx, gz), gz); g.rotation.y = 0.5; scene.add(g);
+  g.userData.x = gx; g.userData.z = gz; g.position.set(gx, Y, gz); g.rotation.y = 0.5; scene.add(g);
   colisiones.push({ x: gx, z: gz, r: 2.5 });
   // diez números desparramados por la meseta (p1) y donde caen cuando el Borrón los suelta (p2)
   const COL = ["#e8553f", "#f08a3c", "#f4c430", "#58b85c", "#4a9fe0", "#b06fd8", "#ff7fb0", "#3fb8a8", "#8a6ad8", "#e87a3c"];
-  [[-14, 6], [12, -6], [-6, -14], [16, 8], [-18, -6], [4, -19], [-10, 16], [19, -12], [0, 0], [8, 17]].forEach(([dx, dz], i) => {
+  [[9,6],[17,3],[18,-7],[11,-15],[2,-19],[-7,-15],[-16,-7],[-18,1],[-13,10],[-6,16]].forEach(([dx, dz], i) => {
     const x = mx + dx, z = mz + dz, a = i / 10 * 6.283, m = cuboCon(String(i + 1), COL[i]);
-    acto3.nums.push({ x, z, p1: [x, z], p2: [141 + Math.cos(a) * 5.5, -199 + Math.sin(a) * 5.5], m, y: Y + 1.3, faro: faro(x, z, 0.4, 12), aviso: 0 });
+    acto3.nums.push({ x, z, p1: [x, z], p2: [141 + Math.cos(a) * 5.5, -199 + Math.sin(a) * 5.5], m, y: Y + 1.3, faro: faro(x, z, 0.23, 4.8), aviso: 0 });
   });
-  // para que la meseta no quede vacía: un ábaco gigante, una regla y pinos nevados alrededor
-  const F = [];
-  { const ab = new THREE.Group(); ab.position.set(mx - 17, Y, mz + 12); ab.rotation.y = 0.9; scene.add(ab); F.push(ab);
-    for (const sx of [-2.2, 2.2]) part(ab, new THREE.BoxGeometry(0.35, 3.2, 0.35), 0x9a5a2a, [sx, 1.6, 0]);
-    part(ab, new THREE.BoxGeometry(4.8, 0.35, 0.5), 0x9a5a2a, [0, 3.2, 0]); part(ab, new THREE.BoxGeometry(4.8, 0.35, 0.5), 0x9a5a2a, [0, 0.2, 0]);
-    const cols = [0xe8553f, 0xf4c430, 0x58b85c, 0x4a9fe0, 0xb06fd8];
-    for (let f = 0; f < 5; f++) { part(ab, new THREE.CylinderGeometry(0.05, 0.05, 4.1, 6), 0xdddddd, [0, 0.75 + f * 0.55, 0], { r: [0, 0, Math.PI / 2], outline: false });
-      for (let k = 0; k < 5; k++) part(ab, sph(0.22), cols[f], [-1.6 + k * 0.42 + (k > 2 - f % 3 ? 1.1 : 0), 0.75 + f * 0.55, 0], { s: [0.7, 1, 1] }); }
-    colisiones.push({ x: mx - 17, z: mz + 12, r: 2.3 }); }
-  { const rg = new THREE.Group(); rg.position.set(mx + 17, Y + 0.25, mz + 13); rg.rotation.y = -0.4; scene.add(rg); F.push(rg);
-    part(rg, new THREE.BoxGeometry(7, 0.5, 1.2), 0xf4c430, [0, 0, 0]);
-    for (let k = 0; k <= 14; k++) part(rg, new THREE.BoxGeometry(0.06, 0.02, k % 2 ? 0.3 : 0.55), 0x3a2c1a, [-3.3 + k * 0.47, 0.26, -0.3], { outline: false });
-    colisiones.push({ x: mx + 17, z: mz + 13, r: 1.6 }); }
-  for (let i = 0; i < 16; i++) {
-    const a = i / 16 * 6.283 + 0.2, r = 29 + (i % 3) * 3, x = mx + Math.cos(a) * r, z = mz + Math.sin(a) * r, y = suelo(x, z);
-    if (y < -6.6) continue;
-    const pn = new THREE.Group(); pn.position.set(x, y, z); scene.add(pn); F.push(pn); const s2 = 1 + (i % 4) * 0.25;
-    part(pn, new THREE.CylinderGeometry(0.25 * s2, 0.3 * s2, 1.2 * s2, 6), 0x7a4a26, [0, 0.6 * s2, 0]);
-    [[1.7, 1.6, 1.6], [1.3, 1.4, 2.6], [0.85, 1.2, 3.5]].forEach(([rr, hh, yy]) => { part(pn, new THREE.ConeGeometry(rr * s2, hh * s2, 7), 0x3f8a5a, [0, yy * s2, 0]); part(pn, new THREE.ConeGeometry(rr * s2 * 0.55, hh * s2 * 0.45, 7), 0xf4f8ff, [0, (yy + hh * 0.3) * s2, 0], { outline: false }); });
-    colisiones.push({ x, z, r: 0.6 * s2, tipo: "arbol", s: s2 * 1.4 });
-  }
-  fundir(F, mx, mz);
+
 }
 async function hablarConAlena() {
   const a = acto3.alena; pausa = true; J.rumbo = Math.atan2(a.userData.x - J.x, a.userData.z - J.z);
@@ -102,10 +84,10 @@ async function hablarConAlena() {
 async function roboNumeros() {
   const b = JEFE.lista.find((q) => q.id === "jefeMontana"), al = acto3.alena.userData, y = suelo(al.x, al.z), yb = suelo(b.x, b.z);
   cineOn(); J.rumbo = Math.atan2(al.x - J.x, al.z - J.z);
-  toma(B0, [al.x + 5, y + 2.6, al.z + 6], [al.x - 2, y + 1.4, al.z - 3]);
+  toma(B0, [al.x - 2, y + 2.6, al.z + 6], [al.x - 2, y + 1.4, al.z - 3]);
   await hablar([["Alena", "¡Los diez números! Ahora se los damos al Gólem y..."]]);
   b.cae = 24; P.numRobados = true; sonido.mal();
-  toma(B0, [b.x + 5, yb + 7, b.z + 21], [b.x, yb + 4, b.z]);
+  toma(B0, [b.x + 6, yb + 8, b.z + 16], [b.x, yb + 4, b.z]);
   await tw(1.3, (k) => (b.cae = 24 * (1 - k * k)));
   b.cae = 0; FX.sacudir(0.6); sonido.puf(); FX.anillo(b.x, yb + 0.2, b.z, 0x4a3a9a, 7, 0.6);
   const desde = new THREE.Vector3(J.x, suelo(J.x, J.z) + 1.4, J.z), hasta = new THREE.Vector3(b.x, yb + 3, b.z);
@@ -126,6 +108,7 @@ async function finNumeros() {
   const g = acto3.golem, u = g.userData, y = suelo(u.x, u.z);
   cineOn(); toma(B0, [u.x + 6, y + 4, u.z + 11], [u.x, y + 2.8, u.z]);
   await hablar([["Alena", "¡Los diez números! Dale, Santi: dáselos al Gólem."]]);
+  await completarDiez();
   // los números giran alrededor del Gólem mientras él cuenta
   acto3.nums.forEach((o) => { o.m.visible = false; o.faro.visible = false; o.m.scale.setScalar(1); });
   for (let i = 0; i < 10; i++) {
@@ -147,14 +130,11 @@ async function finNumeros() {
 // --- acto 4: el patio del recreo, la mancha y Tobias, el padrino de sexto
 const acto4 = { tobias: null, chicos: [], faro: null };
 {
-  const [px, pz] = PATIO, Y = -5.6;
-  PISOS.push({ x: px, z: pz, r: 18, y: Y, activo: () => true });
-  part(scene, new THREE.CylinderGeometry(18, 18.6, 2, 56), 0xf2b872, [px, Y - 1, pz], { outline: false });
-  part(scene, new THREE.TorusGeometry(14, 0.18, 6, 64), 0xffffff, [px, Y + 0.03, pz], { r: [Math.PI / 2, 0, 0], outline: false });
-  part(scene, new THREE.TorusGeometry(4, 0.18, 6, 40), 0xffffff, [px, Y + 0.03, pz], { r: [Math.PI / 2, 0, 0], outline: false });
-  acto4.tobias = chico({ nombre: "Tobías", piel: 0xe2b48c, pelo: 0x2a1c12, remera: 0x3f4a8a, pantalon: 0x2d3a66, peinado: "corto", altura: 1.5 }, px - 9, pz + 9, "???");
+  const [px,pz]=PATIO,Y=NIVEL_PATIO+.067;
+  PISOS.push({x:px,z:pz,r:19.93,y:Y,activo:()=>true,patio:true});
+  acto4.tobias = chico({ nombre: "Tobías", piel: 0xe2b48c, pelo: 0x2a1c12, remera: 0x3f4a8a, pantalon: 0x2d3a66, peinado: "corto", altura: 1.5 }, px - 5, pz + 6, "???");
   const c2 = etiqueta("Tobías, de sexto"); c2.position.y = 1.35; c2.visible = false; acto4.tobias.add(c2); acto4.tobias.userData.cartel2 = c2;
-  acto4.faro = faro(px - 9, pz + 9);
+  acto4.faro = faro(px - 5, pz + 6);
   [[{ nombre: "Ramiro", piel: 0xe9b98f, pelo: 0x2e2018, remera: 0x4aa8ef, pantalon: 0x2d3a66, peinado: "corto", altura: 1.0 }, 5, 3],
    [{ nombre: "Neytan", piel: 0xc98f62, pelo: 0x1e1612, remera: 0xf4c430, pantalon: 0x3a7a3f, peinado: "rulos", altura: 0.98 }, 8, -7],
    [{ nombre: "Lennon", piel: 0xf3c9a5, pelo: 0x7a4a26, remera: 0xef5a4a, pantalon: 0x444a58, peinado: "gorra", gorra: 0x3f7fd9, altura: 0.97 }, -5, -8]].forEach(([o, dx, dz], i) => {
@@ -170,7 +150,7 @@ async function hablarConTobias() {
     ["Tobías", "¿Jugamos a la mancha? Atrapá a Ramiro, a Neytan y a Lennon. ¡Dale, corré!"],
   ]);
   P.tobiasHablo = true; guardar(); aplicarActos2(); sonido.estrella(); pausa = false; pintarEstrellas();
-  decir("¡A la mancha! Tocá a los tres chicos.");
+  SENDEROS.mostrar();decir("¡A la mancha! Tocá a los tres chicos con estrellas.");
 }
 async function finMancha() {
   const u = acto4.tobias.userData, y = suelo(u.x, u.z);
@@ -197,22 +177,60 @@ let batalla = null, fiesta = false;
   PUENTES2.push(pte); acto5.puente = puenteArco(A, B, pte.ya, Y); acto5.A = A; acto5.B = B; acto5.faro = faro(A[0], A[1]);
   for (let i = 0; i < 6; i++) {
     const a = i / 6 * 6.283 + 0.5, x = tx + Math.cos(a) * 20, z = tz + Math.sin(a) * 20;
-    borron(x, z, i % 3 === 0 ? 1.5 : 1.0); const b = borrones[borrones.length - 1]; b.final = true; acto5.finales.push(b);
+    borron(x, z, i === 5 ? 1.5 : 1.0); const b = borrones[borrones.length - 1]; b.final = true; acto5.finales.push(b);
   }
 }
+// La expresión cambia al terminar la tormenta. Los ojos tienen pivotes para parpadear.
+const nubeAmiga=(()=>{
+  const g=new THREE.Group();nube.add(g);g.visible=false;
+  const globo=new THREE.SphereGeometry(1,22,14);
+  const nieve=new THREE.MeshLambertMaterial({color:0xfff9ff,emissive:0x595878});
+  const tinta=new THREE.MeshBasicMaterial({color:0x362850});
+  const rosa=new THREE.MeshBasicMaterial({color:0xff92ae});
+  const luz=new THREE.MeshBasicMaterial({color:0xffffff});
+  const ojos=[];
+  function bola(p,x,y,z,a,b,c,mat){
+    const m=new THREE.Mesh(globo,mat);m.position.set(x,y,z);m.scale.set(a,b,c);p.add(m);return m;
+  }
+  bola(g,0,0,0,5.49,3.96,3.42,nieve);
+  bola(g,-.72,2.36,-.69,3.71,3.01,2.82,nieve);
+  for(const s of [-1,1]){
+    bola(g,4.78*s,-.3,-.74,2.95,2.87,2.62,nieve);
+    bola(g,3.52*s,1.41,-1.09,2.42,2.55,2.52,nieve);
+    bola(g,2.79*s,-1.65,-.18,2.94,2.21,2.64,nieve);
+    const ojo=new THREE.Group();ojo.position.set(1.94*s,.26,3.17);g.add(ojo);ojos.push(ojo);
+    bola(ojo,0,0,0,.59,.86,.31,tinta);bola(ojo,-.16,.31,.27,.21,.23,.095,luz);
+    bola(ojo,.17,-.24,.31,.086,.086,.04,luz);bola(g,3.17*s,-.78,2.77,.69,.33,.21,rosa);
+    const arco=new THREE.Mesh(new THREE.TorusGeometry(.53,.102,8,20,1.91),tinta);
+    arco.rotation.z=.61;arco.position.set(1.94*s,1.27,3.02);g.add(arco);
+  }
+  const boca=new THREE.Mesh(new THREE.TorusGeometry(1.24,.154,10,32,2.51),tinta);
+  boca.rotation.z=Math.PI+.316;boca.position.set(0,-.34,3.29);boca.scale.y=.89;g.add(boca);
+  return {g,tick(t){
+    if(!g.visible)return;
+    const parpadeo=1-.96*Math.max(0,1-Math.abs(t%3.88-2)*10);
+    for(const ojo of ojos)ojo.scale.y=parpadeo;
+    g.rotation.z=Math.sin(t*1.8)*.068;
+    g.position.y=.4*Math.sin(t*2.4);
+  }};
+})();
+
 function caraNube(buena) {
-  for (const o of nube.userData.mallas) o.material = buena ? nube.userData.buena : nube.userData.mala;
+  nube.children[0].visible=!buena;
+  nubeAmiga.g.visible=buena;
 }
 function aplicarActos2() {
   acto3.meseta.visible = acto3.alena.visible = acto3.golem.visible = P.lapiz;
+  acto3.faro.position.y=COTA+8;
+  acto3.alena.position.y=COTA;
   acto3.faro.visible = P.lapiz && (!P.alenaHablo || (!P.regla && P.nums.length >= 10));
   acto3.nums.forEach((o, i) => {
-    const q = P.jefeMontana ? o.p2 : o.p1; o.x = q[0]; o.z = q[1]; o.faro.position.x = q[0]; o.faro.position.z = q[1];
+    const q = P.jefeMontana ? o.p2 : o.p1; o.x = q[0]; o.z = q[1]; o.faro.position.set(o.x,COTA+2.4,o.z);
     const v = P.lapiz && P.alenaHablo && !P.regla && (!P.numRobados || P.jefeMontana) && !P.nums.includes(i);
     o.m.visible = v; o.faro.visible = v; o.m.position.set(o.x, o.y, o.z);
   });
   acto3.golem.userData.modelo.scale.y = P.regla ? 1 : 0.8; acto3.golem.userData.modelo.rotation.x = P.regla ? 0 : 0.12; acto3.golem.userData.ojos.forEach((e) => (e.visible = P.regla)); acto3.golem.userData.dormido.forEach((e) => (e.visible = !P.regla));
-  acto4.faro.visible = P.regla && !P.tobiasHablo;
+  acto4.faro.visible = P.portonValle && !P.tobiasHablo;
   acto4.tobias.userData.cartel.visible = !P.tobiasHablo; acto4.tobias.userData.cartel2.visible = P.tobiasHablo;
   acto5.puente.visible = P.campana; acto5.faro.visible = P.campana && !P.final;
   if (P.final && !batalla) { caraNube(true); nube.visible = true; nube.scale.setScalar(0.42); nube.position.set(TORRE[0] + 4, 15, TORRE[1] + 22); nube.rotation.set(0, 0, 0); }
@@ -226,43 +244,187 @@ async function abrirCandados() {
   await hablar([["Chispa", "¡Las dos llaves abrieron los candados! ¡Entremos a la Torre!"]]);
   cineOff();
 }
-async function finalTorre() {
-  cineOn();
-  const [tx, tz] = TORRE, y = suelo(J.x, J.z), dx = J.x - tx, dz = J.z - tz, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
-  const alto = new THREE.Vector3(tx + ux * 13, y + 12, tz + uz * 13);
-  caraNube(false); nube.position.copy(alto); nube.visible = true; nube.scale.setScalar(0.01); nube.lookAt(J.x, y + 1.3, J.z);
-  elTormenta.className = "oscuro"; trueno();
-  toma(B0, [J.x + ux * 6 + uz * 2.2, y + 1.3, J.z + uz * 6 - ux * 2.2], [alto.x, alto.y - 2.5, alto.z]);
-  await tw(1.6, (k) => nube.scale.setScalar(Math.max(0.01, suave(k) * 0.8)));
-  await hablar([
-    ["Nube de los Nervios", "¡Jua, jua, jua! ¡Llegaste a mi torre! ¿No te da nervios la primaria?"],
-    ["Santino", "Un poquito. Pero ya conozco las letras, sé contar y tengo amigos y un padrino."],
-    ["Nube de los Nervios", "¡Uy, uy, uy! ¡Entonces tomá mis últimos borrones!"],
-  ]);
-  for (const b of acto5.finales) { rayo(b.cx, b.cz, alto); despertar(b); b.g.position.set(b.cx, suelo(b.cx, b.cz), b.cz); await esperar(380); }
-  batalla = { alto, base: 0.8 }; window.__batalla = true; elTormenta.style.opacity = 0.45; cineOff();
-  decir("¡Limpiá los seis borrones de la Nube!");
+// Plaza del último timbre. Las coordenadas locales miran desde la torre al puente.
+const PLAZA=(()=>{
+  const [x,z]=TORRE, ang=Math.atan2(-46-x,-184-z),u=Math.sin(ang),v=Math.cos(ang);
+  const punto=(a,b)=>[x+u*b+v*a,z+v*b-u*a];
+  const [cx,cz]=punto(0,20.25);
+  const patio=new THREE.Group();patio.position.set(cx,2.02,cz);patio.rotation.y=ang;scene.add(patio);
+  const argollas=[];
+  function aro(r,g,color){
+    const m=new THREE.Mesh(new THREE.RingGeometry(r-g,r,80),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));
+    m.rotation.x=-Math.PI/2;patio.add(m);return m;
+  }
+  aro(5.15,.35,0x33436c);aro(4.98,.09,0xffdf77);aro(4.66,.055,0xfff2b0);
+  aro(2.64,.06,0xfffbde);
+  const marca=new THREE.Shape();
+  for(let i=0;i<16;i++){
+    const a=i*Math.PI/8,r=i%2 ? .7 : i%4 ? 1.48 : 2.3;
+    marca[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);
+  }
+  const rosa=new THREE.Mesh(new THREE.ShapeGeometry(marca),new THREE.MeshBasicMaterial({color:0xfff4b6,side:THREE.DoubleSide}));
+  rosa.rotation.x=-Math.PI/2;patio.add(rosa);
+  for(let i=-1;i<=1;i++){
+    const m=aro(.24,.23,0x524373);m.position.set(i*.81,.014,3.48);argollas.push(m);
+  }
+  const grupo=i=>acto5.finales.slice(i*2,i*2+2);
+  const ronda=()=>Number.isInteger(P.notasTorre)&&P.notasTorre>=0&&P.notasTorre<=3?P.notasTorre:0;
+  function ubicar(){
+    const [sx,sz]=punto(0,22.12);
+    Object.assign(J,{x:sx,z:sz,rumbo:ang+Math.PI,ex:0,ez:0,alto:0,vy:0,rueda:0,giro:0});
+    for(const [i,k] of perras.entries()){
+      [k.x,k.z]=punto(i?1.2:-1.2,22.9);k.tarea=null;k.embiste=null;
+    }
+    cam.yaw=ang;cam.pitch=.45;cam.libre=2;
+    soltarControles();
+  }
+  function iniciar(){
+    ubicar();
+    const [nx,nz]=punto(0,16.2);
+    const alto=new THREE.Vector3(nx,9.25,nz);
+    batalla={alto,base:.59,fase:"entrada",tiempo:0};
+    window.__batalla=true;
+    caraNube(false);nube.visible=true;nube.position.copy(alto);nube.lookAt(cx,4,cz);
+    elTormenta.className="oscuro";elTormenta.style.opacity=.26;
+    return alto;
+  }
+  function anunciar(){
+    batalla.fase="aviso";batalla.tiempo=1.18;
+    const i=ronda();
+    if(i>=3){terminar();return}
+    grupo(i).forEach((b,j)=>{
+      [b.cx,b.cz]=punto((j?1:-1)*[2.85,3.44,2.4][i],18.45+j*.66);
+      FX.anillo(b.cx,2.1,b.cz,0xffda4a,1.1,1.18);
+    });
+    bip([392,494,587][i],.39,"triangle",.09);
+    pintarEstrellas();
+  }
+  function encerrar(o,r){
+    const dx=o.x-cx,dz=o.z-cz,d=Math.hypot(dx,dz);
+    if(d>r){o.x=cx+dx*r/d;o.z=cz+dz*r/d}
+  }
+  function objetivo(){
+    if(batalla.fase==="aviso")return "🔔 Ronda "+(ronda()+1)+" de 3";
+    if(batalla.fase==="juego")return "⚔️ Borrones "+(2*ronda()+grupo(ronda()).filter(b=>b.muere===-1).length)+" de 6";
+    return "🔔 El último timbre";
+  }
+  function camara(){
+    if(!batalla||cine.activa)return false;
+    cam.yaw=ang;cam.libre=1;
+    const d=Math.max(12,9.4/camera.aspect),[px,pz]=punto(0,20.25+d);
+    camera.position.set(px,2+d*.76,pz);camera.lookAt(cx,3.18,cz);
+    sun.target.position.set(cx,2,cz);sun.position.copy(sun.target.position).add(solOff);
+    CAMS.ok=false;return true;
+  }
+  function tick(dt,t){
+    const i=ronda(),b=batalla;
+    if(i>=3){terminar();return}
+    encerrar(J,4.68);encerrar(PK,4.8);encerrar(PL,4.8);
+    for(const [k,a] of argollas.entries())a.material.color.setHex(k<i?0x16be87:k===i?0xffb222:0x524373);
+    b.tiempo-=dt;
+    if(b.fase==="aviso"&&b.tiempo<=0){
+      for(const m of grupo(i)){
+        despertar(m);m.alerta=false;m.g.position.set(m.cx,2,m.cz);FX.brillo(m.cx,2.66,m.cz,0xaba8ff);
+      }
+      b.fase="juego";sonido.magia();
+    }
+    if(b.fase==="juego"){
+      const enemigos=grupo(i);
+      enemigos.forEach(m=>encerrar(m,4.56));
+      if(enemigos.every(m=>m.muere===-1)){
+        P.notasTorre=i+1;guardar();argollas[i].material.color.setHex(0x16be87);
+        FX.anillo(cx,2.12,cz,0x6bffdf,5,.59);
+        if(i===2){terminar();return}
+        J.vidas=Math.min(J.maxVidas,J.vidas+1);pintarVidas();anunciar();
+      }
+    }
+    b.base+=(.59-.09*i-b.base)*Math.min(1,dt*3);
+    nube.scale.setScalar(b.base*(1+Math.sin(t*3)*.026));nube.position.y=b.alto.y+Math.sin(t*1.4)*.48;
+    nube.lookAt(J.x,4,J.z);
+    const meta=objetivo();if(meta!==b.meta){b.meta=meta;pintarEstrellas()}
+  }
+  function terminar(){
+    if(!batalla||batalla.fase==="fin")return;
+    for(const item of sueltos){
+      if(["moneda","corazon"].includes(item.tipo)&&Math.hypot(item.x-cx,item.z-cz)<9)item.directo=true;
+    }
+    batalla.fase="fin";ubicar();victoria();
+  }
+  function sonar(){
+    const btn=document.createElement("button");
+    btn.textContent="🔔 Tocar el timbre";
+    btn.style.cssText="position:fixed;left:50%;bottom:15%;transform:translateX(-50%);padding:13px 22px;background:#253264;color:#fff6ce;border:3px solid #ffca49;border-radius:40px;font:800 clamp(17px,3vw,28px) system-ui;box-shadow:0 5px #642e3c;z-index:150;pointer-events:auto;white-space:nowrap";
+    document.body.append(btn);PLAZA.boton=btn;
+    return new Promise(resolve=>{
+      let listo=false;
+      const pulsar=()=>{
+        if(listo)return;listo=true;btn.remove();PLAZA.boton=null;removeEventListener("keydown",tecla,true);
+        sinPulsos();sonido.timbre();FX.sacudir(.16);resolve();
+      };
+      const tecla=e=>{if(!e.repeat&&["Space","Enter","KeyJ"].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();pulsar()}};
+      btn.onclick=pulsar;addEventListener("keydown",tecla,true);
+      sinPulsos();
+    });
+  }
+  return {iniciar,anunciar,objetivo,camara,tick,sonar,punto,ronda,ang,ubicar,cx,cz};
+})();
+async function finalTorre(){
+  if(batalla||P.final)return;
+  cineOn();const alto=PLAZA.iniciar();
+  const [x,z]=PLAZA.punto(5.1,35.1);
+  toma(B0,[x,7.1,z],[alto.x,8.36,alto.z]);
+  if(!PLAZA.ronda()){
+    nube.scale.setScalar(.015);trueno();
+    await tw(1.45,k=>nube.scale.setScalar(.015+suave(k)*.575));
+    await hablar([
+      ["Nube de los Nervios","¡Jua, jua, jua! ¡Llegaste a mi torre! ¿No te da nervios la primaria?"],
+      ["Santino","Un poquito. Pero ya conozco las letras, sé contar y tengo amigos y un padrino."],
+      ["Nube de los Nervios","¡Uy, uy, uy! ¡Entonces tomá mis últimos borrones!"]
+    ]);
+  }else nube.scale.setScalar(.59-PLAZA.ronda()*.09);
+  cineOff();PLAZA.anunciar();
+  if(batalla)decir("¡Son de a dos! Kira y Lola te ayudan.");
 }
+
 async function victoria() {
   const [tx, tz] = TORRE, y = suelo(J.x, J.z), alto = batalla.alto; batalla = null; window.__batalla = false; elTormenta.style.opacity = "";
   cineOn(); nube.lookAt(J.x, y + 1.3, J.z);
   const dx = J.x - tx, dz = J.z - tz, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
-  toma(B0, [J.x + ux * 6 + uz * 2.2, y + 1.3, J.z + uz * 6 - ux * 2.2], [alto.x, alto.y - 3, alto.z]);
+  const [vx,vz]=PLAZA.punto(4.5,31);
+  toma(B0,[vx,6.4,vz],[alto.x,7.48,alto.z]);
   await tw(1.2, (k) => nube.scale.setScalar(0.35 - 0.05 * k));
   await hablar([["Nube de los Nervios", "¡Ay! Me quedé sin borrones... La verdad es que estaba nerviosa. ¡Es que todo es tan nuevo!"]]);
   caraNube(true); sonido.magia(); elTormenta.className = ""; FX.brillo(alto.x, alto.y, alto.z, 0xffffff);
-  tw(1.5, (k) => { nube.position.y = alto.y - 6 * suave(k); nube.scale.setScalar(0.3 + 0.12 * suave(k)); });
+  const destinoAmiga=PLAZA.punto(-3.65,20.24);
+  viaje(B0,[vx,4.15,vz],[PLAZA.cx,3,PLAZA.cz],1.5);
+  await tw(1.5,k=>{
+    nube.position.set(alto.x+(destinoAmiga[0]-alto.x)*suave(k),alto.y-4.97*suave(k),alto.z+(destinoAmiga[1]-alto.z)*suave(k));
+    nube.scale.setScalar(.3-.104*suave(k));nube.lookAt(vx,4.3,vz);
+  });
   await hablar([
     ["Santino", "A mí también me hacía cosquillas la panza. Pero los nervios chiquitos se pasan jugando y aprendiendo."],
     ["Nube de los Nervios", "¿Entonces... puedo ir con ustedes a primaria?"],
     ["Santino", "¡Obvio! Vení con nosotros. ¡Ahora toco la campana!"],
   ]);
-  sonido.timbre(); FX.sacudir(0.2);
+  const [bx,bz]=PLAZA.punto(11.7,36);
+  toma(B0,[bx,77,bz],[tx,75,tz]);await esperar(820);await PLAZA.sonar();
+  DUN.repicar();
+  await tw(1.8,k=>{
+    if(Math.floor(k*18)>Math.floor((acto5.destello||0)*18))FX.brillo(tx+Math.sin(k*23)*10,71+Math.cos(k*13)*5,tz+11,0xffe14a);
+    acto5.destello=k;
+  });
   // llegan los amigos y festejan alrededor
   fiesta = true; escenaMusica = "egreso";
+  const [ax,az]=PLAZA.punto(-4.38,18.64);
+  nube.position.set(ax,5.43,az);nube.scale.setScalar(.169);
+  nube.lookAt(J.x+ux*8,4,J.z+uz*8);
   const todos = [acto2.martina, acto3.alena, acto4.tobias, ...acto4.chicos.map((c) => c.g)];
+  const nombres=todos.flatMap(g=>[g.userData.cartel,g.userData.cartel2]).filter(c=>c?.visible);
+  for(const c of nombres)c.visible=false;
+  const origenes=todos.map(g=>({pos:g.position.clone(),rot:g.rotation.clone(),x:g.userData.x,z:g.userData.z,visible:g.visible}));
   todos.forEach((g, i) => {
-    const a = Math.atan2(ux, uz) + (i - 2.5) * 0.42, x = J.x + Math.sin(a) * 3.6, z = J.z + Math.cos(a) * 3.6;
+    const lado=(i-(todos.length-1)/2)*1.48;
+    const [x,z]=PLAZA.punto(lado,19.23+Math.abs(lado)*.32);
     g.visible = true; g.userData.x = x; g.userData.z = z; g.position.set(x, suelo(x, z), z); g.rotation.y = Math.atan2(J.x - x, J.z - z);
     FX.brillo(x, y + 1, z, 0xffe14a);
   });
@@ -278,27 +440,46 @@ async function victoria() {
     ["Seño", "Y lo mejor: entrás a primer grado con todos tus amigos."],
     ["Santino", "¡Vamos todos juntos a primaria!"],
   ]);
-  rotulo("¡Feliz egreso, Santino!"); sonido.fiesta();
+  rotulo("¡Feliz egreso, Santino!"); sonido.fiesta(); if (acciones.baile) { gesto = "baile"; gestoT = 6.2; }
   const fuegos = setInterval(() => { const a = Math.random() * 6.28; FX.brillo(J.x + Math.cos(a) * (3 + Math.random() * 5), y + 2 + Math.random() * 5, J.z + Math.sin(a) * (3 + Math.random() * 5), [0xffe14a, 0xff7fb0, 0x4aa8ef, 0x8fd66a][Math.floor(Math.random() * 4)]); }, 180);
   await esperar(6000); clearInterval(fuegos); rotulo("");
-  if (!P.final) await epilogo();
-  escenaMusica = ""; P.final = true; P.monedas += 50; guardar(); aplicarActos2(); cineOff();
+  if (!P.final){jugando=false;await epilogo();jugando=true}
+  fiesta=false;
+  for(const c of nombres)c.visible=true;
+  todos.forEach((g,i)=>{
+    const o=origenes[i];g.position.copy(o.pos);g.rotation.copy(o.rot);
+    g.visible=o.visible;g.userData.x=o.x;g.userData.z=o.z;
+  });
+  for(const c of acto4.chicos){c.x=c.g.position.x;c.z=c.g.position.z}
+  escenaMusica = ""; if(!P.final){P.final=true;P.monedas+=50;guardar(true)}
+  aplicarActos2();cineOff();CAMS.ok=false;
   decir("¡Ganaste! Podés seguir paseando, juntar estrellas y visitar a todos.");
 }
 // epílogo: Santino vuelve a la salita y después llega el primer día de primaria
 async function epilogo() {
   const blanco = async (v, dur = 1.1) => { fundido.style.transition = `opacity ${dur}s`; fundido.style.opacity = v; await esperar(dur * 1000 + 80); };
   await blanco(1, 1.4);
+  const equipo=[espada,escudo,CAPA.malla].map(obj=>[obj,obj.visible]);
+  for(const [obj] of equipo)obj.visible=false;
   const ver = { k: kira.visible, l: lola.visible }; kira.visible = lola.visible = false;
   cine.lugar = "sala"; clase.dibujan = false; dib.hasta(1); escenaMusica = "salita";
   for (const k in AMIGOS) { AMIGOS[k].userData.mano = 0; AMIGOS[k].userData.charla = false; }
   santino.position.set(SAL.x - 0.45, SAL.y - 0.06, SAL.z + 1.62); santino.rotation.set(0.35, Math.PI, 0);
-  toma(SAL, [-2.3, 1.9, 3.3], [0.7, 0.9, -1.6]);
+  const profe=NPC.seno?.p;
+  const anterior=profe?.visible;
+  if(profe)profe.visible=true;
+  toma(SAL, [-.62,1.62,.3],[1.5,1.2,-2.5]);
   await blanco(0, 1.4);
   rotulo("De vuelta en la salita..."); await esperar(1600); rotulo("");
-  toma(SAL, [-1.7, 1.2, 0.3], [-0.45, 0.92, 1.6]); viaje(SAL, [-1.3, 1.12, 0.7], [-0.45, 0.94, 1.6], 5);
+  viaje(SAL,[.42,1.55,-.46],[1.5,1.21,-2.5],5);
   await hablar([["Seño", "¿Santino? ¿Estabas en las nubes?"]]);
-  await tw(0.5, (k) => (santino.rotation.x = 0.35 * (1 - k)));
+  toma(SAL,[-.52,1.08,-.30],[-.45,.64,1.62]);
+  viaje(SAL,[-.47,1.02,-.06],[-.45,.64,1.62],5);
+  await tw(.62, k=>{
+    const alzar=k*k*(3-2*k);
+    santino.rotation.x=.35-.41*alzar;
+    santino.position.y=SAL.y-.06+.073*alzar;
+  });
   await hablar([["Santino", "¡Seño! Me imaginé las Tierras de Primaria. ¡Y no dan nada de miedo!"]]);
   toma(SAL, [HOJA.x, 1.3, HOJA.z + 0.25], [HOJA.x, 0.59, HOJA.z]); viaje(SAL, [HOJA.x, 1.0, HOJA.z + 0.12], [HOJA.x, 0.59, HOJA.z], 6);
   await hablar([
@@ -334,6 +515,8 @@ async function epilogo() {
   await esperar(4500); clearInterval(fuegos);
   await blanco(1, 1.2); rotulo("");
   for (const k in AMIGOS) AMIGOS[k].userData.mano = 0;
+  if(profe)profe.visible=anterior;
+  for(const [obj,antes] of equipo)obj.visible=antes;
   cine.lugar = "mundo"; kira.visible = ver.k; lola.visible = ver.l; escenaMusica = "egreso";
   santino.rotation.set(0, J.rumbo, 0); santino.position.set(J.x, suelo(J.x, J.z), J.z);
   toma(B0, [J.x + Math.sin(J.rumbo) * -6, suelo(J.x, J.z) + 3, J.z + Math.cos(J.rumbo) * -6], [J.x, suelo(J.x, J.z) + 1, J.z]);
@@ -349,7 +532,7 @@ function tickActos2(dt, t) {
     if (!P.regla) acto3.golem.userData.dormido.forEach((zz, i) => { const f = (t * 0.45 + i / 3) % 1; zz.position.y = 3.0 + f * 1.4; zz.position.x = 0.5 + f * 0.6; zz.material.opacity = Math.sin(f * Math.PI); zz.material.transparent = true; });
     if (P.alenaHablo && !P.regla) for (const [i, o] of acto3.nums.entries()) {
       if (!o.m.visible) continue;
-      o.m.rotation.y = t * 1.2; o.m.position.y = o.y + Math.sin(t * 2 + o.x) * 0.15;
+      o.m.rotation.y = Math.atan2(J.x-o.x,J.z-o.z)+Math.sin(t*1.7)*.17; o.m.position.y = o.y + Math.sin(t * 2 + o.x) * 0.15;
       if (Math.hypot(o.x - J.x, o.z - J.z) > 1.6) continue;
       P.nums.push(i); guardar(); aplicarActos2(); sonido.estrella(); voz(String(i + 1), 1.1, 1.3); FX.brillo(o.x, o.y, o.z); FX.anillo(o.x, o.y - 1, o.z, 0xffe14a, 2.2, 0.45); pintarEstrellas();
       if (P.nums.length >= 10) decir("💭 ¡Los diez números! Se los llevo a Alena.");
@@ -370,21 +553,21 @@ function tickActos2(dt, t) {
   for (const c of acto4.chicos) {
     const u = c.g.userData, dx = c.x - J.x, dz = c.z - J.z, d = Math.hypot(dx, dz) || 0.001;
     let corre = false;
-    if (P.tobiasHablo && P.mancha.length < 3 && !P.mancha.includes(c.nombre)) {
+    if (P.tobiasHablo && P.mancha.length < 3 && !P.mancha.includes(c.nombre) && !KER.juego) {
       c.cansa -= dt; if (c.cansa < -1.5) c.cansa = 2.4 + Math.random() * 2;
       if (d < 7 && c.cansa > 0) {
         corre = true;
-        const cx = c.x - PATIO[0], cz = c.z - PATIO[1], r = Math.hypot(cx, cz) || 1, borde = Math.max(0, (r - 9) / 6);
+        const cx = c.x - PATIO[0], cz = c.z - PATIO[1], r = Math.hypot(cx, cz) || 1, borde = Math.max(0, (r - 6) / 4);
         // escapa de Santino y, cerca del borde, dobla para no quedar arrinconado
         let vx = dx / d - cx / r * borde * 1.4 + (-dz / d) * borde * (c.i % 2 ? 1 : -1), vz = dz / d - cz / r * borde * 1.4 + (dx / d) * borde * (c.i % 2 ? 1 : -1);
         const v = Math.hypot(vx, vz) || 1; c.x += vx / v * 3.0 * dt; c.z += vz / v * 3.0 * dt;
-        const r2 = Math.hypot(c.x - PATIO[0], c.z - PATIO[1]); if (r2 > 15.5) { c.x = PATIO[0] + (c.x - PATIO[0]) / r2 * 15.5; c.z = PATIO[1] + (c.z - PATIO[1]) / r2 * 15.5; }
+        const r2 = Math.hypot(c.x - PATIO[0], c.z - PATIO[1]); if (r2 > 10.7) { c.x = PATIO[0] + (c.x - PATIO[0]) / r2 * 10.7; c.z = PATIO[1] + (c.z - PATIO[1]) / r2 * 10.7; }
         c.g.rotation.y = Math.atan2(vx, vz);
       }
       if (d < 1.3) {
         P.mancha.push(c.nombre); guardar(); sonido.estrella(); FX.brillo(c.x, suelo(c.x, c.z) + 1, c.z); FX.anillo(c.x, suelo(c.x, c.z) + 0.2, c.z, 0xffe14a, 2, 0.4); pintarEstrellas();
         if (P.mancha.length >= 3) { finMancha(); return; }
-        decir(`¡Mancha, ${c.nombre}! Van ${P.mancha.length} de 3.`);
+        SENDEROS.mostrar();decir(`¡Mancha, ${c.nombre}! Van ${P.mancha.length} de 3.`);
       }
     } else if (!fiesta && d < 7) c.g.rotation.y += difAng(Math.atan2(-dx, -dz), c.g.rotation.y) * Math.min(1, dt * 5);
     u.x = c.x; u.z = c.z;
@@ -402,10 +585,7 @@ function tickActos2(dt, t) {
   }
   if (P.campana && (P.torre || P.final) && !P.final && !batalla && !DUN.dentro && dTorre < 25.5) { finalTorre(); return; }
   if (batalla) {
-    const quedan = acto5.finales.filter((b) => b.muere !== -1).length, y = suelo(J.x, J.z);
-    batalla.base += (0.35 + 0.45 * quedan / 6 - batalla.base) * Math.min(1, dt * 3);
-    nube.scale.setScalar(batalla.base * (1 + Math.sin(t * 3) * 0.03)); nube.position.y = batalla.alto.y + Math.sin(t * 1.4) * 0.8; nube.lookAt(J.x, y + 1.3, J.z);
-    if (quedan === 0) { victoria(); return; }
+    PLAZA.tick(dt,t);
   } else if (P.final) nube.position.y = 15 + Math.sin(t * 1.2) * 0.6;
 }
 
