@@ -1337,7 +1337,8 @@ loader.setMeshoptDecoder(MeshoptDecoder);
 const LIVIANO = /[?&]liviano=1/.test(location.search) || (navigator.deviceMemory !== undefined && navigator.deviceMemory <= 4) ||
   ((/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) && devicePixelRatio < 3);
 const CON_LIVIANO = new Set(["kira_tripo", "lola_tripo", "bosque_a_j", "bosque_b_j"]);
-const archivo = (file) => MODELOS + file + (LIVIANO && CON_LIVIANO.has(file) ? "_m" : "") + ".glb";
+const texturaGLB = file => MODELOS + file + ".glb?v=atlas2";
+const archivo = file => texturaGLB(file + (LIVIANO && CON_LIVIANO.has(file) ? "_m" : ""));
 // en modo liviano toda textura de modelo se achica a 512 al cargarla (KayKit, personajes, monstruos):
 // el iPhone 11 pinta de negro lo que ya no le entra en la memoria de video
 function achicarTex(t, max = 512) {
@@ -1345,15 +1346,20 @@ function achicarTex(t, max = 512) {
   if (!im || t.userData.achicada || !im.width || Math.max(im.width, im.height) <= max) return;
   const k = max / Math.max(im.width, im.height), c = document.createElement("canvas");
   c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-  c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+  const ctx = c.getContext("2d"); ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(im, 0, 0, c.width, c.height);
   if (im.close) im.close();
   t.image = c; t.userData.achicada = true; t.needsUpdate = true;
 }
-if (LIVIANO) {
+{
+  const detalle = Math.min(LIVIANO ? 2 : 4, renderer.capabilities.getMaxAnisotropy());
   const cargarGLTF = loader.loadAsync.bind(loader);
   loader.loadAsync = async (url, ...r) => {
     const g = await cargarGLTF(url, ...r);
-    g.scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) for (const k of ["map", "emissiveMap"]) if (m[k]) achicarTex(m[k]); });
+    g.scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) for (const k of ["map", "emissiveMap"]) if (m[k]) {
+      if (LIVIANO) achicarTex(m[k]);
+      if (m[k].isTexture && url.includes("?v=atlas2")) m[k].anisotropy = Math.max(1, detalle);
+    } });
     return g;
   };
 }
@@ -1402,7 +1408,7 @@ async function personaje(file, altura) {
 const MOLDES = {};
 // tinte: aclara a los muy oscuros, que con la luz del juego quedaban negros
 async function molde(file, alto, th, giro = 0, tinte = null) {
-  const g = (await loader.loadAsync(MODELOS + file + ".glb")).scene, caja = new THREE.Box3().setFromObject(g), e = alto / (caja.max.y - caja.min.y), p = new THREE.Group();
+  const g = (await loader.loadAsync(texturaGLB(file))).scene, caja = new THREE.Box3().setFromObject(g), e = alto / (caja.max.y - caja.min.y), p = new THREE.Group();
   const borde = outlineMat(th / e), mallas = []; g.traverse((o) => o.isMesh && mallas.push(o));
   for (const o of mallas) { o.material = new THREE.MeshToonMaterial({ map: o.material.map, gradientMap: gradSuave }); if (tinte) o.material.color.setRGB(...tinte); o.castShadow = true; o.userData.cuerpo = true; o.add(new THREE.Mesh(o.geometry, borde)); }
   g.scale.setScalar(e); g.position.y = -caja.min.y * e; g.rotation.y = giro; p.add(g); return p;
@@ -1589,9 +1595,39 @@ for (const n in MODELO_DE) RETRATOS[n] = "ret_" + n.normalize("NFD").replace(/[^
 const MANOS_OCUPADAS = { neytan: "LR", chica_pochoclo: "L", chica_algodon: "R", chico_gorra: "R" };
 const ALTO_NENE = 1.13, NENES = [], MOLDES_NENES = {}, ROPAS = {};
 const CLIPS_NENE = [["correr", "MovementBasic", "Running_A"], ["saludo", "Simulation", "Waving"], ["festejo", "Simulation", "Cheering"], ["sentado", "Simulation", "Sit_Chair_Idle"], ["charla", "UAL", "Idle_Talking_Loop"]];
+// El buzo comparte parte del atlas con los dedos. Usamos la pose de reposo
+// para que cada color permanezca en su sitio al animar y al cambiar la ropa.
+function separarBuzo(malla, tono = 0xb91b12) {
+  const mat = malla.material;
+  if (mat.userData.buzoListo) return;
+  mat.userData.buzoListo = true;
+  mat.customProgramCacheKey = () => "buzo-v1";
+  mat.onBeforeCompile = shader => {
+    shader.uniforms.telaBuzo = {value:new THREE.Color(tono)};
+    shader.vertexShader = "attribute vec2 zonaBuzo; varying vec2 zonaTela;\n" + shader.vertexShader.replace(
+      "#include <begin_vertex>", "#include <begin_vertex>\nzonaTela = zonaBuzo;");
+    shader.fragmentShader = "uniform vec3 telaBuzo; varying vec2 zonaTela;\n" + shader.fragmentShader.replace(
+      "#include <map_fragment>", `#include <map_fragment>
+      float costado = smoothstep(0.05,0.085,abs(zonaTela.x)) * (1.0-smoothstep(0.16,0.19,abs(zonaTela.x)));
+      float alto = smoothstep(0.22,0.25,zonaTela.y) * (1.0-smoothstep(0.415,0.45,zonaTela.y));
+      float mano = smoothstep(0.314,0.321,abs(zonaTela.x)+0.18*(zonaTela.y-0.485));
+      diffuseColor.rgb = mix(diffuseColor.rgb, telaBuzo * 0.91, costado*alto);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.89,0.337,0.138), mano * 0.94);
+      `);
+  };
+}
 function moldeNene(k) {
   return MOLDES_NENES[k] || (MOLDES_NENES[k] = (async () => {
-    const g = (await loader.loadAsync(MODELOS + k + "_r.glb")).scene, caja = new THREE.Box3().setFromObject(g), e = ALTO_NENE / (caja.max.y - caja.min.y), p = new THREE.Group();
+    const g = (await loader.loadAsync(texturaGLB(k + "_r"))).scene, caja = new THREE.Box3().setFromObject(g), e = ALTO_NENE / (caja.max.y - caja.min.y), p = new THREE.Group();
+    if (k === "chico_rubio") g.traverse(m => {
+      if (!m.isMesh) return;
+      const xy = [], v = new THREE.Vector3(), h = caja.max.y - caja.min.y;
+      for (let i=0; i<m.geometry.attributes.position.count; i++) {
+        m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld);
+        xy.push(-v.z/h, (v.y-caja.min.y)/h);
+      }
+      m.geometry.setAttribute("zonaBuzo", new THREE.Float32BufferAttribute(xy,2));
+    });
     g.scale.setScalar(e); g.position.y = -caja.min.y * e; g.rotation.y = -Math.PI / 2; p.add(g);
     const borde = outlineMat(0.0075 / e), mallas = []; g.traverse((o) => o.isMesh && mallas.push(o));
     for (const o of mallas) {
@@ -1641,6 +1677,7 @@ function nene(o) {
       q.boundingSphere = new THREE.Sphere(M.centro.clone(), M.radio); // fija: asi no se recalcula con los huesos y no se dibuja lo que queda fuera de la pantalla
       if (esq) q.skeleton = esq; else esq = q.skeleton;
       if (q.userData.borde) u.bordes.push(q); else if (pelo != null || remera != null) q.material = await ropa(modelo, q.material.map, pelo, remera);
+      if (!q.userData.borde && modelo === "chico_rubio") separarBuzo(q, remera ?? undefined);
     }
     m.traverse((b) => { if (b.isBone) b.userData.q0 = b.quaternion.clone(); });
     cuerpo.add(m); g.userData.modelo = m;
