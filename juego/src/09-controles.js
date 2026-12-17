@@ -117,8 +117,13 @@ addEventListener("pointerup", (e) => { if (e.pointerType === "mouse" && e.button
 addEventListener("contextmenu", (e) => e.preventDefault());
 // el iPhone no debe hacer zoom con dos dedos (palanca + boton) ni con doble toque
 for (const ev of ["gesturestart", "gesturechange", "gestureend", "dblclick"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
-document.addEventListener("touchstart", (e) => { if (!e.target.closest("#inicio,#volver-cuento,#auto-cuento,#saltar")) e.preventDefault(); }, { passive: false });
-document.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+// Safari necesita el toque nativo para generar el click de los botones.
+// Solo cancelar gestos sobre el juego, nunca dentro de un diálogo interactivo.
+function bloquearGestoJuego(e) {
+  if (e.target.closest?.("dialog[open],button,a[href],#inicio,#volver-cuento,#auto-cuento,#saltar")) return;
+  if (e.cancelable) e.preventDefault();
+}
+for (const ev of ["touchstart", "touchmove"]) document.addEventListener(ev, bloquearGestoJuego, { passive: false });
 
 const mando = { antes: [], ejeX: 0 };
 function leerEntrada(dt) {
