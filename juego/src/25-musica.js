@@ -100,7 +100,11 @@ estrellas.forEach((s, i) => { s.tomada = 1; s.m.visible = false; s.fijo = true; 
 if (!PRUEBA && P.tut) {
   let reparada = false;
   if(P.jefeBosque && !P.lapiz) { prepararLlegada(); P.lapiz=true; reparada=true; }
-  if(P.jefeValle && !P.campana) { P.campana=true; P.monedas+=30; reparada=true; }
+  if (P.jefeValle && !P.campana) {
+    P.campana = true; P.monedas += 30; reparada = true;
+    // Los puentes ya se construyeron con el estado anterior a la entrega de Tobías.
+    for (const puente of PUENTES_TIERRA) puente.armar(1);
+  }
   if(P.enc?.Juana?.paso===2&&!P.llavePueblo){
     P.llavePueblo=true;
     if(!P.figus.includes("abuela"))P.figus.push("abuela");

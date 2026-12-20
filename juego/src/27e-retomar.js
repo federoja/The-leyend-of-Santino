@@ -1,5 +1,8 @@
 // Guardar únicamente sobre suelo firme. Las plataformas, jefes y juegos tienen su propio estado.
 function lugarEstable(x,z) {
+  // Terminada la aventura se puede descansar en la plaza, lejos del borde y de la torre.
+  if (P.final && P.torre && Math.hypot(x-TORRE[0],z-TORRE[1]) < 24.5)
+    return !colisiones.some(c => Math.hypot(x-c.x,z-c.z) < c.r+.4);
   if(P.campana&&Math.abs(z+48)<1.63&&x>=224&&x<=231)return true;
   if(P.campana&&Math.hypot(x-262,z+48)<4.85)return !colisiones.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+.4);
   if(typeof PATIO!=="undefined"&&P.portonValle&&P.jefeValle&&Math.hypot(x-62,z+128)<18.55)
@@ -11,14 +14,17 @@ function lugarEstable(x,z) {
       hT(x,z)<-6.1 || aguaEn(x,z) || pisoEn(x,z)>-90 || puenteEn(x,z)>-90 || enPuente(x,z)) return false;
   return !colisiones.some(c => (x-c.x)**2 + (z-c.z)**2 < (c.r+0.37)**2);
 }
+function actualizarDescanso() {
+  if (!lugarEstable(J.x,J.z)) return false;
+  P.descanso = {x:J.x,z:J.z,yaw:cam.yaw,rumbo:J.rumbo};
+  return true;
+}
 function recordarLugar(forzar = false) {
   if (PRUEBA || !jugando || !P.tut || enCueva || cine.activa || pausa || dlg.abierto || tienda.abierta ||
       DUN.dentro || batalla || JEFE.activo || KER.juego || J.vidas<=0 || J.alto || J.inmune>0 || J.rueda>0) return;
   const anterior = P.descanso;
   if (!forzar && anterior && Math.hypot(anterior.x-J.x,anterior.z-J.z)<3) return;
-  if (!lugarEstable(J.x,J.z)) return;
-  P.descanso = {x:J.x,z:J.z,yaw:cam.yaw,rumbo:J.rumbo};
-  guardar();
+  if (actualizarDescanso()) guardar();
 }
 function volverAlLugar() {
   const q = P.descanso;

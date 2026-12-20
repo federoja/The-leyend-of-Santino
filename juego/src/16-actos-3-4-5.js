@@ -451,7 +451,13 @@ async function victoria() {
     g.visible=o.visible;g.userData.x=o.x;g.userData.z=o.z;
   });
   for(const c of acto4.chicos){c.x=c.g.position.x;c.z=c.g.position.z}
-  escenaMusica = ""; if(!P.final){P.final=true;P.monedas+=50;guardar(true)}
+  escenaMusica = "";
+  if (!P.final) {
+    P.final = true;
+    P.monedas += 50;
+    actualizarDescanso();
+    guardar(true);
+  }
   aplicarActos2();cineOff();CAMS.ok=false;
   decir("¡Ganaste! Podés seguir paseando, juntar estrellas y visitar a todos.");
 }

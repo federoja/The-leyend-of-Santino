@@ -41,8 +41,13 @@ function puenteTierra(puntos) {
   }
   const cartel = poste(A[0] + (B[0] - A[0]) / L * 1.2 + 1.8, A[1] + (B[1] - A[1]) / L * 1.2, "🚧");
   const pt = { A, B, L, medio: [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], n: [-(B[1] - A[1]) / L, (B[0] - A[0]) / L], cartel,
-    armar: (k) => { const c = Math.round(medio.length * k); mm.count = mo.count = c; mm.visible = mo.visible = c > 0; } };
-  pt.armar(P.campana ? 1 : 0); if (cartel) cartel.visible = !P.campana;
+    armar(k) {
+      const c = Math.round(medio.length * k);
+      mm.count = mo.count = c;
+      mm.visible = mo.visible = c > 0;
+      cartel.visible = k < 1;
+    } };
+  pt.armar(P.campana ? 1 : 0);
   PUENTES2.push({ a: A, b: B, ya, yb, activo: () => !!P.campana });
   PUENTES_TIERRA.push(pt);
 }

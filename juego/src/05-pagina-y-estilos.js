@@ -1,6 +1,7 @@
 // ====================================================================
 //                              EL JUEGO
 // ====================================================================
+const celularVertical = matchMedia("(orientation: portrait) and (max-width: 700px)");
 document.head.insertAdjacentHTML("beforeend", `<style>
   html, body { touch-action: none; overscroll-behavior: none; position: fixed; inset: 0; }
   body { touch-action: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -46,7 +47,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   @keyframes globo { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(calc(var(--u) * -4)) rotate(4deg); } }
   .chispa { position: absolute; color: #fff6b0; font-size: calc(var(--u) * 2.6); animation: brilla 1.6s ease-in-out infinite alternate; pointer-events: none; text-shadow: 0 0 calc(var(--u) * 1) #fff3a0; }
   #girar { position: fixed; inset: 0; display: none; place-items: center; background: #2f7fe6; color: #fff; font: bold 26px "Trebuchet MS", sans-serif; text-align: center; z-index: 9; }
-  @media (orientation: portrait) and (max-width: 700px) { #girar { display: grid; } }
+  @media ${celularVertical.media} { #girar { display: grid; } }
   #dialogo { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(56%, 560px); background: rgba(255,255,255,.97); color: #3a2c1a; padding: 18px 24px 16px; border-radius: 22px; font-weight: bold; font-size: 18px; line-height: 1.3; box-shadow: 0 5px 0 rgba(0,0,0,.25); display: none; pointer-events: auto; z-index: 8; }
   #dialogo b { position: absolute; top: -15px; left: 20px; background: #ef5a4a; color: #fff; padding: 3px 14px; border-radius: 14px; font-size: 15px; border: 2px solid #fff; }
   #dialogo i { position: absolute; right: 16px; bottom: 5px; font-style: normal; color: #ef5a4a; animation: salta .7s infinite alternate; }

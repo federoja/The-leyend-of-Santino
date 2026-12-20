@@ -233,6 +233,11 @@ const PAUSA = (() => {
     else if (e.code === "Enter" || e.code === "Space" || e.code === "KeyJ") hacer(botones[est.sel].dataset.a);
   });
   function tick() {
+    // Si el aviso de orientación tapa la partida, soltar los dedos y esperar a Seguir.
+    if (celularVertical.matches && !PRUEBA && jugando && !tienda.abierta && !dlg.abierto && !cine.activa && !pausa) {
+      if (!est.abierta) abrir();
+      return;
+    }
     // el Start del control abre y cierra la pausa (se lee aca, aparte del resto de los botones)
     const gp = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find((g) => g && g.connected);
     const b = gp ? gp.buttons.map((x) => x.pressed) : [], r = (i) => b[i] && !est.antes[i];
