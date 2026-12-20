@@ -1,5 +1,5 @@
 // ---------- personajes ----------
-import {cargarInsignias, vestir, reposoNatural, duracionSaludo, adaptarSaludo} from "./elenco.js?v=poses3";
+import {cargarInsignias, vestir, reposoNatural, duracionSaludo, adaptarSaludo, revisionPose} from "./elenco.js?v=poses4";
 const retratosVivos = new Map();
 const MODELOS = "../vista-previa/modelos/";
 const loader = new GLTFLoader();
@@ -9,7 +9,10 @@ loader.setMeshoptDecoder(MeshoptDecoder);
 const LIVIANO = /[?&]liviano=1/.test(location.search) || (navigator.deviceMemory !== undefined && navigator.deviceMemory <= 4) ||
   ((/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) && devicePixelRatio < 3);
 const CON_LIVIANO = new Set(["kira_tripo", "lola_tripo", "bosque_a_j", "bosque_b_j"]);
-const texturaGLB = file => MODELOS + file + ".glb?v=atlas2" + (["santino_r","mama_r","papa_r"].includes(file)?"&pose=3":"");
+function texturaGLB(file) {
+  const pose = file.endsWith("_r") && revisionPose(file.slice(0,-2));
+  return MODELOS + file + ".glb?v=atlas2" + (pose ? "&pose="+pose : "");
+}
 const archivo = file => texturaGLB(file + (LIVIANO && CON_LIVIANO.has(file) ? "_m" : ""));
 // en modo liviano toda textura de modelo se achica a 512 al cargarla (KayKit, personajes, monstruos):
 // el iPhone 11 pinta de negro lo que ya no le entra en la memoria de video
@@ -319,7 +322,7 @@ function moldeNene(k) {
     if (clipNPC) clips.quieto = clipNPC;
     if (paq) for (const [n, pq, c] of CLIPS_NENE) { const q = paq[pq] && reanimar(g, paq[pq], c, n); if (q) { if (n === "sentado") q.tracks = q.tracks.filter((t) => t.name.endsWith(".quaternion")); clips[n] = q; } }
     if (Object.values(MODELO_DE).includes(k)) {
-      if (clipNPC) clips.quieto = reposoNatural(g,clipNPC.clone());
+      if (clipNPC) clips.quieto = reposoNatural(g,clipNPC.clone(),k);
       if (clips.saludo) clips.saludo = k === "neytan" ? clips.quieto?.clone() : adaptarSaludo(k,clips.saludo,clips.quieto);
     }
     return { g, clips, escala: e, centro: new THREE.Vector3(0, (caja.min.y + caja.max.y) / 2, 0), radio: caja.max.y - caja.min.y };

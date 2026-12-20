@@ -925,7 +925,7 @@ document.body.insertAdjacentHTML("beforeend", `
     <b class="chispa" style="left:31vw;top:5vh">✦</b><b class="chispa" style="left:66vw;top:8vh;animation-delay:.5s">✦</b><b class="chispa" style="left:72vw;top:30vh;animation-delay:1s">✦</b><b class="chispa" style="left:27vw;top:34vh;animation-delay:.8s">✦</b>
     <img id="m-heroes" src="menu/heroes.webp" alt="">
     <a id="ver-cuento" href="?cine" aria-label="Ver cuento sin guardar la partida"><img src="hud/ret_chispa.webp" alt="">Ver cuento</a>
-    <a id="album-elenco" href="personajes.html?v=poses3"><img src="hud/ret_santino.webp" alt="">Personajes</a>
+    <a id="album-elenco" href="personajes.html?v=poses4"><img src="hud/ret_santino.webp" alt="">Personajes</a>
     <div id="m-escena">
     <img id="m-logo" src="menu/logo.webp" alt="The Legend of Santino">
     <div class="m-pantalla ver" id="m-principal">
@@ -1328,7 +1328,7 @@ function tw(dur, fn) { return new Promise((res) => tweens.push({ t: 0, dur, fn, 
 const suave = (k) => k * k * (3 - 2 * k);
 
 // ---------- personajes ----------
-import {cargarInsignias, vestir, reposoNatural, duracionSaludo, adaptarSaludo} from "./elenco.js?v=poses3";
+import {cargarInsignias, vestir, reposoNatural, duracionSaludo, adaptarSaludo, revisionPose} from "./elenco.js?v=poses4";
 const retratosVivos = new Map();
 const MODELOS = "../vista-previa/modelos/";
 const loader = new GLTFLoader();
@@ -1338,7 +1338,10 @@ loader.setMeshoptDecoder(MeshoptDecoder);
 const LIVIANO = /[?&]liviano=1/.test(location.search) || (navigator.deviceMemory !== undefined && navigator.deviceMemory <= 4) ||
   ((/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) && devicePixelRatio < 3);
 const CON_LIVIANO = new Set(["kira_tripo", "lola_tripo", "bosque_a_j", "bosque_b_j"]);
-const texturaGLB = file => MODELOS + file + ".glb?v=atlas2" + (["santino_r","mama_r","papa_r"].includes(file)?"&pose=3":"");
+function texturaGLB(file) {
+  const pose = file.endsWith("_r") && revisionPose(file.slice(0,-2));
+  return MODELOS + file + ".glb?v=atlas2" + (pose ? "&pose="+pose : "");
+}
 const archivo = file => texturaGLB(file + (LIVIANO && CON_LIVIANO.has(file) ? "_m" : ""));
 // en modo liviano toda textura de modelo se achica a 512 al cargarla (KayKit, personajes, monstruos):
 // el iPhone 11 pinta de negro lo que ya no le entra en la memoria de video
@@ -1648,7 +1651,7 @@ function moldeNene(k) {
     if (clipNPC) clips.quieto = clipNPC;
     if (paq) for (const [n, pq, c] of CLIPS_NENE) { const q = paq[pq] && reanimar(g, paq[pq], c, n); if (q) { if (n === "sentado") q.tracks = q.tracks.filter((t) => t.name.endsWith(".quaternion")); clips[n] = q; } }
     if (Object.values(MODELO_DE).includes(k)) {
-      if (clipNPC) clips.quieto = reposoNatural(g,clipNPC.clone());
+      if (clipNPC) clips.quieto = reposoNatural(g,clipNPC.clone(),k);
       if (clips.saludo) clips.saludo = k === "neytan" ? clips.quieto?.clone() : adaptarSaludo(k,clips.saludo,clips.quieto);
     }
     return { g, clips, escala: e, centro: new THREE.Vector3(0, (caja.min.y + caja.max.y) / 2, 0), radio: caja.max.y - caja.min.y };
@@ -2337,7 +2340,7 @@ function pintarEstrellas() {
     : !P.capa ? (LISTO.abuela() ? "🧶 Llevale la lana a la abuela" : "🧶 Mandá a Lola a la huerta")
     : !P.reloj ? "🔢 Pisá las piedras: 1, 2, 3, 4"
     : !P.fin1 ? "🎉 ¡Tenés todo!"
-    : !P.vioEstrella ? "⭐ ¿Qué cayó del cielo? Andá a ver"
+    : !P.vioEstrella && !P.martinaHablo ? "⭐ ¿Qué cayó del cielo? Andá a ver"
     : !P.martinaHablo ? (J.x < -112 ? "✏️ Hablá con Martina" : "✏️ Cruzá el puente de lápices")
     : !P.lapiz ? (!P.martinaVocales ? (P.vocales.length >= 5 ? "✏️ Volvé con Martina" : `✏️ Buscá las vocales: ${P.vocales.length} de 5`)
       : !franHecho() ? (!(P.enc.Fran && P.enc.Fran.paso) ? "📄 Hablá con Fran, entre los lápices" : P.enc.Fran.tengo.length >= 4 ? "📄 Llevale las hojas a Fran" : `📄 Buscá las hojas de Fran: ${P.enc.Fran.tengo.length} de 4`)
@@ -2346,9 +2349,10 @@ function pintarEstrellas() {
       : P.numRobados && !P.jefeMontana ? "⚔️ Ganale al Borrón Gigante y recuperá los números" : `🔢 Juntá los números: ${P.nums.length} de 10`)
     : !P.jefeValle ? (!P.portonValle ? "🗝️ Abrí el portón del Valle del Recreo" : !P.tobiasHablo ? "🛝 Buscá a Tobías en el Valle del Recreo"
       : P.mancha.length < 3 ? `🏃 Jugá a la mancha: ${P.mancha.length} de 3` : "⚔️ Ganale al Trompo Loco")
-    : P.campana&&Math.hypot(J.x-262,J.z+48)<49&&LAGUNA.pista() ? LAGUNA.pista()
+    : P.campana&&(P.llaveLaguna||siguienteLlave()==="laguna")&&LAGUNA.pista() ? LAGUNA.pista()
     : DEMO_JUANA&&P.llavePueblo ? "🗝️ ¡Juana te dio la llave azul!"
-    : !P.llavePueblo&&!llavesTorre()&&Math.hypot(J.x+215,J.z+45)<67 ? PUEBLO.pista()
+    : siguienteLlave()==="pueblo"&&Math.hypot(J.x+215,J.z+45)<67 ? PUEBLO.pista()
+    : !llavesTorre() && P.guiaLlave ? (siguienteLlave()==="laguna" ? "🗝️ Llave rosa · Buscá a Lucía en la Laguna" : "🗝️ Llave azul · Buscá a Juana en el Pueblo")
     : !llavesTorre() ? `🗝️ Llaves de la torre: ${P.llavePueblo ? "✅" : "⬜"} pueblo · ${P.llaveLaguna ? "✅" : "⬜"} laguna`
     : !P.final ? (window.__batalla ? PLAZA.objetivo() : ((window.__DUN && window.__DUN.objetivo()) || "🔔 Cruzá el puente de arcoíris a la torre"))
     : `⭐ Juntá estrellas para el kiosco: ${J.estrellas}`);
@@ -4176,6 +4180,15 @@ if (P.portonValle === undefined) P.portonValle = false;
 if (P.cofreLaguna) P.llaveLaguna = true;
 if (P.espada) P.papaHablo = true; // partidas de antes de que papá hablara primero
 const llavesTorre = () => (P.llavePueblo && P.llaveLaguna) || P.torre || P.final || (P.torrePiso || 0) > 0;
+// El cuaderno, las estrellas y Chispa comparten un destino. Una llave conseguida
+// tiene prioridad sobre la elección guardada. En partidas anteriores manda la zona.
+function siguienteLlave() {
+  if (!P.campana || llavesTorre()) return null;
+  if (DEMO_JUANA || P.llaveLaguna) return "pueblo";
+  if (DEMO_LAGUNA || P.llavePueblo) return "laguna";
+  if (P.guiaLlave==="laguna" || P.guiaLlave==="pueblo") return P.guiaLlave;
+  return Math.hypot(J.x-262,J.z+48)<49 ? "laguna" : "pueblo";
+}
 Object.assign(VOCES, { "Gólem Contador": [0.3, 0.75], "Tobías": [0.8, 1], "???": [0.8, 1] });
 const TORRE = [pathX(-270), -300], MESETA = [142, -192], PATIO = [62, -128];
 const cineOn = () => { pausa = true; cine.activa = true; cine.lugar = "mundo"; document.body.classList.add("cine"); cartel.style.opacity = 0; };
@@ -8517,12 +8530,14 @@ function destino() {
   }
   if(P.portonValle&&P.tobiasHablo&&P.mancha.length<3)return cerca(acto4.chicos.filter(c=>!P.mancha.includes(c.nombre)));
   if (!P.jefeValle) return !P.portonValle ? VALLE_PORTON : P.tobiasHablo ? PATIO : [acto4.tobias.userData.x, acto4.tobias.userData.z];
-  const local=LAGUNA.destinoLocal();
+  const llave=siguienteLlave();
+  // Al volver de la isla se mantiene la guía del rescate de Michi hasta el muelle.
+  const local=(P.llaveLaguna||llave==="laguna") && LAGUNA.destinoLocal();
   if(local)return local;
   if(DEMO_LAGUNA)return P.enc?.["Lucía"]?.paso===2?null:[228,-49.32];
   if (!llavesTorre()) {
-    if (!P.llavePueblo) { const e = MAS.ENC.find((q) => q.nombre === "Juana"), st = P.enc.Juana; if (!st || !st.paso || st.tengo.length >= 3) return [e.x, e.z]; return cerca(e.cosas.filter((c) => !st.tengo.includes(c.i))) || [e.x, e.z]; }
-    return [LC[0] + 1.5, LC[1] - 1];
+    if (llave==="pueblo") { const e = MAS.ENC.find((q) => q.nombre === "Juana"), st = P.enc.Juana; if (!st || !st.paso || st.tengo.length >= 3) return [e.x, e.z]; return cerca(e.cosas.filter((c) => !st.tengo.includes(c.i))) || [e.x, e.z]; }
+    return [228,-49.32];
   }
   if (!P.final) return DUN.PUERTA;
   return null;
@@ -9132,7 +9147,7 @@ const RUTA = (() => {
   ];
   const titulos=["La cueva de los crayones","La pradera de la familia",...etapas.slice(2).map(([id])=>ZONAS.find(z=>z.id===id).nombre)];
   const listo=i=>!![P.tut,P.fin1,P.lapiz,P.regla,P.campana,P.llavePueblo,P.llaveLaguna,P.final][i];
-  const actual=()=>DEMO_LAGUNA?6:DEMO_JUANA?5:!P.tut?0:!P.fin1?1:!P.lapiz?2:!P.regla?3:!P.campana?4:llavesTorre()?7:P.llavePueblo?6:5;
+  const actual=()=>DEMO_LAGUNA?6:DEMO_JUANA?5:!P.tut?0:!P.fin1?1:!P.lapiz?2:!P.regla?3:!P.campana?4:llavesTorre()?7:siguienteLlave()==="laguna"?6:5;
   const habilitado=i=>i===0 || listo(i) || i===actual() || ((i===5||i===6)&&P.campana);
   const numero=i=>i===0?"Tutorial":"Capítulo "+etapas[i][2];
   const foto=i=>"hud/"+etapas[i][3]+".webp";
@@ -9164,6 +9179,8 @@ const RUTA = (() => {
     #cuaderno .pie div { flex:1; line-height:1.3; font-size:calc(var(--u)*1.95); }
     #cuaderno .pie strong { color:#17605a; display:block; font-size:calc(var(--u)*2.07); }
     #cuaderno .pie button,#cerrar-ruta { border:2px solid #ffda86; box-shadow:0 2px 0 1px #633620; background:#206e64; color:white; padding:.54em 1em; font-size:calc(var(--u)*2); border-radius:1.4em; }
+    #cuaderno .pie button.guia { background:#215589; font-weight:bold; min-height:42px; }
+    #cuaderno .pie button.guia.rosa { background:#983c69; }
     #cuaderno #cerrar-ruta { position:absolute; top:2%; right:1.4%; background:#a6412c; font-size:calc(var(--u)*2.7); padding:0; width:1.65em; height:1.65em; color:white; }
     #cuaderno .cant {position:absolute; top:4.4%;left:4%; font-size:calc(var(--u)*1.75);font-weight:bold;}
     #ir-ruta { position:absolute; z-index:2; right:max(5.7%,env(safe-area-inset-right));top:calc(var(--k)*8px); border:0; background:none; padding:0; display:grid; justify-items:center; }
@@ -9210,6 +9227,8 @@ const RUTA = (() => {
     </div></div>`);
   const boton=document.getElementById("ir-ruta"), papel=document.getElementById("cuaderno"), pagina=document.getElementById("pagina");
   const puntos=Array.from(papel.querySelectorAll(".punto"));
+  const seguir=document.getElementById("seguir-ruta");
+  const guiar=i=>!VISITA && (i===5 || i===6) && P.campana && !llavesTorre() && !listo(i);
   let elegido=0, desdePausa=false, anterior=-1, cartelN=0, abierto=false;
   function elegir(i) {
     elegido=i;
@@ -9221,7 +9240,13 @@ const RUTA = (() => {
     papel.querySelector(".cant").textContent=etapas.filter((_,j)=>listo(j)).length+" de 8 lugares";
     const estado=listo(i)?"Completado":i===actual()?"En curso":habilitado(i)?"Disponible":"Más adelante";
     papel.querySelector("strong").textContent=numero(i)+" · "+estado;
-    papel.querySelector(".pie span").textContent=i===actual()&&!P.final ? pintarObjetivo.t || etapas[i][4] : etapas[i][4];
+    const guia=guiar(i);
+    seguir.classList.toggle("guia",guia);
+    seguir.classList.toggle("rosa",guia&&i===6);
+    seguir.textContent=guia ? (i===5?"★ Guiame al Pueblo":"★ Guiame a la Laguna") : "Seguir";
+    papel.querySelector(".pie span").textContent=guia
+      ? (i===5?"Juana te da la llave azul. Buscá sus tres pelotas.":"La llave rosa está en el faro. Hablá con Lucía en el muelle.")
+      : i===actual()&&!P.final ? pintarObjetivo.t || etapas[i][4] : etapas[i][4];
   }
   function abrir() {
     if (!jugando || cine.activa || pausa || dlg.abierto || tienda.abierta || abierto) return;
@@ -9237,12 +9262,21 @@ const RUTA = (() => {
     if (seguir || !desdePausa) PAUSA.cerrar();
     soltarControles();
   }
+  function confirmar() {
+    const guiarAhora=guiar(elegido);
+    cerrar(true);
+    if(!guiarAhora)return;
+    const destino=etapas[elegido][0];
+    if(P.guiaLlave!==destino){P.guiaLlave=destino;guardar();}
+    pintarEstrellas(); SENDEROS.mostrar();
+    decir(destino==="pueblo"?"¡Seguí las estrellas hasta Juana!":"¡Seguí las estrellas hasta la laguna!");
+  }
   boton.addEventListener("click",abrir);
   document.getElementById("mapa-aro").addEventListener("click",abrir);
   papel.addEventListener("click",e=>{
     const p=e.target.closest("[data-isla]");
     if (p) { elegir(+p.dataset.isla); tocarSon("ui_abrir"); }
-    else if(e.target.id==="seguir-ruta") cerrar(true);
+    else if(e.target.id==="seguir-ruta") confirmar();
     else if(e.target===papel||e.target.id==="cerrar-ruta") cerrar(false);
   });
   addEventListener("keydown", e=>{
@@ -9250,13 +9284,13 @@ const RUTA = (() => {
     e.preventDefault(); e.stopImmediatePropagation(); if(e.repeat)return;
     if(!abierto) abrir();
     else if(["Escape","KeyM","KeyP"].includes(e.code))cerrar(false);
-    else if(["Space","Enter"].includes(e.code))cerrar(true);
+    else if(["Space","Enter"].includes(e.code))confirmar();
     else if(["ArrowRight","KeyD","ArrowDown"].includes(e.code))elegir((elegido+1)%8);
     else if(["ArrowLeft","KeyA","ArrowUp"].includes(e.code))elegir((elegido+7)%8);
   },true);
   function mandoRuta(r){
     if(r(1)||r(9))cerrar(false);
-    else if(r(0))cerrar(true);
+    else if(r(0))confirmar();
     else if(r(15))elegir((elegido+1)%8);
     else if(r(14))elegir((elegido+7)%8);
   }
@@ -11563,6 +11597,8 @@ const SENDEROS=(()=>{
     if(P.portonValle&&!P.jefeValle&&dist(PATIO)>20.5&&dist(VALLE_PORTON)>2.9)return VALLE_PORTON;
     if(P.campana && !P.final){
       if(Math.hypot(J.x+215,J.z+45)<44&&Math.hypot(d[0]+215,d[1]+45)>75)return [-169,-43];
+      // Primero hay que salir de la isla actual, aunque la otra figure antes en la lista.
+      let entrada=null;
       for(let i=0;i<PUENTES_TIERRA.length;i++){
         const {A,B}=PUENTES_TIERRA[i], t=TIERRAS[i];
         if(!t)continue;
@@ -11570,8 +11606,9 @@ const SENDEROS=(()=>{
         const dx=B[0]-A[0],dz=B[1]-A[1],k=((J.x-A[0])*dx+(J.z-A[1])*dz)/(dx*dx+dz*dz);
         if(k>0 && k<1 && Math.hypot(J.x-A[0]-k*dx,J.z-A[1]-k*dz)<2)return local(...d)?B:A;
         if(local(J.x,J.z)&&!local(...d))return cruzar(B,A);
-        if(!local(J.x,J.z)&&local(...d))return cruzar(A,B);
+        if(!local(J.x,J.z)&&local(...d))entrada=cruzar(A,B);
       }
+      if(entrada)return entrada;
       if(llavesTorre()&&dist(TORRE)>26)return cruzar(acto5.A,acto5.B);
     }
     return d;
@@ -11669,7 +11706,7 @@ const SENDEROS=(()=>{
     }
     const now=performance.now();
     huellas.visible=false;
-    const buscando=P.campana&&!P.llavePueblo&&Math.hypot(J.x+215,J.z+45)<49;
+    const buscando=P.campana&&!llavesTorre()&&(P.guiaLlave||(!P.llavePueblo&&Math.hypot(J.x+215,J.z+45)<49));
     if (!jugando || cine.activa || pausa || dlg.abierto || enCueva || DUN.dentro || batalla || JEFE.activo || KER.juego ||
         (!buscando&&now>hasta&&(P.papaHablo||P.final)))return;
     if(now>=luego){meta=guia();recorrido=trayectoria(meta);luego=now+185;}
@@ -11683,7 +11720,7 @@ const SENDEROS=(()=>{
       const sobre=inicio>=0?caminoPapa[Math.min(104,inicio+Math.round(dist*3.16))]:seguir(dist);
       const x=sobre?sobre.x:J.x+dx/L*dist,z=sobre?sobre.z:J.z+dz/L*dist, y=suelo(x,z);
       if(y< -6.9||aguaEn(x,z)||dist>L-.5)break;
-      if(colisiones.some(c=>(x-c.x)**2+(z-c.z)**2<c.r*c.r))break;
+      if(colCerca(x,z).some(c=>(x-c.x)**2+(z-c.z)**2<c.r*c.r))break;
       const onda=Math.sin(t*4-i*1.25);
       m.position.set(x,y+.49+.072*onda,z); m.scale.setScalar(.102+.029*onda);
       m.quaternion.copy(camera.quaternion);m.rotateZ(onda*.15);

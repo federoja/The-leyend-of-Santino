@@ -6,6 +6,15 @@ if (P.portonValle === undefined) P.portonValle = false;
 if (P.cofreLaguna) P.llaveLaguna = true;
 if (P.espada) P.papaHablo = true; // partidas de antes de que papá hablara primero
 const llavesTorre = () => (P.llavePueblo && P.llaveLaguna) || P.torre || P.final || (P.torrePiso || 0) > 0;
+// El cuaderno, las estrellas y Chispa comparten un destino. Una llave conseguida
+// tiene prioridad sobre la elección guardada. En partidas anteriores manda la zona.
+function siguienteLlave() {
+  if (!P.campana || llavesTorre()) return null;
+  if (DEMO_JUANA || P.llaveLaguna) return "pueblo";
+  if (DEMO_LAGUNA || P.llavePueblo) return "laguna";
+  if (P.guiaLlave==="laguna" || P.guiaLlave==="pueblo") return P.guiaLlave;
+  return Math.hypot(J.x-262,J.z+48)<49 ? "laguna" : "pueblo";
+}
 Object.assign(VOCES, { "Gólem Contador": [0.3, 0.75], "Tobías": [0.8, 1], "???": [0.8, 1] });
 const TORRE = [pathX(-270), -300], MESETA = [142, -192], PATIO = [62, -128];
 const cineOn = () => { pausa = true; cine.activa = true; cine.lugar = "mundo"; document.body.classList.add("cine"); cartel.style.opacity = 0; };

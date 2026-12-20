@@ -1,14 +1,22 @@
 """Blender 5.3 -b --factory-startup -P herramientas/brazos.py
 Usar las mallas originales del atlas de 73de8d2. Solo se reemplazan pesos de piel.
+Después de -- se pueden indicar los nombres de los modelos que se van a procesar.
 """
 import hashlib
 import json
 import struct
+import sys
 from pathlib import Path
 import bpy
 
 MODELOS = Path(__file__).resolve().parents[1] / 'vista-previa' / 'modelos'
 ORIGINALES = {
+    'abuelo': 'c5f942cf839ac52a33d70fe3b73f60149ab6d0ddafb32b416602f773a4f9208e',
+    'abuela': 'b81506b07e5cd4922ba72c8c00249fb7ae29268d167b0ff7544b68b6d12fca99',
+    'tio': '16844630cb9ab2e070075df0c5f425c64710b144f939ad82fb380c09e0fd738d',
+    'seno': '7e10539d6604ddbe9552c5012d61f9f231318d179ccca734c41620f5d125a02a',
+    'alena': 'c824cfadb9e8b7cb1826afc7dd0d6c82d73e21d2c30a605d1bddec57a3349c76',
+    'tobias': '3ebe2ab35f7ef3149f476ff0a80ee4591a14a2320efd89aafddfafb917a95ca9',
     'santino': 'dcca02efd902f43d4ed477fd3f9f42e3116116a89ad99e4e6b52873c38ea721a',
     'papa': '3596a676bc24aae678fbbe035b16735d9f2b0fc6c5487b90c0f535102e4f736f',
     'mama': '8afb011b9f74054efe3e0dfe7a3bba0963e37aed0216c17598b7f9aa8019f737',
@@ -51,6 +59,8 @@ def ajustar(nombre):
         # Verificar el orden de los vértices antes de escribir sobre el GLB.
         assert max(abs(a-b) for a,b in zip(v.co, (x,-menos_y,z))) < 1e-5
         lado = 'L_' if v.co.y > 0 else 'R_'
+        if nombre in ('tio','abuela') and lado == 'L_':
+            continue  # reloj apoyado en la cintura y canasta de ovillos
         hombro, codo, mano = [esqueleto.data.bones[lado+k].head_local
                                for k in ('Upperarm', 'Forearm', 'Hand')]
         eje = codo - hombro
@@ -71,6 +81,11 @@ def ajustar(nombre):
         factor = suave((t-.05)/.93)*suave((lateral+.06)/.56)*suave((propio-60)/75)
         if nombre == 'mama':
             factor *= suave((x+.012)/.051)  # conservar el pelo largo
+        elif nombre in ('abuelo','abuela','tio','seno','alena','tobias'):
+            # Conservar la mochila, la trenza y el guardapolvo. Atenuar el
+            # arrastre del torso dentro de la manga, sin despegar el hombro.
+            d = (v.co - hombro - eje*min(1,t)).length
+            factor *= suave((.08-d)/.035)*suave((x+.025)/.04)
         nuevos = [round(q*(1+factor*(255-propio)/propio if b else 1-factor)) for q,b in zip(w,brazo)]
         nuevos[nuevos.index(max(nuevos))] += 255-sum(nuevos)
         assert sum(nuevos)==255 and min(nuevos)>=0
@@ -82,5 +97,6 @@ def ajustar(nombre):
 
 
 if __name__ == '__main__':
-    for actor in ('santino','papa','mama'):
+    actores = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+    for actor in actores or ORIGINALES:
         ajustar(actor)

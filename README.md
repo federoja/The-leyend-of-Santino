@@ -14,6 +14,12 @@ En la partida, al completar el tutorial, seguí las estrellas hasta el taller de
 
 Desde el paseo, tocá Ver el bosque o entrá a http://127.0.0.1:8199/juego/?paseo=bosque. La cámara muestra el puente de lápices, la biblioteca de Martina y los cinco cuentos. Ir al menú te devuelve a la partida normal. Los paseos no cambian el progreso.
 
+## Elegir la ruta de las llaves
+
+Cuando consigas la campana del Valle, tocá el mapa o el número de capítulo para abrir **Mi aventura**. Elegí **El pueblo (5A)** o **La laguna (5B)** y tocá **Guiame**. Seguí las estrellas hasta Juana o Lucía. Podés cambiar de rumbo desde el mismo cuaderno o cerrarlo con la X para mantener tu elección.
+
+Al volver con **Continuar**, Chispa recuerda tu elección. Después de conseguir una llave te guía hacia la que falta. Con las dos, seguí el camino a la Torre.
+
 ## La Torre del Timbre
 
 En la historia, conseguí las llaves del pueblo y la laguna. Cruzá el puente arcoíris del norte y acercate a los dos candados. Para ver la torre directamente tenés estas visitas independientes que no leen ni guardan tu partida.

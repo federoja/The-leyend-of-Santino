@@ -13,7 +13,7 @@ const RUTA = (() => {
   ];
   const titulos=["La cueva de los crayones","La pradera de la familia",...etapas.slice(2).map(([id])=>ZONAS.find(z=>z.id===id).nombre)];
   const listo=i=>!![P.tut,P.fin1,P.lapiz,P.regla,P.campana,P.llavePueblo,P.llaveLaguna,P.final][i];
-  const actual=()=>DEMO_LAGUNA?6:DEMO_JUANA?5:!P.tut?0:!P.fin1?1:!P.lapiz?2:!P.regla?3:!P.campana?4:llavesTorre()?7:P.llavePueblo?6:5;
+  const actual=()=>DEMO_LAGUNA?6:DEMO_JUANA?5:!P.tut?0:!P.fin1?1:!P.lapiz?2:!P.regla?3:!P.campana?4:llavesTorre()?7:siguienteLlave()==="laguna"?6:5;
   const habilitado=i=>i===0 || listo(i) || i===actual() || ((i===5||i===6)&&P.campana);
   const numero=i=>i===0?"Tutorial":"Capítulo "+etapas[i][2];
   const foto=i=>"hud/"+etapas[i][3]+".webp";
@@ -45,6 +45,8 @@ const RUTA = (() => {
     #cuaderno .pie div { flex:1; line-height:1.3; font-size:calc(var(--u)*1.95); }
     #cuaderno .pie strong { color:#17605a; display:block; font-size:calc(var(--u)*2.07); }
     #cuaderno .pie button,#cerrar-ruta { border:2px solid #ffda86; box-shadow:0 2px 0 1px #633620; background:#206e64; color:white; padding:.54em 1em; font-size:calc(var(--u)*2); border-radius:1.4em; }
+    #cuaderno .pie button.guia { background:#215589; font-weight:bold; min-height:42px; }
+    #cuaderno .pie button.guia.rosa { background:#983c69; }
     #cuaderno #cerrar-ruta { position:absolute; top:2%; right:1.4%; background:#a6412c; font-size:calc(var(--u)*2.7); padding:0; width:1.65em; height:1.65em; color:white; }
     #cuaderno .cant {position:absolute; top:4.4%;left:4%; font-size:calc(var(--u)*1.75);font-weight:bold;}
     #ir-ruta { position:absolute; z-index:2; right:max(5.7%,env(safe-area-inset-right));top:calc(var(--k)*8px); border:0; background:none; padding:0; display:grid; justify-items:center; }
@@ -91,6 +93,8 @@ const RUTA = (() => {
     </div></div>`);
   const boton=document.getElementById("ir-ruta"), papel=document.getElementById("cuaderno"), pagina=document.getElementById("pagina");
   const puntos=Array.from(papel.querySelectorAll(".punto"));
+  const seguir=document.getElementById("seguir-ruta");
+  const guiar=i=>!VISITA && (i===5 || i===6) && P.campana && !llavesTorre() && !listo(i);
   let elegido=0, desdePausa=false, anterior=-1, cartelN=0, abierto=false;
   function elegir(i) {
     elegido=i;
@@ -102,7 +106,13 @@ const RUTA = (() => {
     papel.querySelector(".cant").textContent=etapas.filter((_,j)=>listo(j)).length+" de 8 lugares";
     const estado=listo(i)?"Completado":i===actual()?"En curso":habilitado(i)?"Disponible":"Más adelante";
     papel.querySelector("strong").textContent=numero(i)+" · "+estado;
-    papel.querySelector(".pie span").textContent=i===actual()&&!P.final ? pintarObjetivo.t || etapas[i][4] : etapas[i][4];
+    const guia=guiar(i);
+    seguir.classList.toggle("guia",guia);
+    seguir.classList.toggle("rosa",guia&&i===6);
+    seguir.textContent=guia ? (i===5?"★ Guiame al Pueblo":"★ Guiame a la Laguna") : "Seguir";
+    papel.querySelector(".pie span").textContent=guia
+      ? (i===5?"Juana te da la llave azul. Buscá sus tres pelotas.":"La llave rosa está en el faro. Hablá con Lucía en el muelle.")
+      : i===actual()&&!P.final ? pintarObjetivo.t || etapas[i][4] : etapas[i][4];
   }
   function abrir() {
     if (!jugando || cine.activa || pausa || dlg.abierto || tienda.abierta || abierto) return;
@@ -118,12 +128,21 @@ const RUTA = (() => {
     if (seguir || !desdePausa) PAUSA.cerrar();
     soltarControles();
   }
+  function confirmar() {
+    const guiarAhora=guiar(elegido);
+    cerrar(true);
+    if(!guiarAhora)return;
+    const destino=etapas[elegido][0];
+    if(P.guiaLlave!==destino){P.guiaLlave=destino;guardar();}
+    pintarEstrellas(); SENDEROS.mostrar();
+    decir(destino==="pueblo"?"¡Seguí las estrellas hasta Juana!":"¡Seguí las estrellas hasta la laguna!");
+  }
   boton.addEventListener("click",abrir);
   document.getElementById("mapa-aro").addEventListener("click",abrir);
   papel.addEventListener("click",e=>{
     const p=e.target.closest("[data-isla]");
     if (p) { elegir(+p.dataset.isla); tocarSon("ui_abrir"); }
-    else if(e.target.id==="seguir-ruta") cerrar(true);
+    else if(e.target.id==="seguir-ruta") confirmar();
     else if(e.target===papel||e.target.id==="cerrar-ruta") cerrar(false);
   });
   addEventListener("keydown", e=>{
@@ -131,13 +150,13 @@ const RUTA = (() => {
     e.preventDefault(); e.stopImmediatePropagation(); if(e.repeat)return;
     if(!abierto) abrir();
     else if(["Escape","KeyM","KeyP"].includes(e.code))cerrar(false);
-    else if(["Space","Enter"].includes(e.code))cerrar(true);
+    else if(["Space","Enter"].includes(e.code))confirmar();
     else if(["ArrowRight","KeyD","ArrowDown"].includes(e.code))elegir((elegido+1)%8);
     else if(["ArrowLeft","KeyA","ArrowUp"].includes(e.code))elegir((elegido+7)%8);
   },true);
   function mandoRuta(r){
     if(r(1)||r(9))cerrar(false);
-    else if(r(0))cerrar(true);
+    else if(r(0))confirmar();
     else if(r(15))elegir((elegido+1)%8);
     else if(r(14))elegir((elegido+7)%8);
   }

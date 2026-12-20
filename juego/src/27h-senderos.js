@@ -47,6 +47,8 @@ const SENDEROS=(()=>{
     if(P.portonValle&&!P.jefeValle&&dist(PATIO)>20.5&&dist(VALLE_PORTON)>2.9)return VALLE_PORTON;
     if(P.campana && !P.final){
       if(Math.hypot(J.x+215,J.z+45)<44&&Math.hypot(d[0]+215,d[1]+45)>75)return [-169,-43];
+      // Primero hay que salir de la isla actual, aunque la otra figure antes en la lista.
+      let entrada=null;
       for(let i=0;i<PUENTES_TIERRA.length;i++){
         const {A,B}=PUENTES_TIERRA[i], t=TIERRAS[i];
         if(!t)continue;
@@ -54,8 +56,9 @@ const SENDEROS=(()=>{
         const dx=B[0]-A[0],dz=B[1]-A[1],k=((J.x-A[0])*dx+(J.z-A[1])*dz)/(dx*dx+dz*dz);
         if(k>0 && k<1 && Math.hypot(J.x-A[0]-k*dx,J.z-A[1]-k*dz)<2)return local(...d)?B:A;
         if(local(J.x,J.z)&&!local(...d))return cruzar(B,A);
-        if(!local(J.x,J.z)&&local(...d))return cruzar(A,B);
+        if(!local(J.x,J.z)&&local(...d))entrada=cruzar(A,B);
       }
+      if(entrada)return entrada;
       if(llavesTorre()&&dist(TORRE)>26)return cruzar(acto5.A,acto5.B);
     }
     return d;
@@ -153,7 +156,7 @@ const SENDEROS=(()=>{
     }
     const now=performance.now();
     huellas.visible=false;
-    const buscando=P.campana&&!P.llavePueblo&&Math.hypot(J.x+215,J.z+45)<49;
+    const buscando=P.campana&&!llavesTorre()&&(P.guiaLlave||(!P.llavePueblo&&Math.hypot(J.x+215,J.z+45)<49));
     if (!jugando || cine.activa || pausa || dlg.abierto || enCueva || DUN.dentro || batalla || JEFE.activo || KER.juego ||
         (!buscando&&now>hasta&&(P.papaHablo||P.final)))return;
     if(now>=luego){meta=guia();recorrido=trayectoria(meta);luego=now+185;}
@@ -167,7 +170,7 @@ const SENDEROS=(()=>{
       const sobre=inicio>=0?caminoPapa[Math.min(104,inicio+Math.round(dist*3.16))]:seguir(dist);
       const x=sobre?sobre.x:J.x+dx/L*dist,z=sobre?sobre.z:J.z+dz/L*dist, y=suelo(x,z);
       if(y< -6.9||aguaEn(x,z)||dist>L-.5)break;
-      if(colisiones.some(c=>(x-c.x)**2+(z-c.z)**2<c.r*c.r))break;
+      if(colCerca(x,z).some(c=>(x-c.x)**2+(z-c.z)**2<c.r*c.r))break;
       const onda=Math.sin(t*4-i*1.25);
       m.position.set(x,y+.49+.072*onda,z); m.scale.setScalar(.102+.029*onda);
       m.quaternion.copy(camera.quaternion);m.rotateZ(onda*.15);

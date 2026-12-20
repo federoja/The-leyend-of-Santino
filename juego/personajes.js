@@ -3,7 +3,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { reanimar, fuente } from "./reanimar.js";
-import { vestir, cargarInsignias, reposoNatural, duracionSaludo, adaptarSaludo } from "./elenco.js?v=poses3";
+import { vestir, cargarInsignias, reposoNatural, duracionSaludo, adaptarSaludo, revisionPose } from "./elenco.js?v=poses4";
 import { animarPerritas } from "./perritas.js";
 
 const elenco = [
@@ -100,7 +100,7 @@ const grad=new T.DataTexture(new Uint8Array([166,192,224,245,255]),5,1,T.RedForm
 grad.minFilter=grad.magFilter=T.NearestFilter;grad.needsUpdate=true;
 async function armar(i){
   const [id,h]=elenco[i],perra=i===1||i===2;
-  const revision=["santino","mama","papa"].includes(id)?"?pose=3":"";
+  const version=revisionPose(id), revision=version?"?pose="+version:"";
   const [modelo,ins,quiet,saludo]=await Promise.all([loader.loadAsync(base+id+(perra?"_tripo":"_r")+".glb"+revision),pins,idle,motion]);
   const g=modelo.scene,p=new T.Group(),box=new T.Box3().setFromObject(g),k=h/(box.max.y-box.min.y);
   g.rotation.y=-Math.PI/2;g.position.y=-box.min.y*k;g.scale.setScalar(k);p.add(g);p.userData.modelo=g;

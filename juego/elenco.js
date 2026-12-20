@@ -37,6 +37,13 @@ export async function cargarInsignias(loader) {
   return piezas;
 }
 
+// Mantener la misma revisión del personaje en la aventura y en el álbum.
+export function revisionPose(id){
+  if(["abuelo","abuela","tio","seno","alena","tobias"].includes(id))return 4;
+  if(["santino","mama","papa"].includes(id))return 3;
+  return 0;
+}
+
 // Algunos dedos tenían hasta el 45% de su peso en el torso. Repartir
 // esa influencia entre mano y antebrazo sin mover la pose de reposo.
 function corregirManos(body,toPiv){
@@ -135,7 +142,9 @@ function prepararCara(id,p,body) {
   const smooth=T.MathUtils.smoothstep;
   for(let i=0;i<count;i++){
     body.getVertexPosition(i,q).applyMatrix4(toPiv);
-    if(separar&&q.z<-.012&&Math.abs(q.x)<.37&&q.y>.63){
+    // Evitar que el borde posterior de la manga quede clavado a la mochila.
+    const enEspalda=id==="abuelo"||id==="tio" ? q.z<-.044 || Math.abs(q.x)<.225 : true;
+    if(separar&&enEspalda&&q.z<-.012&&Math.abs(q.x)<.37&&q.y>.63){
       for(let j=0;j<4;j++)if(pesos.getComponent(i,j)>0&&brazo[indices.getComponent(i,j)])
         indices.setComponent(i,j,cuello);
     }
@@ -260,7 +269,7 @@ export function adaptarSaludo(id,clip,quieto){
   if(!clip||!quieto||!perfiles[id])return clip;
   const base=new Map(quieto.tracks.map(track=>[track.name,track]));
   const rot=new T.Quaternion(),ref=new T.Quaternion();
-  const amplitud={papa:.76,mama:.72,abuelo:.68,abuela:.71,tio:.64,seno:.76,martina:.78,alena:.7,ramiro:.8,lennon:.73,tobias:.69,kiosquero:.76}[id]??.72;
+  const amplitud={papa:.76,mama:.72,abuelo:.52,abuela:.71,tio:.54,seno:.76,martina:.78,alena:.7,ramiro:.8,lennon:.73,tobias:.57,kiosquero:.76}[id]??.72;
   clip.tracks=clip.tracks.filter(tr=>tr.name.endsWith('.quaternion'));
   for(const tr of clip.tracks){
     const inicio=base.get(tr.name);
@@ -326,12 +335,14 @@ function movimientoPersonal(id,p){
 export function reposoNatural(g,clip,id) {
   const q=new T.Quaternion();
   // Dejar espacio entre los puños y el buzo o el delantal sin congelar el balanceo.
-  const apertura={santino:.18,papa:.065,mama:.16}[id]??0;
+  const apertura={santino:.18,papa:.065,mama:.16,abuelo:.13,abuela:.12,tio:.08,
+    seno:.14,alena:.15,tobias:.12,martina:.085,lennon:.1,ramiro:.075,kiosquero:.08}[id]??0;
   for(const track of clip.tracks){
     const [key,prop]=track.name.split(".");
     if(prop!=="quaternion")continue;
+    const libre=key.startsWith("L_") && (id==="abuela"||id==="tio") ? 0 : apertura;
     const w=/_Thigh$/.test(key)?.71:/_(Foot|ToeBase)$/.test(key)?.94:/_Calf$/.test(key)?.73:/_Hand$/.test(key)?.57:
-      /_Upperarm$/.test(key)?apertura:/_Forearm$/.test(key)?apertura*.5:0;
+      /_Upperarm$/.test(key)?libre:/_Forearm$/.test(key)?libre*.5:0;
     if (!w) continue;
     const joint=g.getObjectByName(key);
     if(!joint)continue;

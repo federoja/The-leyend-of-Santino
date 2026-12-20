@@ -92,12 +92,14 @@ function destino() {
   }
   if(P.portonValle&&P.tobiasHablo&&P.mancha.length<3)return cerca(acto4.chicos.filter(c=>!P.mancha.includes(c.nombre)));
   if (!P.jefeValle) return !P.portonValle ? VALLE_PORTON : P.tobiasHablo ? PATIO : [acto4.tobias.userData.x, acto4.tobias.userData.z];
-  const local=LAGUNA.destinoLocal();
+  const llave=siguienteLlave();
+  // Al volver de la isla se mantiene la guía del rescate de Michi hasta el muelle.
+  const local=(P.llaveLaguna||llave==="laguna") && LAGUNA.destinoLocal();
   if(local)return local;
   if(DEMO_LAGUNA)return P.enc?.["Lucía"]?.paso===2?null:[228,-49.32];
   if (!llavesTorre()) {
-    if (!P.llavePueblo) { const e = MAS.ENC.find((q) => q.nombre === "Juana"), st = P.enc.Juana; if (!st || !st.paso || st.tengo.length >= 3) return [e.x, e.z]; return cerca(e.cosas.filter((c) => !st.tengo.includes(c.i))) || [e.x, e.z]; }
-    return [LC[0] + 1.5, LC[1] - 1];
+    if (llave==="pueblo") { const e = MAS.ENC.find((q) => q.nombre === "Juana"), st = P.enc.Juana; if (!st || !st.paso || st.tengo.length >= 3) return [e.x, e.z]; return cerca(e.cosas.filter((c) => !st.tengo.includes(c.i))) || [e.x, e.z]; }
+    return [228,-49.32];
   }
   if (!P.final) return DUN.PUERTA;
   return null;

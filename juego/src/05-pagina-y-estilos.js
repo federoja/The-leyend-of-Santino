@@ -106,7 +106,7 @@ document.body.insertAdjacentHTML("beforeend", `
     <b class="chispa" style="left:31vw;top:5vh">✦</b><b class="chispa" style="left:66vw;top:8vh;animation-delay:.5s">✦</b><b class="chispa" style="left:72vw;top:30vh;animation-delay:1s">✦</b><b class="chispa" style="left:27vw;top:34vh;animation-delay:.8s">✦</b>
     <img id="m-heroes" src="menu/heroes.webp" alt="">
     <a id="ver-cuento" href="?cine" aria-label="Ver cuento sin guardar la partida"><img src="hud/ret_chispa.webp" alt="">Ver cuento</a>
-    <a id="album-elenco" href="personajes.html?v=poses3"><img src="hud/ret_santino.webp" alt="">Personajes</a>
+    <a id="album-elenco" href="personajes.html?v=poses4"><img src="hud/ret_santino.webp" alt="">Personajes</a>
     <div id="m-escena">
     <img id="m-logo" src="menu/logo.webp" alt="The Legend of Santino">
     <div class="m-pantalla ver" id="m-principal">

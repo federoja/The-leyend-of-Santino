@@ -29,7 +29,7 @@ function pintarEstrellas() {
     : !P.capa ? (LISTO.abuela() ? "🧶 Llevale la lana a la abuela" : "🧶 Mandá a Lola a la huerta")
     : !P.reloj ? "🔢 Pisá las piedras: 1, 2, 3, 4"
     : !P.fin1 ? "🎉 ¡Tenés todo!"
-    : !P.vioEstrella ? "⭐ ¿Qué cayó del cielo? Andá a ver"
+    : !P.vioEstrella && !P.martinaHablo ? "⭐ ¿Qué cayó del cielo? Andá a ver"
     : !P.martinaHablo ? (J.x < -112 ? "✏️ Hablá con Martina" : "✏️ Cruzá el puente de lápices")
     : !P.lapiz ? (!P.martinaVocales ? (P.vocales.length >= 5 ? "✏️ Volvé con Martina" : `✏️ Buscá las vocales: ${P.vocales.length} de 5`)
       : !franHecho() ? (!(P.enc.Fran && P.enc.Fran.paso) ? "📄 Hablá con Fran, entre los lápices" : P.enc.Fran.tengo.length >= 4 ? "📄 Llevale las hojas a Fran" : `📄 Buscá las hojas de Fran: ${P.enc.Fran.tengo.length} de 4`)
@@ -38,9 +38,10 @@ function pintarEstrellas() {
       : P.numRobados && !P.jefeMontana ? "⚔️ Ganale al Borrón Gigante y recuperá los números" : `🔢 Juntá los números: ${P.nums.length} de 10`)
     : !P.jefeValle ? (!P.portonValle ? "🗝️ Abrí el portón del Valle del Recreo" : !P.tobiasHablo ? "🛝 Buscá a Tobías en el Valle del Recreo"
       : P.mancha.length < 3 ? `🏃 Jugá a la mancha: ${P.mancha.length} de 3` : "⚔️ Ganale al Trompo Loco")
-    : P.campana&&Math.hypot(J.x-262,J.z+48)<49&&LAGUNA.pista() ? LAGUNA.pista()
+    : P.campana&&(P.llaveLaguna||siguienteLlave()==="laguna")&&LAGUNA.pista() ? LAGUNA.pista()
     : DEMO_JUANA&&P.llavePueblo ? "🗝️ ¡Juana te dio la llave azul!"
-    : !P.llavePueblo&&!llavesTorre()&&Math.hypot(J.x+215,J.z+45)<67 ? PUEBLO.pista()
+    : siguienteLlave()==="pueblo"&&Math.hypot(J.x+215,J.z+45)<67 ? PUEBLO.pista()
+    : !llavesTorre() && P.guiaLlave ? (siguienteLlave()==="laguna" ? "🗝️ Llave rosa · Buscá a Lucía en la Laguna" : "🗝️ Llave azul · Buscá a Juana en el Pueblo")
     : !llavesTorre() ? `🗝️ Llaves de la torre: ${P.llavePueblo ? "✅" : "⬜"} pueblo · ${P.llaveLaguna ? "✅" : "⬜"} laguna`
     : !P.final ? (window.__batalla ? PLAZA.objetivo() : ((window.__DUN && window.__DUN.objetivo()) || "🔔 Cruzá el puente de arcoíris a la torre"))
     : `⭐ Juntá estrellas para el kiosco: ${J.estrellas}`);
