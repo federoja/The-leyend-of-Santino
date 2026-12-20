@@ -323,12 +323,15 @@ function movimientoPersonal(id,p){
 
 // Los clips de reposo llegaron con piernas que se cruzaban y los pies hacia adentro.
 // Conservamos la respiración del clip. En las piernas se interpola hacia el apoyo del rig.
-export function reposoNatural(g,clip) {
+export function reposoNatural(g,clip,id) {
   const q=new T.Quaternion();
+  // Dejar espacio entre los puños y el buzo o el delantal sin congelar el balanceo.
+  const apertura={santino:.18,papa:.065,mama:.16}[id]??0;
   for(const track of clip.tracks){
     const [key,prop]=track.name.split(".");
     if(prop!=="quaternion")continue;
-    const w=/_Thigh$/.test(key)?.71:/_(Foot|ToeBase)$/.test(key)?.94:/_Calf$/.test(key)?.73:/_Hand$/.test(key)?.57:0;
+    const w=/_Thigh$/.test(key)?.71:/_(Foot|ToeBase)$/.test(key)?.94:/_Calf$/.test(key)?.73:/_Hand$/.test(key)?.57:
+      /_Upperarm$/.test(key)?apertura:/_Forearm$/.test(key)?apertura*.5:0;
     if (!w) continue;
     const joint=g.getObjectByName(key);
     if(!joint)continue;

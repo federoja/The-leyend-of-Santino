@@ -306,7 +306,7 @@ function actualizar(dt, t) {
   else if (enCueva && cueva.empuja > 0 && acciones.empujar) {
     gestoT=0; animar("empujar", false, .13);
   }
-  else if (vel > 0.1) { gestoT = 0; andar(vel); }
+  else if (vel > 0.1) { gestoT = 0; andar(vel,dt); }
   else if (gestoT > 0) animar(gesto);
   else if (acciones.charla && !cine.activa && dlg.abierto && elDlgQuien.textContent === "Santino") animar("charla", false, 0.25);
   else if (acciones.quieto) animar("quieto", false, 0.25);

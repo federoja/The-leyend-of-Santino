@@ -81,15 +81,22 @@ const HUESOS = (() => {
       }
       if (enAire && S.alto <= 0.03) S.vEstira += 2.6;                 // despega: se estira
       if (enAire) S.pico = Math.max(S.pico || 0, J.alto);
-      if (!enAire && S.alto > 0.03 && S.pico > 0.25) S.vEstira -= 3.4; // aterriza: se aplasta (segun lo alto que llego)
+      if (!enAire && S.alto > 0.03 && S.pico > 0.25) S.vEstira -= Math.min(3.3,1.1+S.pico*1.35);
       if (!enAire) S.pico = 0;
-      S.vEstira += (-S.estira * 150 - S.vEstira * 13) * real; S.estira += S.vEstira * real;
-      S.estira = Math.max(-0.3, Math.min(0.3, S.estira));
+      // El resorte no debe dar un tirón al recuperar la pestaña.
+      const paso = Math.min(real,.05);
+      S.vEstira += (-S.estira * 150 - S.vEstira * 13) * paso; S.estira += S.vEstira * paso;
+      S.estira = Math.max(-.14, Math.min(.14, S.estira));
       S.aire += ((enAire ? 1 : 0) - S.aire) * k(14);
       const mov = dt > 0 ? Math.hypot(J.x - S.x, J.z - S.z) / dt : 0, giro = dt > 0 ? difAng(J.rumbo, S.rumbo) / dt : 0;
-      S.inclina += ((mov > 5.2 ? 0.16 : mov > 0.5 ? 0.05 : 0) - S.inclina) * k(8);
+      const ritmo = THREE.MathUtils.smoothstep(mov,0,6.4);
+      S.inclina += (.09*ritmo - S.inclina) * (1-Math.exp(-9*paso));
       S.rolido += (Math.max(-0.22, Math.min(0.22, -giro * 0.05)) * (mov > 0.5 ? 1 : 0) - S.rolido) * k(8);
-      santino.rotation.x = S.inclina + S.aire * -0.12; santino.rotation.z = S.rolido;
+      // Acompañar la trayectoria y el contacto de la espada sin alterar el alcance.
+      const vuelo = J.planea ? .09 : -.1*Math.tanh(J.vy*.32);
+      const golpe = J.ataque>0 ? Math.sin(Math.PI*Math.min(1,(J.durAtq-J.ataque)/.4)) : 0;
+      santino.rotation.x = S.inclina + S.aire*vuelo + .085*golpe;
+      santino.rotation.z = S.rolido + (J.combo===1?-.055:.055)*golpe;
       santino.scale.set(1 - S.estira * 0.5, 1 + S.estira, 1 - S.estira * 0.5);
       const a = S.aire;
       if (a > 0.01 && J.ataque <= 0 && !acciones.saltar) {
@@ -101,7 +108,7 @@ const HUESOS = (() => {
       // la espada se bambolea un poco al arrancar, frenar y girar (resorte), salvo cuando pega
       const acel = dt > 0 ? (mov - S.vel) / dt : 0; S.vel = mov;
       const empuje = J.ataque > 0 || J.giro > 0 ? 0 : Math.max(-0.5, Math.min(0.5, -acel * 0.012 + giro * 0.02));
-      S.vEsp += ((empuje - S.esp) * 90 - S.vEsp * 7) * real; S.esp += S.vEsp * real; S.esp = Math.max(-0.45, Math.min(0.45, S.esp));
+      S.vEsp += ((empuje - S.esp) * 90 - S.vEsp * 7) * paso; S.esp += S.vEsp * paso; S.esp = Math.max(-0.45, Math.min(0.45, S.esp));
       if (espada.parent && espada.userData.q0) { qEsp.setFromAxisAngle(ejeEsp, S.esp); espada.quaternion.copy(espada.userData.q0).multiply(qEsp); }
       CAPA.tick(real, t, mov, S.aire);
       S.rumbo = J.rumbo; S.alto = J.alto; S.x = J.x; S.z = J.z;
@@ -180,6 +187,7 @@ function ponerCamara(dt, t) {
   if (!CAMS.ok || salto) {
     Object.assign(CAMS, { ok: true, yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, cx: J.x, cz: J.z, my: py, vx: 0, vz: 0, vy: 0, lx: 0, lz: 0, bache: 0, vBache: 0, alto: J.alto, agarre: salto ? 200 : 5 });
     CAMS.piso = (enCueva ? CUE.y : hT(J.x, J.z)) + 0.5;
+    CAMS.radioLibre = cam.dist;
   }
   CAMS.jx = J.x; CAMS.jz = J.z;
   CAMS.agarre += (200 - CAMS.agarre) * amort(1.5);
@@ -210,25 +218,35 @@ function ponerCamara(dt, t) {
   // Acercar la cámara frente a una copa baja o un tronco sin atravesarlo.
   const dxCam=Math.sin(CAMS.yaw), dzCam=Math.cos(CAMS.yaw);
   let libreCam=h;
-  if(!enCueva && ((J.x < -86 && J.z < -150 && J.z > -269)||Math.hypot(J.x-262,J.z+48)<46||Math.hypot(J.x+215,J.z+45)<49||Math.hypot(J.x-62,J.z+128)<23)){
+  if(!enCueva && jugando){
+    // El mismo árbol puede aparecer en varias celdas del tramo. Evaluarlo una sola vez.
+    const vistos = CAMS.vistos ??= new Set();
+    vistos.clear();
     for(let i=0;i<=Math.ceil(h);i++){
       for(const c of colCerca(CAMS.cx+dxCam*i,CAMS.cz+dzCam*i)){
-        if(c.tope!==undefined&&py>c.tope)continue;
+        if(vistos.has(c))continue;
+        vistos.add(c);
+        if(c.r<=0 || c.tipo==="roca" || (c.tope!==undefined&&py>c.tope))continue;
         const dx=c.x-CAMS.cx,dz=c.z-CAMS.cz,proy=dx*dxCam+dz*dzCam;
         if(proy<=0)continue;
-        const margen=c.r+(c.tipo==="arbol" ? .63 : .28),d2=margen*margen-(dx*dzCam-dz*dxCam)**2;
-        if(d2>0)libreCam=Math.min(libreCam,Math.max(1.08,proy-Math.sqrt(d2)));
+        const margen=c.r+(c.tipo==="arbol" ? .54 : .28), lateral=Math.abs(dx*dzCam-dz*dxCam);
+        if(lateral>=margen)continue;
+        const limite=Math.max(1.08,proy-Math.sqrt(margen*margen-lateral*lateral));
+        // Suavizar el roce lateral sin atravesar el tronco al girar.
+        const roce=THREE.MathUtils.smoothstep(lateral,c.r+.07,margen);
+        libreCam=Math.min(libreCam,limite+(h-limite)*roce);
       }
     }
   }
-  CAMS.libreBosque=Math.min(libreCam,(CAMS.libreBosque??h)+dt*6);
-  const radioCam=CAMS.libreBosque;
+  // Retirar la cámara despacio al dejar atrás una pared.
+  const radioCam=CAMS.radioLibre=Math.min(libreCam,CAMS.radioLibre+(h-CAMS.radioLibre)*amort(4.5));
   let cx=CAMS.cx+dxCam*radioCam,cz=CAMS.cz+dzCam*radioCam;
   if (enCueva) { cx = Math.min(CUE.x + 5.1, Math.max(CUE.x - 5.1, cx)); cz = Math.min(CUE.z + 6.8, cz); }
   // el piso debajo de la camara: si sube, sube enseguida; si baja, baja suave
   const piso = (enCueva ? CUE.y : hT(cx, cz)) + 0.5;
   CAMS.piso = piso > CAMS.piso ? piso : CAMS.piso + (piso - CAMS.piso) * amort(5);
   let cy = Math.max(CAMS.my + Math.sin(CAMS.pitch) * CAMS.dist, CAMS.piso) + CAMS.bache;
+  if(!enCueva && radioCam<2.2)cy+=.57*(1-THREE.MathUtils.smoothstep(radioCam,1.08,2.2));
   if (enCueva) cy = Math.min(CUE.y + 6.6, cy);
   const k = Math.min(1, amort(CAMS.agarre));
   camera.position.x += (cx - camera.position.x) * k;

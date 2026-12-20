@@ -1,5 +1,5 @@
 // ---------- personajes ----------
-import {cargarInsignias, vestir, reposoNatural, duracionSaludo, adaptarSaludo} from "./elenco.js";
+import {cargarInsignias, vestir, reposoNatural, duracionSaludo, adaptarSaludo} from "./elenco.js?v=poses3";
 const retratosVivos = new Map();
 const MODELOS = "../vista-previa/modelos/";
 const loader = new GLTFLoader();
@@ -9,7 +9,7 @@ loader.setMeshoptDecoder(MeshoptDecoder);
 const LIVIANO = /[?&]liviano=1/.test(location.search) || (navigator.deviceMemory !== undefined && navigator.deviceMemory <= 4) ||
   ((/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) && devicePixelRatio < 3);
 const CON_LIVIANO = new Set(["kira_tripo", "lola_tripo", "bosque_a_j", "bosque_b_j"]);
-const texturaGLB = file => MODELOS + file + ".glb?v=atlas2";
+const texturaGLB = file => MODELOS + file + ".glb?v=atlas2" + (["santino_r","mama_r","papa_r"].includes(file)?"&pose=3":"");
 const archivo = file => texturaGLB(file + (LIVIANO && CON_LIVIANO.has(file) ? "_m" : ""));
 // en modo liviano toda textura de modelo se achica a 512 al cargarla (KayKit, personajes, monstruos):
 // el iPhone 11 pinta de negro lo que ya no le entra en la memoria de video
@@ -144,7 +144,7 @@ const acciones = {};
       corr.addScaledVector(arriba, -corr.dot(arriba));
       for (let i = 0; i < n; i++) { v[i * 3] -= corr.x; v[i * 3 + 1] -= corr.y; v[i * 3 + 2] -= corr.z; }
     }
-    if (nombre === "quieto") reposoNatural(santino,clip);
+    if (nombre === "quieto") reposoNatural(santino,clip,"santino");
     acciones[nombre] = mixer.clipAction(clip);
   }
   if (acciones.espada) { acciones.espada.setLoop(THREE.LoopOnce, 1); acciones.espada.clampWhenFinished = true; }
@@ -181,7 +181,12 @@ function animar(nombre, deNuevo = false, fundido = 0.16) {
   if (!nombre || (nombre === animActual && !deNuevo)) return;
   const nueva = acciones[nombre];
   if (nombre === animActual) { nueva.reset().play(); return; }
+  const paso = n => n==="caminar" || n==="correr";
+  const anterior = acciones[animActual];
+  const fase = anterior && paso(animActual) && paso(nombre)
+    ? anterior.time / anterior.getClip().duration : 0;
   nueva.reset().fadeIn(fundido).play();
+  if (fase) nueva.time = fase * nueva.getClip().duration;
   if (animActual) acciones[animActual].fadeOut(fundido);
   animActual = nombre;
 }
@@ -193,12 +198,16 @@ let gesto = null, gestoT = 0; // festejo o saludo que Santino hace parado
 // Hasta ~2 m/s camina; mas rapido trota (con un margen para que no salte de uno al otro con la palanca a medias).
 const PASO_NATURAL = { caminar: 0.3, correr: 1.75 };
 let trota = false;
-function andar(vel) {
+function andar(vel, dt) {
   trota = J.corre || (trota ? vel > 1.85 : vel > 2.15);
   const nombre = trota ? "correr" : "caminar";
-  animar(nombre);
+  const arranca = animActual!=="caminar" && animActual!=="correr";
+  animar(nombre, false, arranca ? .12 : .18);
   const a = acciones[nombre];
-  if (a) a.timeScale = Math.min(trota ? 4 : 3.2, Math.max(0.6, vel / PASO_NATURAL[nombre]));
+  if (a) {
+    const ritmo = Math.min(trota ? 3.65 : 3.2, Math.max(.65, vel / PASO_NATURAL[nombre]));
+    a.timeScale += (ritmo-a.timeScale)*(arranca?1:1-Math.exp(-16*dt));
+  }
 }
 function gesticular(nombre, seg = 1.4) { if (acciones[nombre]) { gesto = nombre; gestoT = seg; aTiempo(nombre, seg); animar(nombre, true, 0.2); } }
 
@@ -242,7 +251,7 @@ await Promise.all(FIJOS.map(async ([file, nombre, altura, x, z, clave]) => {
   const cartelito = etiqueta(nombre); cartelito.position.y = altura + 0.3; p.add(cartelito);
   if (clipNPC && p.getObjectByName("Hip")) {
     const m = new THREE.AnimationMixer(p.userData.modelo);
-    const a = m.clipAction(reposoNatural(p.userData.modelo,clipNPC.clone())); a.time = Math.random() * 2; a.timeScale = 0.8 + Math.random() * 0.3; a.play();
+    const a = m.clipAction(reposoNatural(p.userData.modelo,clipNPC.clone(),file)); a.time = Math.random() * 2; a.timeScale = 0.8 + Math.random() * 0.3; a.play();
     mixers.push(m);
     p.userData.acc = { quieto: a }; for (const k in suyas) if (suyas[k]) p.userData.acc[k] = m.clipAction(suyas[k]);
     if (ola) { p.userData.ola = m.clipAction(adaptarSaludo(file,ola,a.getClip())); p.userData.ola.setLoop(THREE.LoopOnce, 1); p.userData.ola.clampWhenFinished = true; }

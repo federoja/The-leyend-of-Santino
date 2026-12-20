@@ -107,6 +107,79 @@ const CUENTO = (() => {
     colisiones.push({x,z,r:.12});
   }
   postes.armar(campo);
+  // Detalles del paisaje. Una tanda por región, sin agregar obstáculos al camino.
+  const alpino=lote(), prisma=new THREE.CylinderGeometry(.68,1,1,5), hielo=new THREE.ConeGeometry(.68,1,5);
+  for(const [x,z,k] of [[134,-174,.85],[141,-173,.66],[143,-180,.57],[146,-177,.83],
+    [152,-182,.9],[158,-183,1],[161,-188,.72],[162,-198,1.16],[155,-205,.92],
+    [148,-212,1.25],[138,-213,1.14],[131,-209,1.3],[122,-201,.92],[121,-188,.75],[131,-178,.76]]){
+    alpino.pieza(bola,0x97c4df,x,COTA+.043,z,1.27*k,.22*k,.93*k);
+    alpino.pieza(bola,0xfaffff,x,COTA+.12*k,z,1.18*k,.32*k,.91*k);
+    for(const [i,l] of [-1,0,1].entries()){
+      const a=-l*.39, alto=k*[.68,1.21,.82][i], ancho=k*(i===1?.245:.18);
+      const px=x+l*k*.36,pz=z+(i===1?-.18:.1)*k;
+      alpino.pieza(prisma,[0x559fdb,0x54c5ed,0x887dd3][i],px,COTA+.23*k+alto*.36,pz,
+        ancho,alto*.8,ancho,0,i,a);
+      alpino.pieza(hielo,[0x98e8ff,0xc9fcff,0xc3beff][i],px-Math.sin(a)*alto*.55,
+        COTA+.23*k+alto*(.36+.55*Math.cos(a)),pz,ancho,alto*.31,ancho,0,i,a);
+    }
+    for(let i=0;i<3;i++)alpino.pieza(bola,0xf6fdff,x+(i-1)*.43*k,COTA+.22*k,z+.37*k,.34*k,.21*k,.35*k);
+  }
+  const cristales=alpino.armar(acto3.meseta,false);
+
+  // Nenúfares pequeños en las orillas, fuera de la fila de hojas numeradas.
+  const jardin=lote(), hoja=new THREE.CylinderGeometry(1,.9,1,18,1,false,.14,2*pi-.36);
+  for(const [i,[u,v]] of [[-30,4],[-29,-4.6],[-26,-5.2],[-24,5],[-19,-4.8],[-15,5.2],
+    [-11,-6],[-8,4.8],[2,-7],[7,1],[3,8],[-6,-5]].entries()){
+    const x=LC[0]+u,z=LC[1]+v,y=AGUA+.076,k=.77+(i%3)*.14;
+    jardin.pieza(hoja,0x269b82,x,y,z,.77*k,.084,.62*k,0,i*1.8);
+    jardin.pieza(hoja,0x80c86b,x+.84,y-.015,z+.58,.48,.066,.4,0,i-.7);
+    for(let j=0;j<12;j++){
+      const a=j*2.4,r=j<7?.23:.13;
+      jardin.pieza(bola,j<7?(i%2?0xfa77aa:0xb6a6fa):0xffe5ec,x+r*Math.sin(a),y+(j<7?.13:.21),z+r*Math.cos(a),
+        .117,.078,j<7?.27:.19,-.44,a,0);
+    }
+    jardin.pieza(bola,0xffb331,x,y+.255,z,.145,.126,.145);
+  }
+  const nenufares=jardin.armar(scene,false);
+
+  // Mariposas de papel. Las dos alas comparten geometría y giran sobre el lomo.
+  const ala=lote();
+  for(const [x,z,w,h] of [[.115,.052,.127,.092],[.079,-.067,.086,.073]]){
+    ala.pieza(bola,0x352946,x,0,z,w,.019,h,0,-.34);
+    ala.pieza(bola,0xfffaf1,x,.004,z,w*.84,.021,h*.81,0,-.34);
+  }
+  ala.pieza(bola,0x47354e,.165,.018,.058,.035,.01,.033);
+  ala.pieza(bola,0x281b37,0,0,0,.019,.019,.11);
+  const patronAla=ala.armar(new THREE.Group(),false);
+  const vuelos=[[-2,1.5],[2.1,-2.4],[-3,-8],[4,-19],[-6,-30],[6,-45],[-5,-62],
+    [-120,-180],[-125,-183],[-135,-192],[-147,-218],[-138,-223],[-154,-206]];
+  const alas=new THREE.InstancedMesh(patronAla.geometry,patronAla.material,vuelos.length*2);
+  alas.frustumCulled=false;scene.add(alas);
+  const pocaAnimacion=matchMedia("(prefers-reduced-motion: reduce)");
+  function paisaje(t){
+    const {x,z}=camera.position;
+    cristales.visible=Math.hypot(x-142,z+192)<73;
+    nenufares.visible=Math.hypot(x-LC[0],z-LC[1])<72;
+    if(pocaAnimacion.matches)t=0;
+    nenufares.position.y=.017*Math.sin(t*1.84);
+    let n=0;
+    for(let i=0;i<vuelos.length;i++){
+      const [u,v]=vuelos[i];
+      if((x-u)**2+(z-v)**2>(LIVIANO?17:29)**2)continue;
+      const a=t*(.76+i%3*.13)+i*2.4;
+      forma.position.set(u+Math.sin(a)*.87,hT(u,v)+.96+.23*Math.sin(a*2.7),v+.57*Math.sin(2*a));
+      const rumbo=Math.atan2(.87*Math.cos(a),1.14*Math.cos(2*a));
+      const angulo=.63+.58*Math.sin(t*18+i);
+      for(const giro of [angulo,pi-angulo]){
+        forma.rotation.set(.17*Math.cos(a),rumbo,giro,"YXZ");
+        forma.scale.setScalar(.84);forma.updateMatrix();
+        alas.setMatrixAt(n,forma.matrix);
+        alas.setColorAt(n++,tono.set([0xffac23,0x47dcff,0xff699b,0xc091ff][i%4]));
+      }
+    }
+    alas.count=n;alas.visible=n>0;
+    if(n){alas.instanceMatrix.needsUpdate=true;alas.instanceColor.needsUpdate=true;}
+  }
   // Sombras de contacto suaves bajo personajes, incluso en calidad baja.
   const sombra=pintura(64,64,2,(c)=>{
     const gr=c.createRadialGradient(32,32,0,32,32,31);
@@ -117,6 +190,8 @@ const CUENTO = (() => {
   pies.frustumCulled=false; scene.add(pies);
   const actores=[J,PK,PL];
   function tick(t,dt) {
+    paisaje(t);
+    forma.rotation.order="XYZ";
     campo.visible=!enCueva && !DUN.dentro && cine.lugar!=="sala" && cine.lugar!=="cueva" && Math.hypot(camera.position.x,camera.position.z+44)<143;
     if(campo.visible){
       cinta.rotation.x=Math.sin(t*1.85)*.043;

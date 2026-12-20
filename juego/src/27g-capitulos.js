@@ -60,6 +60,11 @@ const RUTA = (() => {
     #pagina div {font:700 clamp(22px,4.1vw,52px)/1.2 Georgia,serif;-webkit-text-stroke:.5px #442535;}
     #pagina img {display:block;margin:0 auto 3px;width:12vh;height:12vh;object-fit:contain;filter:drop-shadow(0 4px 4px #33133799)}
     #rotulo {top:1.5vh; font-size:clamp(13px,3.9vh,23px);}
+    body:not(.cine) #rotulo {
+      top:calc(55px * var(--k)); margin:auto; width:fit-content; max-width:58vw;
+      background:#17324bea; color:#fff5cf; border:1px solid #ffda8d; border-radius:1.2em;
+      padding:.24em .9em; font-size:clamp(12px,3.4vh,19px); text-shadow:0 1px 2px #17223e;
+    }
     #hud[data-paso] #b-pausa {right:15%}
     #hud.conmapa #ir-ruta span {padding:.24em .46em;}
     body.cine #saltar {display:none}

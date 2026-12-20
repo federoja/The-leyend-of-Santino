@@ -925,7 +925,7 @@ document.body.insertAdjacentHTML("beforeend", `
     <b class="chispa" style="left:31vw;top:5vh">✦</b><b class="chispa" style="left:66vw;top:8vh;animation-delay:.5s">✦</b><b class="chispa" style="left:72vw;top:30vh;animation-delay:1s">✦</b><b class="chispa" style="left:27vw;top:34vh;animation-delay:.8s">✦</b>
     <img id="m-heroes" src="menu/heroes.webp" alt="">
     <a id="ver-cuento" href="?cine" aria-label="Ver cuento sin guardar la partida"><img src="hud/ret_chispa.webp" alt="">Ver cuento</a>
-    <a id="album-elenco" href="personajes.html"><img src="hud/ret_santino.webp" alt="">Personajes</a>
+    <a id="album-elenco" href="personajes.html?v=poses3"><img src="hud/ret_santino.webp" alt="">Personajes</a>
     <div id="m-escena">
     <img id="m-logo" src="menu/logo.webp" alt="The Legend of Santino">
     <div class="m-pantalla ver" id="m-principal">
@@ -1328,7 +1328,7 @@ function tw(dur, fn) { return new Promise((res) => tweens.push({ t: 0, dur, fn, 
 const suave = (k) => k * k * (3 - 2 * k);
 
 // ---------- personajes ----------
-import {cargarInsignias, vestir, reposoNatural, duracionSaludo, adaptarSaludo} from "./elenco.js";
+import {cargarInsignias, vestir, reposoNatural, duracionSaludo, adaptarSaludo} from "./elenco.js?v=poses3";
 const retratosVivos = new Map();
 const MODELOS = "../vista-previa/modelos/";
 const loader = new GLTFLoader();
@@ -1338,7 +1338,7 @@ loader.setMeshoptDecoder(MeshoptDecoder);
 const LIVIANO = /[?&]liviano=1/.test(location.search) || (navigator.deviceMemory !== undefined && navigator.deviceMemory <= 4) ||
   ((/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) && devicePixelRatio < 3);
 const CON_LIVIANO = new Set(["kira_tripo", "lola_tripo", "bosque_a_j", "bosque_b_j"]);
-const texturaGLB = file => MODELOS + file + ".glb?v=atlas2";
+const texturaGLB = file => MODELOS + file + ".glb?v=atlas2" + (["santino_r","mama_r","papa_r"].includes(file)?"&pose=3":"");
 const archivo = file => texturaGLB(file + (LIVIANO && CON_LIVIANO.has(file) ? "_m" : ""));
 // en modo liviano toda textura de modelo se achica a 512 al cargarla (KayKit, personajes, monstruos):
 // el iPhone 11 pinta de negro lo que ya no le entra en la memoria de video
@@ -1473,7 +1473,7 @@ const acciones = {};
       corr.addScaledVector(arriba, -corr.dot(arriba));
       for (let i = 0; i < n; i++) { v[i * 3] -= corr.x; v[i * 3 + 1] -= corr.y; v[i * 3 + 2] -= corr.z; }
     }
-    if (nombre === "quieto") reposoNatural(santino,clip);
+    if (nombre === "quieto") reposoNatural(santino,clip,"santino");
     acciones[nombre] = mixer.clipAction(clip);
   }
   if (acciones.espada) { acciones.espada.setLoop(THREE.LoopOnce, 1); acciones.espada.clampWhenFinished = true; }
@@ -1510,7 +1510,12 @@ function animar(nombre, deNuevo = false, fundido = 0.16) {
   if (!nombre || (nombre === animActual && !deNuevo)) return;
   const nueva = acciones[nombre];
   if (nombre === animActual) { nueva.reset().play(); return; }
+  const paso = n => n==="caminar" || n==="correr";
+  const anterior = acciones[animActual];
+  const fase = anterior && paso(animActual) && paso(nombre)
+    ? anterior.time / anterior.getClip().duration : 0;
   nueva.reset().fadeIn(fundido).play();
+  if (fase) nueva.time = fase * nueva.getClip().duration;
   if (animActual) acciones[animActual].fadeOut(fundido);
   animActual = nombre;
 }
@@ -1522,12 +1527,16 @@ let gesto = null, gestoT = 0; // festejo o saludo que Santino hace parado
 // Hasta ~2 m/s camina; mas rapido trota (con un margen para que no salte de uno al otro con la palanca a medias).
 const PASO_NATURAL = { caminar: 0.3, correr: 1.75 };
 let trota = false;
-function andar(vel) {
+function andar(vel, dt) {
   trota = J.corre || (trota ? vel > 1.85 : vel > 2.15);
   const nombre = trota ? "correr" : "caminar";
-  animar(nombre);
+  const arranca = animActual!=="caminar" && animActual!=="correr";
+  animar(nombre, false, arranca ? .12 : .18);
   const a = acciones[nombre];
-  if (a) a.timeScale = Math.min(trota ? 4 : 3.2, Math.max(0.6, vel / PASO_NATURAL[nombre]));
+  if (a) {
+    const ritmo = Math.min(trota ? 3.65 : 3.2, Math.max(.65, vel / PASO_NATURAL[nombre]));
+    a.timeScale += (ritmo-a.timeScale)*(arranca?1:1-Math.exp(-16*dt));
+  }
 }
 function gesticular(nombre, seg = 1.4) { if (acciones[nombre]) { gesto = nombre; gestoT = seg; aTiempo(nombre, seg); animar(nombre, true, 0.2); } }
 
@@ -1571,7 +1580,7 @@ await Promise.all(FIJOS.map(async ([file, nombre, altura, x, z, clave]) => {
   const cartelito = etiqueta(nombre); cartelito.position.y = altura + 0.3; p.add(cartelito);
   if (clipNPC && p.getObjectByName("Hip")) {
     const m = new THREE.AnimationMixer(p.userData.modelo);
-    const a = m.clipAction(reposoNatural(p.userData.modelo,clipNPC.clone())); a.time = Math.random() * 2; a.timeScale = 0.8 + Math.random() * 0.3; a.play();
+    const a = m.clipAction(reposoNatural(p.userData.modelo,clipNPC.clone(),file)); a.time = Math.random() * 2; a.timeScale = 0.8 + Math.random() * 0.3; a.play();
     mixers.push(m);
     p.userData.acc = { quieto: a }; for (const k in suyas) if (suyas[k]) p.userData.acc[k] = m.clipAction(suyas[k]);
     if (ola) { p.userData.ola = m.clipAction(adaptarSaludo(file,ola,a.getClip())); p.userData.ola.setLoop(THREE.LoopOnce, 1); p.userData.ola.clampWhenFinished = true; }
@@ -2507,7 +2516,8 @@ const CAPA = (() => {
     if (!malla.visible) return;
     const rapido = Math.min(1, vel / 6.4);
     const quiere = 0.12 + rapido * 0.95 + (J.planea ? 1.15 : 0) + (aire > 0.5 && J.vy < 0 ? 0.45 : 0);
-    R.v += ((quiere - R.ang) * 60 - R.v * 6) * real; R.ang = Math.max(0, Math.min(1.5, R.ang + R.v * real));
+    const paso=Math.min(real,.05);
+    R.v += ((quiere - R.ang) * 60 - R.v * 8) * paso; R.ang = Math.max(0, Math.min(1.5, R.ang + R.v * paso));
     armar(t, Math.min(1, rapido * 1.3 + (J.planea ? 1 : 0)));
   }
   return { tick, malla };
@@ -9169,6 +9179,11 @@ const RUTA = (() => {
     #pagina div {font:700 clamp(22px,4.1vw,52px)/1.2 Georgia,serif;-webkit-text-stroke:.5px #442535;}
     #pagina img {display:block;margin:0 auto 3px;width:12vh;height:12vh;object-fit:contain;filter:drop-shadow(0 4px 4px #33133799)}
     #rotulo {top:1.5vh; font-size:clamp(13px,3.9vh,23px);}
+    body:not(.cine) #rotulo {
+      top:calc(55px * var(--k)); margin:auto; width:fit-content; max-width:58vw;
+      background:#17324bea; color:#fff5cf; border:1px solid #ffda8d; border-radius:1.2em;
+      padding:.24em .9em; font-size:clamp(12px,3.4vh,19px); text-shadow:0 1px 2px #17223e;
+    }
     #hud[data-paso] #b-pausa {right:15%}
     #hud.conmapa #ir-ruta span {padding:.24em .46em;}
     body.cine #saltar {display:none}
@@ -9575,7 +9590,7 @@ function actualizar(dt, t) {
   else if (enCueva && cueva.empuja > 0 && acciones.empujar) {
     gestoT=0; animar("empujar", false, .13);
   }
-  else if (vel > 0.1) { gestoT = 0; andar(vel); }
+  else if (vel > 0.1) { gestoT = 0; andar(vel,dt); }
   else if (gestoT > 0) animar(gesto);
   else if (acciones.charla && !cine.activa && dlg.abierto && elDlgQuien.textContent === "Santino") animar("charla", false, 0.25);
   else if (acciones.quieto) animar("quieto", false, 0.25);
@@ -11392,6 +11407,79 @@ const CUENTO = (() => {
     colisiones.push({x,z,r:.12});
   }
   postes.armar(campo);
+  // Detalles del paisaje. Una tanda por región, sin agregar obstáculos al camino.
+  const alpino=lote(), prisma=new THREE.CylinderGeometry(.68,1,1,5), hielo=new THREE.ConeGeometry(.68,1,5);
+  for(const [x,z,k] of [[134,-174,.85],[141,-173,.66],[143,-180,.57],[146,-177,.83],
+    [152,-182,.9],[158,-183,1],[161,-188,.72],[162,-198,1.16],[155,-205,.92],
+    [148,-212,1.25],[138,-213,1.14],[131,-209,1.3],[122,-201,.92],[121,-188,.75],[131,-178,.76]]){
+    alpino.pieza(bola,0x97c4df,x,COTA+.043,z,1.27*k,.22*k,.93*k);
+    alpino.pieza(bola,0xfaffff,x,COTA+.12*k,z,1.18*k,.32*k,.91*k);
+    for(const [i,l] of [-1,0,1].entries()){
+      const a=-l*.39, alto=k*[.68,1.21,.82][i], ancho=k*(i===1?.245:.18);
+      const px=x+l*k*.36,pz=z+(i===1?-.18:.1)*k;
+      alpino.pieza(prisma,[0x559fdb,0x54c5ed,0x887dd3][i],px,COTA+.23*k+alto*.36,pz,
+        ancho,alto*.8,ancho,0,i,a);
+      alpino.pieza(hielo,[0x98e8ff,0xc9fcff,0xc3beff][i],px-Math.sin(a)*alto*.55,
+        COTA+.23*k+alto*(.36+.55*Math.cos(a)),pz,ancho,alto*.31,ancho,0,i,a);
+    }
+    for(let i=0;i<3;i++)alpino.pieza(bola,0xf6fdff,x+(i-1)*.43*k,COTA+.22*k,z+.37*k,.34*k,.21*k,.35*k);
+  }
+  const cristales=alpino.armar(acto3.meseta,false);
+
+  // Nenúfares pequeños en las orillas, fuera de la fila de hojas numeradas.
+  const jardin=lote(), hoja=new THREE.CylinderGeometry(1,.9,1,18,1,false,.14,2*pi-.36);
+  for(const [i,[u,v]] of [[-30,4],[-29,-4.6],[-26,-5.2],[-24,5],[-19,-4.8],[-15,5.2],
+    [-11,-6],[-8,4.8],[2,-7],[7,1],[3,8],[-6,-5]].entries()){
+    const x=LC[0]+u,z=LC[1]+v,y=AGUA+.076,k=.77+(i%3)*.14;
+    jardin.pieza(hoja,0x269b82,x,y,z,.77*k,.084,.62*k,0,i*1.8);
+    jardin.pieza(hoja,0x80c86b,x+.84,y-.015,z+.58,.48,.066,.4,0,i-.7);
+    for(let j=0;j<12;j++){
+      const a=j*2.4,r=j<7?.23:.13;
+      jardin.pieza(bola,j<7?(i%2?0xfa77aa:0xb6a6fa):0xffe5ec,x+r*Math.sin(a),y+(j<7?.13:.21),z+r*Math.cos(a),
+        .117,.078,j<7?.27:.19,-.44,a,0);
+    }
+    jardin.pieza(bola,0xffb331,x,y+.255,z,.145,.126,.145);
+  }
+  const nenufares=jardin.armar(scene,false);
+
+  // Mariposas de papel. Las dos alas comparten geometría y giran sobre el lomo.
+  const ala=lote();
+  for(const [x,z,w,h] of [[.115,.052,.127,.092],[.079,-.067,.086,.073]]){
+    ala.pieza(bola,0x352946,x,0,z,w,.019,h,0,-.34);
+    ala.pieza(bola,0xfffaf1,x,.004,z,w*.84,.021,h*.81,0,-.34);
+  }
+  ala.pieza(bola,0x47354e,.165,.018,.058,.035,.01,.033);
+  ala.pieza(bola,0x281b37,0,0,0,.019,.019,.11);
+  const patronAla=ala.armar(new THREE.Group(),false);
+  const vuelos=[[-2,1.5],[2.1,-2.4],[-3,-8],[4,-19],[-6,-30],[6,-45],[-5,-62],
+    [-120,-180],[-125,-183],[-135,-192],[-147,-218],[-138,-223],[-154,-206]];
+  const alas=new THREE.InstancedMesh(patronAla.geometry,patronAla.material,vuelos.length*2);
+  alas.frustumCulled=false;scene.add(alas);
+  const pocaAnimacion=matchMedia("(prefers-reduced-motion: reduce)");
+  function paisaje(t){
+    const {x,z}=camera.position;
+    cristales.visible=Math.hypot(x-142,z+192)<73;
+    nenufares.visible=Math.hypot(x-LC[0],z-LC[1])<72;
+    if(pocaAnimacion.matches)t=0;
+    nenufares.position.y=.017*Math.sin(t*1.84);
+    let n=0;
+    for(let i=0;i<vuelos.length;i++){
+      const [u,v]=vuelos[i];
+      if((x-u)**2+(z-v)**2>(LIVIANO?17:29)**2)continue;
+      const a=t*(.76+i%3*.13)+i*2.4;
+      forma.position.set(u+Math.sin(a)*.87,hT(u,v)+.96+.23*Math.sin(a*2.7),v+.57*Math.sin(2*a));
+      const rumbo=Math.atan2(.87*Math.cos(a),1.14*Math.cos(2*a));
+      const angulo=.63+.58*Math.sin(t*18+i);
+      for(const giro of [angulo,pi-angulo]){
+        forma.rotation.set(.17*Math.cos(a),rumbo,giro,"YXZ");
+        forma.scale.setScalar(.84);forma.updateMatrix();
+        alas.setMatrixAt(n,forma.matrix);
+        alas.setColorAt(n++,tono.set([0xffac23,0x47dcff,0xff699b,0xc091ff][i%4]));
+      }
+    }
+    alas.count=n;alas.visible=n>0;
+    if(n){alas.instanceMatrix.needsUpdate=true;alas.instanceColor.needsUpdate=true;}
+  }
   // Sombras de contacto suaves bajo personajes, incluso en calidad baja.
   const sombra=pintura(64,64,2,(c)=>{
     const gr=c.createRadialGradient(32,32,0,32,32,31);
@@ -11402,6 +11490,8 @@ const CUENTO = (() => {
   pies.frustumCulled=false; scene.add(pies);
   const actores=[J,PK,PL];
   function tick(t,dt) {
+    paisaje(t);
+    forma.rotation.order="XYZ";
     campo.visible=!enCueva && !DUN.dentro && cine.lugar!=="sala" && cine.lugar!=="cueva" && Math.hypot(camera.position.x,camera.position.z+44)<143;
     if(campo.visible){
       cinta.rotation.x=Math.sin(t*1.85)*.043;
@@ -11740,15 +11830,22 @@ const HUESOS = (() => {
       }
       if (enAire && S.alto <= 0.03) S.vEstira += 2.6;                 // despega: se estira
       if (enAire) S.pico = Math.max(S.pico || 0, J.alto);
-      if (!enAire && S.alto > 0.03 && S.pico > 0.25) S.vEstira -= 3.4; // aterriza: se aplasta (segun lo alto que llego)
+      if (!enAire && S.alto > 0.03 && S.pico > 0.25) S.vEstira -= Math.min(3.3,1.1+S.pico*1.35);
       if (!enAire) S.pico = 0;
-      S.vEstira += (-S.estira * 150 - S.vEstira * 13) * real; S.estira += S.vEstira * real;
-      S.estira = Math.max(-0.3, Math.min(0.3, S.estira));
+      // El resorte no debe dar un tirón al recuperar la pestaña.
+      const paso = Math.min(real,.05);
+      S.vEstira += (-S.estira * 150 - S.vEstira * 13) * paso; S.estira += S.vEstira * paso;
+      S.estira = Math.max(-.14, Math.min(.14, S.estira));
       S.aire += ((enAire ? 1 : 0) - S.aire) * k(14);
       const mov = dt > 0 ? Math.hypot(J.x - S.x, J.z - S.z) / dt : 0, giro = dt > 0 ? difAng(J.rumbo, S.rumbo) / dt : 0;
-      S.inclina += ((mov > 5.2 ? 0.16 : mov > 0.5 ? 0.05 : 0) - S.inclina) * k(8);
+      const ritmo = THREE.MathUtils.smoothstep(mov,0,6.4);
+      S.inclina += (.09*ritmo - S.inclina) * (1-Math.exp(-9*paso));
       S.rolido += (Math.max(-0.22, Math.min(0.22, -giro * 0.05)) * (mov > 0.5 ? 1 : 0) - S.rolido) * k(8);
-      santino.rotation.x = S.inclina + S.aire * -0.12; santino.rotation.z = S.rolido;
+      // Acompañar la trayectoria y el contacto de la espada sin alterar el alcance.
+      const vuelo = J.planea ? .09 : -.1*Math.tanh(J.vy*.32);
+      const golpe = J.ataque>0 ? Math.sin(Math.PI*Math.min(1,(J.durAtq-J.ataque)/.4)) : 0;
+      santino.rotation.x = S.inclina + S.aire*vuelo + .085*golpe;
+      santino.rotation.z = S.rolido + (J.combo===1?-.055:.055)*golpe;
       santino.scale.set(1 - S.estira * 0.5, 1 + S.estira, 1 - S.estira * 0.5);
       const a = S.aire;
       if (a > 0.01 && J.ataque <= 0 && !acciones.saltar) {
@@ -11760,7 +11857,7 @@ const HUESOS = (() => {
       // la espada se bambolea un poco al arrancar, frenar y girar (resorte), salvo cuando pega
       const acel = dt > 0 ? (mov - S.vel) / dt : 0; S.vel = mov;
       const empuje = J.ataque > 0 || J.giro > 0 ? 0 : Math.max(-0.5, Math.min(0.5, -acel * 0.012 + giro * 0.02));
-      S.vEsp += ((empuje - S.esp) * 90 - S.vEsp * 7) * real; S.esp += S.vEsp * real; S.esp = Math.max(-0.45, Math.min(0.45, S.esp));
+      S.vEsp += ((empuje - S.esp) * 90 - S.vEsp * 7) * paso; S.esp += S.vEsp * paso; S.esp = Math.max(-0.45, Math.min(0.45, S.esp));
       if (espada.parent && espada.userData.q0) { qEsp.setFromAxisAngle(ejeEsp, S.esp); espada.quaternion.copy(espada.userData.q0).multiply(qEsp); }
       CAPA.tick(real, t, mov, S.aire);
       S.rumbo = J.rumbo; S.alto = J.alto; S.x = J.x; S.z = J.z;
@@ -11839,6 +11936,7 @@ function ponerCamara(dt, t) {
   if (!CAMS.ok || salto) {
     Object.assign(CAMS, { ok: true, yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, cx: J.x, cz: J.z, my: py, vx: 0, vz: 0, vy: 0, lx: 0, lz: 0, bache: 0, vBache: 0, alto: J.alto, agarre: salto ? 200 : 5 });
     CAMS.piso = (enCueva ? CUE.y : hT(J.x, J.z)) + 0.5;
+    CAMS.radioLibre = cam.dist;
   }
   CAMS.jx = J.x; CAMS.jz = J.z;
   CAMS.agarre += (200 - CAMS.agarre) * amort(1.5);
@@ -11869,25 +11967,35 @@ function ponerCamara(dt, t) {
   // Acercar la cámara frente a una copa baja o un tronco sin atravesarlo.
   const dxCam=Math.sin(CAMS.yaw), dzCam=Math.cos(CAMS.yaw);
   let libreCam=h;
-  if(!enCueva && ((J.x < -86 && J.z < -150 && J.z > -269)||Math.hypot(J.x-262,J.z+48)<46||Math.hypot(J.x+215,J.z+45)<49||Math.hypot(J.x-62,J.z+128)<23)){
+  if(!enCueva && jugando){
+    // El mismo árbol puede aparecer en varias celdas del tramo. Evaluarlo una sola vez.
+    const vistos = CAMS.vistos ??= new Set();
+    vistos.clear();
     for(let i=0;i<=Math.ceil(h);i++){
       for(const c of colCerca(CAMS.cx+dxCam*i,CAMS.cz+dzCam*i)){
-        if(c.tope!==undefined&&py>c.tope)continue;
+        if(vistos.has(c))continue;
+        vistos.add(c);
+        if(c.r<=0 || c.tipo==="roca" || (c.tope!==undefined&&py>c.tope))continue;
         const dx=c.x-CAMS.cx,dz=c.z-CAMS.cz,proy=dx*dxCam+dz*dzCam;
         if(proy<=0)continue;
-        const margen=c.r+(c.tipo==="arbol" ? .63 : .28),d2=margen*margen-(dx*dzCam-dz*dxCam)**2;
-        if(d2>0)libreCam=Math.min(libreCam,Math.max(1.08,proy-Math.sqrt(d2)));
+        const margen=c.r+(c.tipo==="arbol" ? .54 : .28), lateral=Math.abs(dx*dzCam-dz*dxCam);
+        if(lateral>=margen)continue;
+        const limite=Math.max(1.08,proy-Math.sqrt(margen*margen-lateral*lateral));
+        // Suavizar el roce lateral sin atravesar el tronco al girar.
+        const roce=THREE.MathUtils.smoothstep(lateral,c.r+.07,margen);
+        libreCam=Math.min(libreCam,limite+(h-limite)*roce);
       }
     }
   }
-  CAMS.libreBosque=Math.min(libreCam,(CAMS.libreBosque??h)+dt*6);
-  const radioCam=CAMS.libreBosque;
+  // Retirar la cámara despacio al dejar atrás una pared.
+  const radioCam=CAMS.radioLibre=Math.min(libreCam,CAMS.radioLibre+(h-CAMS.radioLibre)*amort(4.5));
   let cx=CAMS.cx+dxCam*radioCam,cz=CAMS.cz+dzCam*radioCam;
   if (enCueva) { cx = Math.min(CUE.x + 5.1, Math.max(CUE.x - 5.1, cx)); cz = Math.min(CUE.z + 6.8, cz); }
   // el piso debajo de la camara: si sube, sube enseguida; si baja, baja suave
   const piso = (enCueva ? CUE.y : hT(cx, cz)) + 0.5;
   CAMS.piso = piso > CAMS.piso ? piso : CAMS.piso + (piso - CAMS.piso) * amort(5);
   let cy = Math.max(CAMS.my + Math.sin(CAMS.pitch) * CAMS.dist, CAMS.piso) + CAMS.bache;
+  if(!enCueva && radioCam<2.2)cy+=.57*(1-THREE.MathUtils.smoothstep(radioCam,1.08,2.2));
   if (enCueva) cy = Math.min(CUE.y + 6.6, cy);
   const k = Math.min(1, amort(CAMS.agarre));
   camera.position.x += (cx - camera.position.x) * k;

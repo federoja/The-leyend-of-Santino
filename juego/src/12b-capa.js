@@ -82,7 +82,8 @@ const CAPA = (() => {
     if (!malla.visible) return;
     const rapido = Math.min(1, vel / 6.4);
     const quiere = 0.12 + rapido * 0.95 + (J.planea ? 1.15 : 0) + (aire > 0.5 && J.vy < 0 ? 0.45 : 0);
-    R.v += ((quiere - R.ang) * 60 - R.v * 6) * real; R.ang = Math.max(0, Math.min(1.5, R.ang + R.v * real));
+    const paso=Math.min(real,.05);
+    R.v += ((quiere - R.ang) * 60 - R.v * 8) * paso; R.ang = Math.max(0, Math.min(1.5, R.ang + R.v * paso));
     armar(t, Math.min(1, rapido * 1.3 + (J.planea ? 1 : 0)));
   }
   return { tick, malla };
