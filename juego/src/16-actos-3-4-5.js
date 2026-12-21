@@ -479,7 +479,7 @@ async function epilogo() {
   const ver = { k: kira.visible, l: lola.visible }; kira.visible = lola.visible = false;
   cine.lugar = "sala"; clase.dibujan = false; dib.hasta(1); escenaMusica = "salita";
   for (const k in AMIGOS) { AMIGOS[k].userData.mano = 0; AMIGOS[k].userData.charla = false; }
-  santino.position.set(SAL.x - 0.45, SAL.y - 0.06, SAL.z + 1.62); santino.rotation.set(0.35, Math.PI, 0);
+  santino.position.set(SAL.x - 0.45, SAL.y - 0.06, SAL.z + 1.62); santino.rotation.set(0.35, Math.PI, 0, "XYZ");
   const profe=NPC.seno?.p;
   const anterior=profe?.visible;
   if(profe)profe.visible=true;

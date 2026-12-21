@@ -95,6 +95,7 @@ const [santino, kira, lola] = await Promise.all([
   personaje("santino_r", 1.17), personaje("kira_tripo", 0.46), personaje("lola_tripo", 0.34),
 ]);
 
+const etiquetasMundo=[];
 function etiqueta(texto, ancho = 256) {
   const c = document.createElement("canvas"); c.width = ancho; c.height = 72;
   const x = c.getContext("2d");
@@ -105,6 +106,7 @@ function etiqueta(texto, ancho = 256) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false }));
   s.scale.set(1.1 * ancho / 256, 0.31, 1);
+  etiquetasMundo.push(s);
   return s;
 }
 // cartelito redondo con un dibujo (para marcar lugares)
@@ -233,6 +235,29 @@ FIJOS[4].push("reloj");
 // lo que hace cada uno mientras Santino esta lejos: papa arregla algo y la abuela junta cosas de la huerta
 const OCUPADOS = { papa: "Fixing_Kneeling", abuela: "Farm_Harvest" };
 // pasa a un personaje de la familia de una animacion a otra
+// El clip de charla original separa las piernas y levanta ambos puños.
+// Partir de los apoyos de cada modelo y gesticular con el brazo libre.
+function adaptarCharla(clip,quieto,ocupadas=""){
+  if(!clip||!quieto)return;
+  const base=new Map(quieto.tracks.map(t=>[t.name,t]));
+  const reposo=new THREE.Quaternion(),rot=new THREE.Quaternion();
+  clip.tracks=clip.tracks.filter(t=>t.name.endsWith(".quaternion"));
+  for(const tr of clip.tracks){
+    const ref=base.get(tr.name);
+    if(!ref)continue;
+    const hueso=tr.name.split(".")[0];
+    const brazo=/^([LR])_(Upperarm|Forearm|Hand)$/.exec(hueso);
+    let peso=0;
+    if(brazo&&!ocupadas.includes(brazo[1])){
+      const principal=brazo[1]==="R"||ocupadas.includes("R");
+      peso=(principal ? .78 : .38)*(brazo[2]==="Upperarm" ? .75 : 1);
+    }else if(hueso==="Head")peso=.58;
+    else if(hueso.startsWith("Spine")||hueso==="NeckTwist01")peso=.34;
+    reposo.fromArray(ref.values);
+    for(let i=0;i<tr.values.length;i+=4)
+      rot.fromArray(tr.values,i).slerp(reposo,1-peso).normalize().toArray(tr.values,i);
+  }
+}
 function ponerNPC(p, nombre) {
   const acc = p.userData.acc; if (!acc) return; if (!acc[nombre]) nombre = "quieto";
   const antes = p.userData.accAhora || "quieto"; if (antes === nombre) return;
@@ -255,6 +280,7 @@ await Promise.all(FIJOS.map(async ([file, nombre, altura, x, z, clave]) => {
   if (clipNPC && p.getObjectByName("Hip")) {
     const m = new THREE.AnimationMixer(p.userData.modelo);
     const a = m.clipAction(reposoNatural(p.userData.modelo,clipNPC.clone(),file)); a.time = Math.random() * 2; a.timeScale = 0.8 + Math.random() * 0.3; a.play();
+    adaptarCharla(suyas.charla,a.getClip(),file==="abuela"||file==="tio"?"L":"");
     mixers.push(m);
     p.userData.acc = { quieto: a }; for (const k in suyas) if (suyas[k]) p.userData.acc[k] = m.clipAction(suyas[k]);
     if (ola) { p.userData.ola = m.clipAction(adaptarSaludo(file,ola,a.getClip())); p.userData.ola.setLoop(THREE.LoopOnce, 1); p.userData.ola.clampWhenFinished = true; }
@@ -325,6 +351,7 @@ function moldeNene(k) {
       if (clipNPC) clips.quieto = reposoNatural(g,clipNPC.clone(),k);
       if (clips.saludo) clips.saludo = k === "neytan" ? clips.quieto?.clone() : adaptarSaludo(k,clips.saludo,clips.quieto);
     }
+    adaptarCharla(clips.charla,clips.quieto,MANOS_OCUPADAS[k]);
     return { g, clips, escala: e, centro: new THREE.Vector3(0, (caja.min.y + caja.max.y) / 2, 0), radio: caja.max.y - caja.min.y };
   })());
 }

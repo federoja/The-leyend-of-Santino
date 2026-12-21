@@ -98,12 +98,18 @@ const FOTO = (() => {
     cuadro=0;
     if(!panel.open||url||celularVertical.matches)return;
     ubicar();
-    const ocultos=[...AVISOS.map(a=>a.s),SENDEROS.huellas,...Object.values(NPC).map(n=>n.cartelito)].filter(o=>o?.visible);
+    const ocultos=[...AVISOS.map(a=>a.s),SENDEROS.huellas,...etiquetasMundo,...postesGuia].filter(o=>o.visible);
+    const visible=santino.visible;
     try{
+      // Un golpe hace parpadear a Santino. La foto siempre lo incluye.
+      if(J.inmune>0)santino.visible=true;
       for(const o of ocultos)o.visible=false;
       LUZ.estatica(camara);
       imprimir();
-    }finally{for(const o of ocultos)o.visible=true;}
+    }finally{
+      santino.visible=visible;
+      for(const o of ocultos)o.visible=true;
+    }
   }
   function actualizar(){
     el("#f-frente").textContent=deFrente()?"Paisaje":"Frente";

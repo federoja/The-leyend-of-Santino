@@ -16,6 +16,15 @@ const HUESOS = (() => {
   // pose de reposo de cada hueso (antes de cualquier animacion): sirve para agrandar el balanceo de las piernas
   santino.traverse((b) => { if (b.isBone) b.userData.q0 = b.quaternion.clone(); });
   const qa = new THREE.Quaternion(), qi = new THREE.Quaternion();
+  const cabezaBase=new THREE.Quaternion();
+  const posesFamilia=[];
+  let escucha=0,asiente=0,cabeza=null;
+  function restaurar(){
+    if(cabeza){cabeza.quaternion.copy(cabezaBase);cabeza=null;}
+    // Algunos clips no animan el cuello. Evitar sumar la mirada al cuadro anterior.
+    for(const [h,q] of posesFamilia)h.quaternion.copy(q);
+    posesFamilia.length=0;
+  }
   // multiplica cuanto se aparta un hueso de su reposo (k > 1: el mismo movimiento, mas grande)
   function ampliar(hueso, k) {
     const q0 = hueso && hueso.userData.q0; if (!q0) return;
@@ -88,15 +97,29 @@ const HUESOS = (() => {
       S.vEstira += (-S.estira * 150 - S.vEstira * 13) * paso; S.estira += S.vEstira * paso;
       S.estira = Math.max(-.14, Math.min(.14, S.estira));
       S.aire += ((enAire ? 1 : 0) - S.aire) * k(14);
-      const mov = dt > 0 ? Math.hypot(J.x - S.x, J.z - S.z) / dt : 0, giro = dt > 0 ? difAng(J.rumbo, S.rumbo) / dt : 0;
+      // Una reaparición o un cambio de lugar no son una aceleración.
+      const avance=Math.hypot(J.x-S.x,J.z-S.z);
+      const mov = dt > 0 && avance<1.2 ? avance / dt : 0, giro = dt > 0 && avance<1.2 ? difAng(J.rumbo, S.rumbo) / dt : 0;
       const ritmo = THREE.MathUtils.smoothstep(mov,0,6.4);
       S.inclina += (.09*ritmo - S.inclina) * (1-Math.exp(-9*paso));
       S.rolido += (Math.max(-0.22, Math.min(0.22, -giro * 0.05)) * (mov > 0.5 ? 1 : 0) - S.rolido) * k(8);
       // Acompañar la trayectoria y el contacto de la espada sin alterar el alcance.
       const vuelo = J.planea ? .09 : -.1*Math.tanh(J.vy*.32);
       const golpe = J.ataque>0 ? Math.sin(Math.PI*Math.min(1,(J.durAtq-J.ataque)/.4)) : 0;
-      santino.rotation.x = S.inclina + S.aire*vuelo + .085*golpe;
-      santino.rotation.z = S.rolido + (J.combo===1?-.055:.055)*golpe;
+      // El peso va hacia adelante respecto al cuerpo incluso al correr hacia la cámara.
+      if(!(J.rueda>0&&!acciones.golpe1))
+        santino.rotation.set(S.inclina+S.aire*vuelo+.085*golpe,santino.rotation.y,S.rolido+(J.combo===1?-.055:.055)*golpe,"YXZ");
+      // Seguir la altura de los ojos del otro y asentir una vez al escuchar cada frase.
+      const plano=CAMS.plano, atento=plano&&elDlgQuien.textContent!=="Santino";
+      const edad=(performance.now()-dlg.desde)/1000;
+      const mirada=plano?Math.atan2(plano.otro.position.y+plano.altura-.23-santino.position.y-1.09,Math.max(.9,Math.hypot(plano.dx,plano.dz)*2)):0;
+      const gestoOir=atento&&edad>.42&&edad<1.05 ? .14*Math.sin((edad-.42)*Math.PI/.63)**2 : 0;
+      escucha+=(-THREE.MathUtils.clamp(mirada,-.18,.26)-escucha)*(1-Math.exp(-paso*8));
+      asiente+=(gestoOir-asiente)*(1-Math.exp(-paso*16));
+      if(h.Head&&Math.abs(escucha+asiente)>.001){
+        cabeza=h.Head;cabezaBase.copy(cabeza.quaternion);
+        girar(santino,cabeza,1,0,0,escucha+asiente);
+      }
       santino.scale.set(1 - S.estira * 0.5, 1 + S.estira, 1 - S.estira * 0.5);
       const a = S.aire;
       if (a > 0.01 && J.ataque <= 0 && !acciones.saltar) {
@@ -112,7 +135,7 @@ const HUESOS = (() => {
       if (espada.parent && espada.userData.q0) { qEsp.setFromAxisAngle(ejeEsp, S.esp); espada.quaternion.copy(espada.userData.q0).multiply(qEsp); }
       CAPA.tick(real, t, mov, S.aire);
       S.rumbo = J.rumbo; S.alto = J.alto; S.x = J.x; S.z = J.z;
-    } else { santino.scale.set(1, 1, 1); S.estira = S.vEstira = S.aire = 0; }
+    } else { santino.scale.set(1, 1, 1); S.estira = S.vEstira = S.aire = escucha = asiente = 0; }
     // --- la familia: mueve las manos cuando habla, y de lejos esta haciendo sus cosas
     for (const key in NPC) {
       const n = NPC[key], u = n.p.userData; if (!n.p.visible || !u.acc) continue;
@@ -123,7 +146,16 @@ const HUESOS = (() => {
     if (!cine.activa) for (const key in NPC) {
       const n = NPC[key]; if (!n.p.visible || !n.p.userData.modelo) continue;
       const h = de(n.p); if (!h.Head) continue;
+      n.huesosMirada??=[h.Head,h.NeckTwist01,h.Spine02,h.R_Upperarm,h.R_Forearm]
+        .filter(Boolean).map(b=>[b,new THREE.Quaternion()]);
+      for(const par of n.huesosMirada){par[1].copy(par[0].quaternion);posesFamilia.push(par);}
       const d = Math.hypot(J.x - n.x, J.z - n.z);
+      const enCharla=CAMS.plano?.otro===n.p;
+      if(enCharla){
+        n.p.rotation.y+=difAng(Math.atan2(J.x-n.x,J.z-n.z),n.p.rotation.y)*(1-Math.exp(-6*real));
+        if(n.saludo>0){n.ola?.fadeOut(.23);n.saludo=0;n.olaYa=false;}
+        n.cerca=true;
+      }
       const quiere = d < 11 ? Math.max(-1.1, Math.min(1.1, difAng(Math.atan2(J.x - n.x, J.z - n.z), n.p.rotation.y))) : 0;
       n.mira = (n.mira || 0) + (quiere - (n.mira || 0)) * k(5);
       girar(n.p, h.Spine02, 0, 1, 0, n.mira * 0.25); girar(n.p, h.NeckTwist01, 0, 1, 0, n.mira * 0.25); girar(n.p, h.Head, 0, 1, 0, n.mira * 0.4);
@@ -147,7 +179,7 @@ const HUESOS = (() => {
     NENES.forEach((n, i) => animarNene(n, i, real, dt, t));
     VIENTO.value = t;
   }
-  return { tick, girar, de, S };
+  return { tick, girar, de, S, restaurar };
 })();
 
 // camara (etapa 4): se suaviza igual a cualquier velocidad de cuadro, mira un poco hacia donde va Santino,
@@ -187,6 +219,40 @@ function distanciaCamara(cx,cz,py,dxCam,dzCam,h) {
   }
   return libreCam;
 }
+// Al empezar un diálogo, elegir una sola vez el lado desde el que se ven las dos caras.
+// El ángulo del jugador queda intacto y se recupera cuando termina la charla.
+function planoDialogo(){
+  if(!dlg.abierto||!jugando||cine.activa||enCueva||DUN.dentro||batalla||KER.juego||JEFE.activo)return null;
+  const nombre=elDlgQuien.textContent;
+  if(CAMS.plano?.fin===dlg.fin && (CAMS.plano.nombre===nombre||nombre==="Santino"))return CAMS.plano;
+  let otro=null,altura=0,d=9;
+  function probar(p,h){
+    if(!p.visible||p.parent!==scene)return;
+    const r=Math.hypot(p.position.x-J.x,p.position.z-J.z);
+    if(r<.25||r>=d||Math.abs(p.position.y-santino.position.y)>1.8)return;
+    otro=p;altura=h;d=r;
+  }
+  for(const n of Object.values(NPC))if(n.nombre===nombre)probar(n.p,n.altura);
+  for(const n of NENES)if(n.userData.nombre===nombre)probar(n,n.userData.altura);
+  if(!otro)return null;
+  const dx=otro.position.x-J.x,dz=otro.position.z-J.z;
+  const x=J.x+dx*.5,z=J.z+dz*.5;
+  // Reservar la parte inferior de la pantalla para el texto y el retrato.
+  const y=(otro.position.y+altura+santino.position.y+1.32)*.5-.91;
+  const distancia=Math.max(2.9,1.65+d*.58,d*1.16/camera.aspect);
+  const eje=Math.atan2(dx,dz)+Math.PI;
+  let angulo,mejor=-Infinity;
+  for(const lado of [-1,1]){
+    for(const separacion of [1.44,1.13]){
+      const a=eje+lado*separacion;
+      const libre=distanciaCamara(x,z,y,Math.sin(a),Math.cos(a),distancia);
+      const puntos=Math.min(1,libre/distancia)*4+.45*separacion-.34*Math.abs(difAng(a,CAMS.yaw));
+      if(puntos>mejor){angulo=a;mejor=puntos;}
+    }
+  }
+  const tapaban=[...etiquetasMundo,...postesGuia,...AVISOS.map(a=>a.s),...sueltos.filter(s=>s.directo).map(s=>s.m)];
+  return {fin:dlg.fin,nombre,otro,altura,angulo,distancia,y,dx:dx*.5,dz:dz*.5,tapaban};
+}
 function ponerCamara(dt, t) {
   if(PLAZA.camara()||DUN.camara(dt))return;
   const amort = (v) => 1 - Math.exp(-v * dt);
@@ -215,24 +281,21 @@ function ponerCamara(dt, t) {
   }
   CAMS.jx = J.x; CAMS.jz = J.z;
   CAMS.agarre += (200 - CAMS.agarre) * amort(1.5);
-  // Plano de conversación. Conservar el ángulo del jugador al terminar.
-  const charla=dlg.abierto&&(elDlgQuien.textContent==="Lucía"||Math.hypot(J.x+215,J.z+45)<47
-    &&(elDlgQuien.textContent==="Juana"||PASO2.vecinos.some(v=>v.nombre===elDlgQuien.textContent)));
-  const lateral=J.rumbo+Math.PI;
-  const lado=difAng(cam.yaw,lateral)>0?1:-1;
-  const mirada=charla?lateral+lado*1.22:cam.yaw;
+  const charla=CAMS.plano;
+  const mirada=charla?.angulo??cam.yaw;
   CAMS.yaw += difAng(mirada, CAMS.yaw) * amort(charla||CAMS.conversando?6.4:16);
-  CAMS.conversando=charla||(CAMS.conversando&&Math.abs(difAng(mirada,CAMS.yaw))>.05);
-  CAMS.pitch += (cam.pitch - CAMS.pitch) * amort(14);
+  CAMS.conversando=!!charla||(CAMS.conversando&&Math.abs(difAng(mirada,CAMS.yaw))>.05);
+  CAMS.pitch += ((charla ? .16 : cam.pitch) - CAMS.pitch) * amort(charla?6:14);
   const corre = J.corre && J.vel > 5;
-  CAMS.dist += ((charla?3.8:cam.dist) + (corre ? 0.4 : 0) - CAMS.dist) * amort(corre ? 1.4 : 2.5);
+  CAMS.dist += ((charla?.distancia??cam.dist) + (corre ? 0.4 : 0) - CAMS.dist) * amort(charla?5:corre?1.4:2.5);
   // mira un poco adelante de Santino cuando camina o corre
-  const ade = charla ? .91 : (enCueva ? 0.45 : 0.9) * Math.min(1, (J.vel || 0) / 7) * (KER.juego ? 0 : 1);
-  const ax = Math.sin(J.rumbo) * ade, az = Math.cos(J.rumbo) * ade, rAde = charla ? 9 : ade >= Math.hypot(CAMS.lx, CAMS.lz) ? 2.2 : 0.9; // se adelanta rapido y vuelve despacio
+  const ade = (enCueva ? 0.45 : 0.9) * Math.min(1, (J.vel || 0) / 7) * (KER.juego ? 0 : 1);
+  const ax = charla?.dx??Math.sin(J.rumbo)*ade, az = charla?.dz??Math.cos(J.rumbo)*ade;
+  const rAde = charla||CAMS.conversando ? 9 : ade >= Math.hypot(CAMS.lx, CAMS.lz) ? 2.2 : 0.9;
   CAMS.lx += (ax - CAMS.lx) * amort(rAde); CAMS.lz += (az - CAMS.lz) * amort(rAde);
   CAMS.cx = resorte(CAMS.cx, J.x + CAMS.lx, "vx", 10, dt); CAMS.cz = resorte(CAMS.cz, J.z + CAMS.lz, "vz", 10, dt);
   // en el aire sube mas despacio; en el piso sigue pegada (rampas, plataformas)
-  CAMS.my = resorte(CAMS.my, py, "vy", J.alto > 0 ? 6 : 14, dt);
+  CAMS.my = resorte(CAMS.my, charla?.y??py, "vy", charla?8:J.alto > 0 ? 6 : 14, dt);
   // rebotecito al caer de alto
   // CAMS.alto: lo mas alto que llego en este salto
   if (J.alto > 0) CAMS.alto = Math.max(CAMS.alto, J.alto);
@@ -298,8 +361,12 @@ renderer.setAnimationLoop(() => {
   if (cine.lugar === "sala") animarClase(t, real);
   apertura.restaurar();
   for(const a of retratosVivos.values())a.antes?.();
+  HUESOS.restaurar();
   mixer.update(dt);
   for (const m of mixers) m.update(dt);
+  const plano=planoDialogo();
+  if(!!plano!==!!CAMS.plano)hud.classList.toggle("conversacion",!!plano);
+  CAMS.plano=plano;
   HUESOS.tick(real, dt, t);
   animarRetratos(t,dt);
   apertura.tick(t,dt);
@@ -320,7 +387,14 @@ renderer.setAnimationLoop(() => {
   recortarPasto(scene.userData.pasto2, radio);
   recortarPasto(scene.userData.pasto3, radio);
   ALDEA.tick(t,dt); BOSQUE.tick(t,dt); MONTES.tick(t,dt); RECREO.tick(t,dt); PUEBLO.tick(t,dt); CUENTO.tick(t,dt); SENDEROS.tick(t,dt);
-  FX.antes(t); LUZ.render(real, t); FX.despues();
+  FX.antes(t);
+  if(plano){
+    const ocultos=plano.tapaban.filter(o=>o.visible);
+    for(const o of ocultos)o.visible=false;
+    try{LUZ.render(real,t);}
+    finally{for(const o of ocultos)o.visible=true;}
+  }else LUZ.render(real,t);
+  FX.despues();
   // la cueva y la salita están aparte (lejos del mundo): no se dibujan si no se las mira
   aparte();
   evaluarCalidad(real);

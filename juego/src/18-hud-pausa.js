@@ -5,6 +5,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   .fichero i.sello-vocal{display:grid;place-items:center;width:1.41em;height:1.41em;border:1.5px dashed #977452;border-radius:50%;font:bold 1.02em/1 Georgia,serif;color:#725240;background:#e8cf9c}
   .fichero i.sello-vocal.lista{color:#fff;background:var(--color);border:1.5px solid #fff1ae;box-shadow:0 0 0 1px #81441f,0 .14em #693713;text-shadow:0 1px 2px #3d173c}
   #hud { font-family: "Trebuchet MS", sans-serif; }
+  #hud.conversacion > :not(#dialogo) { visibility:hidden; pointer-events:none; }
   /* retrato, corazones, energia y monedas */
   #vida { top: calc(var(--k) * 10px); left: calc(var(--k) * 40px); padding-left: calc(var(--k) * 70px); min-height: calc(var(--k) * 66px); }
   #vida::before { content: ""; position: absolute; left: 0; top: 0; width: calc(var(--k) * 64px); height: calc(var(--k) * 64px); background: url(hud/ret_santino.webp) center / contain no-repeat; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }

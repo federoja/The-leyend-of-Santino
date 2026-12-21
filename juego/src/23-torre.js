@@ -26,7 +26,8 @@ const DUN = await (async () => {
       const c = new THREE.Group(); c.position.set(sx, 1.5, 0.48); g.add(c); candados.push(c);
       part(c, new THREE.BoxGeometry(0.55, 0.48, 0.2), col, [0, 0, 0]); part(c, new THREE.TorusGeometry(0.17, 0.055, 6, 14, Math.PI), 0xb8b8c8, [0, 0.24, 0]);
       part(c, sph(0.06), 0x2a1a10, [0, -0.02, 0.11], { outline: false });
-      c.visible = !(P.torre || P.final || (P.torrePiso || 0) > 0);
+      // En el patio inicial el piso sigue siendo cero, pero la puerta ya se abrió.
+      c.visible = !(P.torre || P.final || P.torrePiso > 0 || (P.enTorre && llavesTorre()));
     }
   }
   // los pisos: terrazas redondas con almenas, flotando arriba de la torre (solo se ve el piso donde estas)

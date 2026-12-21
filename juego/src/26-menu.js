@@ -358,8 +358,16 @@ function actualizar(dt, t) {
     k.gesto = Math.max(0, k.gesto - dt);
     const cava = k.tarea && k.tarea.espera > 0 && !k.tarea.sinCavar;
     // patas, cola y orejas (11b-perras-cuerpo.js); el cuerpo sube y baja al ritmo de las patas
-    const fase = CUERPO_PERRA.tick(k, k === PK ? "kira" : "lola", v, dt, t, k.gesto > 0 ? 1 : v < 0.3 && d < 1.6 ? 0.35 : 0, cava);
-    const mueve = Math.min(1, v / 2), galopa = Math.max(0, Math.min(1, (v - 4.5) / 2.5));
+    // Acompañar el frenado con las patas y la cola, sin cambiar el recorrido de la misión.
+    const velocidad=dt>0&&k.ultimoX!==undefined?Math.hypot(k.x-k.ultimoX,k.z-k.ultimoZ)/dt:0;
+    k.ultimoX=k.x;k.ultimoZ=k.z;
+    const real=velocidad>12||cava ? 0 : Math.min(v,velocidad);
+    k.trote=(k.trote||0)+(real-(k.trote||0))*(1-Math.exp(-dt*16));
+    if(k.trote<.025||cava)k.trote=0;
+    const atenta=dlg.abierto&&d<2&&!k.tarea;
+    if(atenta)k.rumbo+=difAng(Math.atan2(J.x-k.x,J.z-k.z),k.rumbo)*(1-Math.exp(-dt*7));
+    const fase = CUERPO_PERRA.tick(k, k === PK ? "kira" : "lola", k.trote, dt, t, k.gesto > 0 ? 1 : atenta ? .78 : k.trote < 0.3 && d < 1.6 ? 0.35 : 0, cava);
+    const mueve = Math.min(1, k.trote / 2), galopa = Math.max(0, Math.min(1, (k.trote - 4.5) / 2.5));
     const trote = Math.abs(Math.sin(fase)) * mueve;
     k.p.position.set(k.x, suelo(k.x, k.z) + trote * 0.035 + Math.abs(Math.sin(k.gesto * 10)) * 0.18 * Math.min(1, k.gesto * 3), k.z);
     k.p.rotation.set(cava ? 0.3 : k.huele > 0 ? 0.22 + Math.sin(t * 22) * 0.07 : mueve * (Math.sin(fase * 2) * 0.025 + Math.sin(fase) * 0.09 * galopa), k.rumbo, mueve ? Math.sin(fase) * 0.035 * mueve : Math.sin(t * 2 + k.paso) * 0.015);

@@ -17,10 +17,12 @@ function faro(x, z, r = 0.55, h = 16) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 16, 1, true), matFaro);
   m.position.set(x, suelo(x, z) + h / 2, z); m.renderOrder = 2; scene.add(m); return m;
 }
+const postesGuia=[];
 function poste(x, z, emoji) {
   const g = new THREE.Group();
   part(g, new THREE.CylinderGeometry(0.05, 0.06, 1.7, 8), 0x8a5a2b, [0, 0.85, 0], { outline: false });
   const s = icono(emoji, 0.8); s.position.y = 2.05; g.add(s);
+  postesGuia.push(g);
   g.position.set(x, suelo(x, z), z); scene.add(g);
   return g;
 }
