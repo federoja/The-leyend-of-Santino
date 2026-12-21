@@ -178,5 +178,5 @@ const SENDEROS=(()=>{
     }
     huellas.visible=huellas.count>0; huellas.instanceMatrix.needsUpdate=true;
   }
-  return {tick,mostrar,guia};
+  return {tick,mostrar,guia,huellas};
 })();

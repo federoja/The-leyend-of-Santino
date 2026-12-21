@@ -5,11 +5,12 @@
 const LUZ = (() => {
   const gl = renderer.getContext();
   const puede = !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
-  let activo = puede, composer = null, bloom = null, grado = null;
+  let activo = puede, composer = null, bloom = null, grado = null, escena = null;
   if (puede) {
     const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: LIVIANO ? 0 : 4 });
     composer = new EffectComposer(renderer, rt);
-    composer.addPass(new RenderPass(scene, camera));
+    escena = new RenderPass(scene, camera);
+    composer.addPass(escena);
     bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.4, 0.5, 1.0);
     composer.addPass(bloom);
     grado = new ShaderPass(new THREE.ShaderMaterial({
@@ -165,7 +166,14 @@ const LUZ = (() => {
     bloom.strength = g.b; bloom.threshold = g.u; bloom.radius = 0.55;
     composer.render(real);
   }
+  // En pausa se conserva la iluminación de la región sin avanzar partículas ni relojes.
+  function estatica(vista) {
+    if (!activo) return renderer.render(scene, vista);
+    const anterior=escena.camera;
+    try { escena.camera=vista; composer.render(0); }
+    finally { escena.camera=anterior; }
+  }
   function calidad(n) { if (n >= 2 && activo) prender(false); }
   prender(puede);
-  return { render, calidad, prender, tam, saltar, chispa, get activo() { return activo; }, get puede() { return puede; }, composer, bloom, grado, g };
+  return { render, estatica, calidad, prender, tam, saltar, chispa, get activo() { return activo; }, get puede() { return puede; }, composer, bloom, grado, g };
 })();

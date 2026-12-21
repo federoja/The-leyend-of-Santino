@@ -1934,7 +1934,7 @@ lienzo.addEventListener("pointerdown", (e) => {
   pulso.ataque = true; ten.ataque = true;
 });
 addEventListener("pointerup", (e) => { if (e.pointerType === "mouse" && e.button === 0) ten.ataque = false; });
-addEventListener("contextmenu", (e) => e.preventDefault());
+addEventListener("contextmenu", (e) => { if (e.target.id !== "foto-lista") e.preventDefault(); });
 // el iPhone no debe hacer zoom con dos dedos (palanca + boton) ni con doble toque
 for (const ev of ["gesturestart", "gesturechange", "gestureend", "dblclick"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 // Safari necesita el toque nativo para generar el click de los botones.
@@ -5149,6 +5149,13 @@ document.body.insertAdjacentHTML("beforeend", `
       <div data-a="seguir"><u style="background-image:url(hud/bt_volver.webp)"></u>Seguir</div>
       <div data-a="ruta"><u style="background-image:url(hud/ic_mapa.webp)"></u>Capítulos</div>
       <div data-a="album"><u style="background-image:url(hud/ret_santino.webp)"></u>Álbum</div>
+      <div data-a="foto"><u><svg viewBox="0 0 64 64" aria-hidden="true">
+        <path fill="#753717" stroke="#632d14" stroke-width="4" d="M11 17H20L25 10H40L45 17H53Q60 17 60 25V48Q60 55 53 55H11Q4 55 4 48V25Q4 17 11 17Z"/>
+        <rect x="5" y="17" width="54" height="35" rx="7" fill="#f8b543" stroke="#ffe497" stroke-width="2"/>
+        <path fill="#b9552a" d="M5 27H59V43H5Z"/><circle cx="32" cy="35" r="16" fill="#64341c"/>
+        <circle cx="32" cy="34" r="13" fill="#143553" stroke="#fff3bc" stroke-width="3"/>
+        <circle cx="32" cy="34" r="8" fill="#248aac"/><circle cx="28" cy="30" r="4" fill="#fff"/>
+        <rect x="47" y="20" width="9" height="5" rx="2" fill="#fffbd4"/></svg></u>Foto</div>
       <div data-a="opciones"><u style="background-image:url(hud/bt_opciones.webp)"></u>Opciones</div>
       <div data-a="menu"><u style="background-image:url(hud/bt_casa.webp)"></u>Menú</div>
     </div>
@@ -5202,7 +5209,8 @@ const PAUSA = (() => {
   function cerrar() { if (est.abierta) tocarSon("ui_cerrar"); est.abierta = false; pan.classList.remove("abierta"); callar(); if (typeof sinPulsos === "function") sinPulsos(); for (const k in pulso) pulso[k] = false; }
   function hacer(a) {
     if (a === "seguir") cerrar();
-      else if (a === "ruta") RUTA.abrir();
+    else if (a === "ruta") RUTA.abrir();
+    else if (a === "foto") FOTO.abrir();
     else if (a === "album") { const ver = document.getElementById("p-album").classList.toggle("ver"); elObj.style.display = ver ? "none" : ""; elOps.classList.remove("ver"); const n = (P.figus || []).length; msg(document.getElementById("p-album").classList.contains("ver") ? (n ? `Tu álbum: tenés ${n} de 12 figuritas.` : "Tu álbum está vacío. ¡Buscá figuritas por el mundo!") : ""); }
     else if (a === "opciones") { document.getElementById("p-album").classList.remove("ver"); elObj.style.display = ""; elOps.classList.toggle("ver"); msg(elOps.classList.contains("ver") ? "Tocá para prender o apagar." : ""); }
     else if (a === "menu") { if(VISITA)location.assign("./");else if(guardar())location.reload(); }
@@ -5222,7 +5230,11 @@ const PAUSA = (() => {
     if (!est.abierta) return;
     if (e.code === "ArrowRight" || e.code === "KeyD") { est.sel = (est.sel + 1) % botones.length; pintar(); }
     else if (e.code === "ArrowLeft" || e.code === "KeyA") { est.sel = (est.sel + botones.length - 1) % botones.length; pintar(); }
-    else if (e.code === "Enter" || e.code === "Space" || e.code === "KeyJ") hacer(botones[est.sel].dataset.a);
+    else if (e.code === "Enter" || e.code === "Space" || e.code === "KeyJ") {
+      // La misma tecla no debe pulsar el primer botón del diálogo que se acaba de abrir.
+      e.preventDefault();
+      if (!e.repeat) hacer(botones[est.sel].dataset.a);
+    }
   });
   function tick() {
     // Si el aviso de orientación tapa la partida, soltar los dedos y esperar a Seguir.
@@ -5234,6 +5246,7 @@ const PAUSA = (() => {
     const gp = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find((g) => g && g.connected);
     const b = gp ? gp.buttons.map((x) => x.pressed) : [], r = (i) => b[i] && !est.antes[i];
     est.antes = b;
+    if (FOTO.abierta) { FOTO.mando(r); return; }
     if (RUTA.abierta) { RUTA.mandoRuta(r); return; }
     if (r(9)) pulso.pausa = true;
     if (pulso.pausa) {
@@ -5271,6 +5284,228 @@ function tickAvisos(t) {
   }
 }
 
+// Postales de la aventura. La pausa mantiene quieto el mundo y la cámara de juego.
+const FOTO = (() => {
+  document.body.insertAdjacentHTML("beforeend", `
+    <style>
+      #foto {
+        --b:clamp(44px,12vh,64px);
+        position:fixed; inset:0; margin:0; width:100%; height:100%; max-width:none; max-height:none;
+        box-sizing:border-box; border:0; overflow:hidden; color:#fff3cc;
+        background:radial-gradient(#75cbbe22 1px, transparent 1.6px) 0 0/16px 16px,
+          radial-gradient(ellipse at 48% 38%,#226379,#092438 85%);
+        font:bold clamp(13px,3.5vh,20px) "Trebuchet MS",sans-serif;
+        padding:max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+      }
+      #foto[open] {display:grid;grid-template-columns:1fr minmax(0,8fr) 1fr;grid-template-rows:minmax(0,1fr) auto;gap:8px;align-items:center}
+      #foto section {display:flex;flex-direction:column;align-items:center;gap:clamp(12px,5vh,44px)}
+      #foto button,#foto a {display:grid;place-items:center; min-width:var(--b);min-height:var(--b);
+        padding:0 .65em;box-sizing:border-box;border:2px solid #ffdd8c;box-shadow:0 3px #75391e,0 5px 8px #05182980;
+        color:#fff7d9;background:linear-gradient(#287688,#15465f);border-radius:1.25em;font:inherit;text-decoration:none;cursor:pointer}
+      #foto button:active,#foto a:active {transform:translateY(2px)}
+      #foto button[aria-pressed="true"],#foto a {background:linear-gradient(#ffea98,#ffa932);color:#583015}
+      #foto .zoom {border-radius:50%;padding:0;font-size:calc(var(--b)*.65);line-height:1}
+      #foto #disparo {background:radial-gradient(circle at 40% 26%,#ffae7d,#e14932 64%);width:calc(var(--b)*1.3);
+        height:calc(var(--b)*1.3);border-radius:50%;box-shadow:0 0 0 4px #fff5da,0 4px 0 5px #754628; border:3px solid #7b291d}
+      #disparo svg {width:calc(var(--b)*.7)}
+      #foto figure {width:100%;height:100%;margin:0;display:grid;place-items:center;min-height:0;min-width:0;grid-template:100% / 100%}
+      #foto canvas,#foto img {max-width:100%;max-height:100%;box-shadow:0 5px 14px #041d30b0;object-fit:contain}
+      #foto canvas {touch-action:none;cursor:grab}
+      #foto canvas:active {cursor:grabbing}
+      #foto img {-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+      #foto [hidden], #foto.lista .ajustar, #foto:not(.lista) .resultado {display:none}
+      #foto footer {grid-column:1/-1;text-align:center;line-height:1.25;padding:0 0 .3em}
+      @media(max-width:740px){#foto[open]{grid-template-columns:68px minmax(0,1fr) 68px;gap:4px}}
+      @media ${celularVertical.media}{
+        #foto[open] {grid-template-columns:1fr;grid-template-rows:auto 1fr auto auto;--b:46px;font-size:16px}
+        #foto section {flex-direction:row;justify-content:center}
+        #foto:not(.lista) .ajustar,#foto:not(.lista) footer {display:none}
+        #foto:not(.lista)::after {content:"Girá el celu para encuadrar";text-align:center;padding-bottom:12vh}
+      }
+    </style>
+    <dialog id="foto" aria-label="Foto de la aventura">
+      <section>
+        <button id="f-volver">Volver</button>
+        <button class="ajustar" id="f-frente">Frente</button>
+        <button class="ajustar" id="f-postal" aria-pressed="true">Postal</button>
+        <button class="resultado" id="f-otra">Otra</button>
+      </section>
+      <figure>
+        <canvas aria-label="Arrastrá para girar la cámara"></canvas>
+        <img id="foto-lista" class="resultado" alt="Tu foto de Santino">
+      </figure>
+      <section>
+        <button class="ajustar zoom" id="f-mas" aria-label="Acercar">+</button>
+        <button class="ajustar" id="disparo" aria-label="Sacar foto">
+          <svg viewBox="0 0 40 40" fill="#fff9d7" aria-hidden="true"><path fill-rule="evenodd" d="M4 11H12L15 6H25L28 11H36Q39 11 39 14V31Q39 34 36 34H4Q1 34 1 31V14Q1 11 4 11M20 13a9 9 0 1 0 .01 18A9 9 0 0 0 20 13"/><circle cx="20" cy="22" r="6"/></svg>
+        </button>
+        <button class="ajustar zoom" id="f-menos" aria-label="Alejar">−</button>
+        <a class="resultado" download="Santino.png">Guardar</a>
+      </section>
+      <footer aria-live="polite"></footer>
+    </dialog>`);
+  const panel=document.getElementById("foto"), el=s=>panel.querySelector(s);
+  const papel=el("canvas"), ctx=papel.getContext("2d"), copia=el("img"), guardar=el("a");
+  const dedos=new Map(), foco=new THREE.Vector3(), camara=camera.clone();
+  const pista="Arrastrá para girar · Usá dos dedos para acercar";
+  let giro, altura, distancia, postal=true, cuadro=0, url=null, toma=0;
+  function ubicar(){
+    const r=distancia*Math.cos(altura), dx=Math.sin(giro), dz=Math.cos(giro);
+    const h=distanciaCamara(foco.x,foco.z,foco.y,dx,dz,r);
+    let x=foco.x+h*dx,z=foco.z+h*dz,y=foco.y+distancia*Math.sin(altura);
+    if(enCueva){
+      x=THREE.MathUtils.clamp(x,CUE.x-5.1,CUE.x+5.1);
+      z=Math.min(CUE.z+6.8,z);y=THREE.MathUtils.clamp(y,CUE.y+.36,CUE.y+6.6);
+    }else y=Math.max(y,hT(x,z)+.36);
+    camara.position.set(x,y,z);camara.lookAt(foco);
+    camara.aspect=lienzo.width/lienzo.height;camara.fov=44;camara.updateProjectionMatrix();
+  }
+  function imprimir(){
+    const w=lienzo.width,h=lienzo.height, u=h/400;
+    const margen=postal?Math.round(u*10):0;
+    const ancho=w+margen*2,alto=h+(postal?Math.round(66*u):0);
+    if(papel.width!==ancho)papel.width=ancho;
+    if(papel.height!==alto)papel.height=alto;
+    if(postal){ctx.fillStyle="#fff3cf";ctx.fillRect(0,0,ancho,alto);}
+    ctx.drawImage(lienzo,margen,margen);
+    if(!postal)return;
+    const zona=ZONAS.find(z=>z.id===zonaActual);
+    const lugar=enCueva?"La cueva de los crayones":zona?.nombre||"La pradera de la familia";
+    ctx.save();
+    ctx.translate(0,h+margen);ctx.scale(u,u);
+    const a=ancho/u;
+    ctx.fillStyle="#cb7336";ctx.font="bold 30px Georgia";ctx.fillText("★",15,37);
+    ctx.fillStyle="#173f4d";ctx.font="bold 26px Georgia";ctx.fillText(lugar,53,36,a*.64-50);
+    ctx.fillStyle="#8f4425";ctx.font="italic bold 23px Georgia";ctx.textAlign="right";
+    ctx.fillText("La aventura de Santino",a-18,35,a*.31);
+    ctx.restore();
+  }
+  function dibujar(){
+    cuadro=0;
+    if(!panel.open||url||celularVertical.matches)return;
+    ubicar();
+    const ocultos=[...AVISOS.map(a=>a.s),SENDEROS.huellas,...Object.values(NPC).map(n=>n.cartelito)].filter(o=>o?.visible);
+    try{
+      for(const o of ocultos)o.visible=false;
+      LUZ.estatica(camara);
+      imprimir();
+    }finally{for(const o of ocultos)o.visible=true;}
+  }
+  function actualizar(){
+    el("#f-frente").textContent=deFrente()?"Paisaje":"Frente";
+    distancia=THREE.MathUtils.clamp(distancia,1.9,10);
+    altura=THREE.MathUtils.clamp(altura,-.22,1.22);
+    if(!cuadro&&panel.open&&!url)cuadro=requestAnimationFrame(dibujar);
+  }
+  function limpiar(){
+    toma++;dedos.clear();
+    if(url)URL.revokeObjectURL(url);
+    url=null;copia.removeAttribute("src");guardar.removeAttribute("href");
+    papel.hidden=false;panel.classList.remove("lista");el("footer").textContent=pista;
+  }
+  function abrir(){
+    if(panel.open||!PAUSA.abierta)return;
+    soltarControles();callar();limpiar();
+    foco.copy(santino.position);foco.y+=.78;
+    giro=santino.rotation.y;altura=.14;distancia=3.6;
+    panel.showModal();actualizar();
+  }
+  function cerrar(){
+    limpiar();panel.close();soltarControles();
+    cancelAnimationFrame(cuadro);cuadro=0;
+    papel.width=papel.height=1;
+    LUZ.estatica(camera);
+  }
+  function disparar(){
+    if(url||!panel.open)return;
+    if(cuadro){cancelAnimationFrame(cuadro);dibujar();}
+    const id=++toma;
+    papel.toBlob(blob=>{
+      if(id!==toma||!panel.open)return;
+      if(!blob){el("footer").textContent="No se pudo crear la foto. Probá de nuevo.";return;}
+      url=URL.createObjectURL(blob);copia.src=guardar.href=url;
+      papel.hidden=true;panel.classList.add("lista");dedos.clear();
+      el("footer").textContent="Tocá Guardar o mantené apretada la foto";
+      tocarSon("ui_abrir");
+    },"image/png");
+  }
+  function deFrente(){return Math.cos(giro-santino.rotation.y)>.92;}
+  function frente(){
+    const paisaje=deFrente();
+    giro=santino.rotation.y+(paisaje?Math.PI:0);
+    altura=paisaje?.33:.12;distancia=paisaje?6.4:3.6;actualizar();
+  }
+  function zoom(factor){distancia*=factor;actualizar();}
+  function marco(){
+    postal=!postal;el("#f-postal").setAttribute("aria-pressed",String(postal));actualizar();
+  }
+  el("#f-volver").onclick=cerrar;
+  el("#f-otra").onclick=()=>{limpiar();actualizar();};
+  el("#f-mas").onclick=()=>zoom(.8);
+  el("#f-menos").onclick=()=>zoom(1.25);
+  el("#f-frente").onclick=frente;
+  el("#f-postal").onclick=marco;
+  el("#disparo").onclick=disparar;
+  panel.oncancel=e=>{e.preventDefault();cerrar();};
+  papel.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?1.12:1/1.12);};
+  papel.onpointerdown=e=>{
+    if(e.button!==0||dedos.size>=2)return;
+    papel.setPointerCapture(e.pointerId);
+    dedos.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  };
+  papel.onpointermove=e=>{
+    const p=dedos.get(e.pointerId);if(!p)return;
+    const x=e.clientX,y=e.clientY;
+    if(dedos.size===2){
+      const otro=[...dedos.values()].find(q=>q!==p);
+      const d=(a,b)=>Math.max(12,Math.hypot(otro.x-a,otro.y-b));
+      distancia*=d(p.x,p.y)/d(x,y);
+    }else{
+      const escala=3/papel.clientHeight;
+      giro-=(x-p.x)*escala;altura+=(y-p.y)*escala*.5;
+    }
+    p.x=x;p.y=y;actualizar();
+  };
+  papel.onlostpointercapture=papel.onpointercancel=papel.onpointerup=e=>dedos.delete(e.pointerId);
+  addEventListener("resize",()=>{
+    if(!panel.open)return;
+    dedos.clear();
+    if(!url)actualizar();
+  });
+  addEventListener("keydown",e=>{
+    if(!panel.open)return;
+    e.stopImmediatePropagation();
+    if(e.code==="Tab")return;
+    if(["Space","Enter"].includes(e.code)&&e.target.matches("a,button")&&!e.repeat)return;
+    e.preventDefault();
+    if(["Escape","KeyP"].includes(e.code)){if(!e.repeat)cerrar();return;}
+    if(url)return;
+    if(e.code==="ArrowRight")giro+=.12;
+    if(e.code==="ArrowLeft")giro-=.12;
+    if(e.code==="ArrowUp")altura+=.06;
+    if(e.code==="ArrowDown")altura-=.06;
+    if(e.code==="Equal"||e.code==="NumpadAdd")return zoom(.92);
+    if(e.code==="Minus"||e.code==="NumpadSubtract")return zoom(1.08);
+    if(e.code==="KeyF"&&!e.repeat)return disparar();
+    actualizar();
+  },true);
+  function mando(r){
+    if(r(1)||r(9))return cerrar();
+    if(url){if(r(0))el("#f-otra").click();return;}
+    if(r(0))return disparar();
+    if(r(2))return marco();
+    if(r(3))return frente();
+    if(r(4))return zoom(1.25);
+    if(r(5))return zoom(.8);
+    if(r(14))giro-=.3;
+    else if(r(15))giro+=.3;
+    else if(r(12))altura+=.12;
+    else if(r(13))altura-=.12;
+    else return;
+    actualizar();
+  }
+  return {abrir,mando,get abierta(){return panel.open;}};
+})();
 // ---------- paso 2: mundo mas grande (Pueblo del Guardapolvo, Laguna de los Colores) y un clima por lugar ----------
 const PC = TIERRAS[0].c, LC = TIERRAS[1].c, AGUA = TIERRAS[1].alto - 0.9;
 const PASO2 = { vecinos: [], plataformas: [], cofre: null, tapa: null, agua: null, seguro: [0, 5] };
@@ -10223,11 +10458,12 @@ function animarCueva(t) {
 const LUZ = (() => {
   const gl = renderer.getContext();
   const puede = !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
-  let activo = puede, composer = null, bloom = null, grado = null;
+  let activo = puede, composer = null, bloom = null, grado = null, escena = null;
   if (puede) {
     const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: LIVIANO ? 0 : 4 });
     composer = new EffectComposer(renderer, rt);
-    composer.addPass(new RenderPass(scene, camera));
+    escena = new RenderPass(scene, camera);
+    composer.addPass(escena);
     bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.4, 0.5, 1.0);
     composer.addPass(bloom);
     grado = new ShaderPass(new THREE.ShaderMaterial({
@@ -10383,9 +10619,16 @@ const LUZ = (() => {
     bloom.strength = g.b; bloom.threshold = g.u; bloom.radius = 0.55;
     composer.render(real);
   }
+  // En pausa se conserva la iluminación de la región sin avanzar partículas ni relojes.
+  function estatica(vista) {
+    if (!activo) return renderer.render(scene, vista);
+    const anterior=escena.camera;
+    try { escena.camera=vista; composer.render(0); }
+    finally { escena.camera=anterior; }
+  }
   function calidad(n) { if (n >= 2 && activo) prender(false); }
   prender(puede);
-  return { render, calidad, prender, tam, saltar, chispa, get activo() { return activo; }, get puede() { return puede; }, composer, bloom, grado, g };
+  return { render, estatica, calidad, prender, tam, saltar, chispa, get activo() { return activo; }, get puede() { return puede; }, composer, bloom, grado, g };
 })();
 // ---------- sensacion al jugar y sonido del mundo (etapa 4) ----------
 // pasos que suenan segun el piso, perras que ladran desde donde estan, cofres que crujen, el ambiente de cada lugar,
@@ -11728,7 +11971,7 @@ const SENDEROS=(()=>{
     }
     huellas.visible=huellas.count>0; huellas.instanceMatrix.needsUpdate=true;
   }
-  return {tick,mostrar,guia};
+  return {tick,mostrar,guia,huellas};
 })();
 // Seguir la intensidad y las pausas de la pista local sin añadir nodos de audio.
 function nivelDialogo(t) {
@@ -11949,6 +12192,30 @@ function fovCamara(quiere, dt) {
   CAMS.fov += (quiere - CAMS.fov) * (1 - Math.exp(-3 * dt));
   if (Math.abs(camera.fov - CAMS.fov) > 0.02) { camera.fov = CAMS.fov; camera.updateProjectionMatrix(); }
 }
+function distanciaCamara(cx,cz,py,dxCam,dzCam,h) {
+  let libreCam=h;
+  if(!enCueva && jugando){
+    // El mismo árbol puede aparecer en varias celdas del tramo. Evaluarlo una sola vez.
+    const vistos = CAMS.vistos ??= new Set();
+    vistos.clear();
+    for(let i=0;i<=Math.ceil(h);i++){
+      for(const c of colCerca(cx+dxCam*i,cz+dzCam*i)){
+        if(vistos.has(c))continue;
+        vistos.add(c);
+        if(c.r<=0 || c.tipo==="roca" || (c.tope!==undefined&&py>c.tope))continue;
+        const dx=c.x-cx,dz=c.z-cz,proy=dx*dxCam+dz*dzCam;
+        if(proy<=0)continue;
+        const margen=c.r+(c.tipo==="arbol" ? .54 : .28), lateral=Math.abs(dx*dzCam-dz*dxCam);
+        if(lateral>=margen)continue;
+        const limite=Math.max(1.08,proy-Math.sqrt(margen*margen-lateral*lateral));
+        // Suavizar el roce lateral sin atravesar el tronco al girar.
+        const roce=THREE.MathUtils.smoothstep(lateral,c.r+.07,margen);
+        libreCam=Math.min(libreCam,limite+(h-limite)*roce);
+      }
+    }
+  }
+  return libreCam;
+}
 function ponerCamara(dt, t) {
   if(PLAZA.camara()||DUN.camara(dt))return;
   const amort = (v) => 1 - Math.exp(-v * dt);
@@ -12003,27 +12270,7 @@ function ponerCamara(dt, t) {
   const h = Math.cos(CAMS.pitch) * CAMS.dist;
   // Acercar la cámara frente a una copa baja o un tronco sin atravesarlo.
   const dxCam=Math.sin(CAMS.yaw), dzCam=Math.cos(CAMS.yaw);
-  let libreCam=h;
-  if(!enCueva && jugando){
-    // El mismo árbol puede aparecer en varias celdas del tramo. Evaluarlo una sola vez.
-    const vistos = CAMS.vistos ??= new Set();
-    vistos.clear();
-    for(let i=0;i<=Math.ceil(h);i++){
-      for(const c of colCerca(CAMS.cx+dxCam*i,CAMS.cz+dzCam*i)){
-        if(vistos.has(c))continue;
-        vistos.add(c);
-        if(c.r<=0 || c.tipo==="roca" || (c.tope!==undefined&&py>c.tope))continue;
-        const dx=c.x-CAMS.cx,dz=c.z-CAMS.cz,proy=dx*dxCam+dz*dzCam;
-        if(proy<=0)continue;
-        const margen=c.r+(c.tipo==="arbol" ? .54 : .28), lateral=Math.abs(dx*dzCam-dz*dxCam);
-        if(lateral>=margen)continue;
-        const limite=Math.max(1.08,proy-Math.sqrt(margen*margen-lateral*lateral));
-        // Suavizar el roce lateral sin atravesar el tronco al girar.
-        const roce=THREE.MathUtils.smoothstep(lateral,c.r+.07,margen);
-        libreCam=Math.min(libreCam,limite+(h-limite)*roce);
-      }
-    }
-  }
+  const libreCam=distanciaCamara(CAMS.cx,CAMS.cz,py,dxCam,dzCam,h);
   // Retirar la cámara despacio al dejar atrás una pared.
   const radioCam=CAMS.radioLibre=Math.min(libreCam,CAMS.radioLibre+(h-CAMS.radioLibre)*amort(4.5));
   let cx=CAMS.cx+dxCam*radioCam,cz=CAMS.cz+dzCam*radioCam;

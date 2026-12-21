@@ -163,6 +163,30 @@ function fovCamara(quiere, dt) {
   CAMS.fov += (quiere - CAMS.fov) * (1 - Math.exp(-3 * dt));
   if (Math.abs(camera.fov - CAMS.fov) > 0.02) { camera.fov = CAMS.fov; camera.updateProjectionMatrix(); }
 }
+function distanciaCamara(cx,cz,py,dxCam,dzCam,h) {
+  let libreCam=h;
+  if(!enCueva && jugando){
+    // El mismo árbol puede aparecer en varias celdas del tramo. Evaluarlo una sola vez.
+    const vistos = CAMS.vistos ??= new Set();
+    vistos.clear();
+    for(let i=0;i<=Math.ceil(h);i++){
+      for(const c of colCerca(cx+dxCam*i,cz+dzCam*i)){
+        if(vistos.has(c))continue;
+        vistos.add(c);
+        if(c.r<=0 || c.tipo==="roca" || (c.tope!==undefined&&py>c.tope))continue;
+        const dx=c.x-cx,dz=c.z-cz,proy=dx*dxCam+dz*dzCam;
+        if(proy<=0)continue;
+        const margen=c.r+(c.tipo==="arbol" ? .54 : .28), lateral=Math.abs(dx*dzCam-dz*dxCam);
+        if(lateral>=margen)continue;
+        const limite=Math.max(1.08,proy-Math.sqrt(margen*margen-lateral*lateral));
+        // Suavizar el roce lateral sin atravesar el tronco al girar.
+        const roce=THREE.MathUtils.smoothstep(lateral,c.r+.07,margen);
+        libreCam=Math.min(libreCam,limite+(h-limite)*roce);
+      }
+    }
+  }
+  return libreCam;
+}
 function ponerCamara(dt, t) {
   if(PLAZA.camara()||DUN.camara(dt))return;
   const amort = (v) => 1 - Math.exp(-v * dt);
@@ -217,27 +241,7 @@ function ponerCamara(dt, t) {
   const h = Math.cos(CAMS.pitch) * CAMS.dist;
   // Acercar la cámara frente a una copa baja o un tronco sin atravesarlo.
   const dxCam=Math.sin(CAMS.yaw), dzCam=Math.cos(CAMS.yaw);
-  let libreCam=h;
-  if(!enCueva && jugando){
-    // El mismo árbol puede aparecer en varias celdas del tramo. Evaluarlo una sola vez.
-    const vistos = CAMS.vistos ??= new Set();
-    vistos.clear();
-    for(let i=0;i<=Math.ceil(h);i++){
-      for(const c of colCerca(CAMS.cx+dxCam*i,CAMS.cz+dzCam*i)){
-        if(vistos.has(c))continue;
-        vistos.add(c);
-        if(c.r<=0 || c.tipo==="roca" || (c.tope!==undefined&&py>c.tope))continue;
-        const dx=c.x-CAMS.cx,dz=c.z-CAMS.cz,proy=dx*dxCam+dz*dzCam;
-        if(proy<=0)continue;
-        const margen=c.r+(c.tipo==="arbol" ? .54 : .28), lateral=Math.abs(dx*dzCam-dz*dxCam);
-        if(lateral>=margen)continue;
-        const limite=Math.max(1.08,proy-Math.sqrt(margen*margen-lateral*lateral));
-        // Suavizar el roce lateral sin atravesar el tronco al girar.
-        const roce=THREE.MathUtils.smoothstep(lateral,c.r+.07,margen);
-        libreCam=Math.min(libreCam,limite+(h-limite)*roce);
-      }
-    }
-  }
+  const libreCam=distanciaCamara(CAMS.cx,CAMS.cz,py,dxCam,dzCam,h);
   // Retirar la cámara despacio al dejar atrás una pared.
   const radioCam=CAMS.radioLibre=Math.min(libreCam,CAMS.radioLibre+(h-CAMS.radioLibre)*amort(4.5));
   let cx=CAMS.cx+dxCam*radioCam,cz=CAMS.cz+dzCam*radioCam;

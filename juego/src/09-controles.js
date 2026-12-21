@@ -114,7 +114,7 @@ lienzo.addEventListener("pointerdown", (e) => {
   pulso.ataque = true; ten.ataque = true;
 });
 addEventListener("pointerup", (e) => { if (e.pointerType === "mouse" && e.button === 0) ten.ataque = false; });
-addEventListener("contextmenu", (e) => e.preventDefault());
+addEventListener("contextmenu", (e) => { if (e.target.id !== "foto-lista") e.preventDefault(); });
 // el iPhone no debe hacer zoom con dos dedos (palanca + boton) ni con doble toque
 for (const ev of ["gesturestart", "gesturechange", "gestureend", "dblclick"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 // Safari necesita el toque nativo para generar el click de los botones.

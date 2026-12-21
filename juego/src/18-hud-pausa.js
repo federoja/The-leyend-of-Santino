@@ -157,6 +157,13 @@ document.body.insertAdjacentHTML("beforeend", `
       <div data-a="seguir"><u style="background-image:url(hud/bt_volver.webp)"></u>Seguir</div>
       <div data-a="ruta"><u style="background-image:url(hud/ic_mapa.webp)"></u>Capítulos</div>
       <div data-a="album"><u style="background-image:url(hud/ret_santino.webp)"></u>Álbum</div>
+      <div data-a="foto"><u><svg viewBox="0 0 64 64" aria-hidden="true">
+        <path fill="#753717" stroke="#632d14" stroke-width="4" d="M11 17H20L25 10H40L45 17H53Q60 17 60 25V48Q60 55 53 55H11Q4 55 4 48V25Q4 17 11 17Z"/>
+        <rect x="5" y="17" width="54" height="35" rx="7" fill="#f8b543" stroke="#ffe497" stroke-width="2"/>
+        <path fill="#b9552a" d="M5 27H59V43H5Z"/><circle cx="32" cy="35" r="16" fill="#64341c"/>
+        <circle cx="32" cy="34" r="13" fill="#143553" stroke="#fff3bc" stroke-width="3"/>
+        <circle cx="32" cy="34" r="8" fill="#248aac"/><circle cx="28" cy="30" r="4" fill="#fff"/>
+        <rect x="47" y="20" width="9" height="5" rx="2" fill="#fffbd4"/></svg></u>Foto</div>
       <div data-a="opciones"><u style="background-image:url(hud/bt_opciones.webp)"></u>Opciones</div>
       <div data-a="menu"><u style="background-image:url(hud/bt_casa.webp)"></u>Menú</div>
     </div>
@@ -210,7 +217,8 @@ const PAUSA = (() => {
   function cerrar() { if (est.abierta) tocarSon("ui_cerrar"); est.abierta = false; pan.classList.remove("abierta"); callar(); if (typeof sinPulsos === "function") sinPulsos(); for (const k in pulso) pulso[k] = false; }
   function hacer(a) {
     if (a === "seguir") cerrar();
-      else if (a === "ruta") RUTA.abrir();
+    else if (a === "ruta") RUTA.abrir();
+    else if (a === "foto") FOTO.abrir();
     else if (a === "album") { const ver = document.getElementById("p-album").classList.toggle("ver"); elObj.style.display = ver ? "none" : ""; elOps.classList.remove("ver"); const n = (P.figus || []).length; msg(document.getElementById("p-album").classList.contains("ver") ? (n ? `Tu álbum: tenés ${n} de 12 figuritas.` : "Tu álbum está vacío. ¡Buscá figuritas por el mundo!") : ""); }
     else if (a === "opciones") { document.getElementById("p-album").classList.remove("ver"); elObj.style.display = ""; elOps.classList.toggle("ver"); msg(elOps.classList.contains("ver") ? "Tocá para prender o apagar." : ""); }
     else if (a === "menu") { if(VISITA)location.assign("./");else if(guardar())location.reload(); }
@@ -230,7 +238,11 @@ const PAUSA = (() => {
     if (!est.abierta) return;
     if (e.code === "ArrowRight" || e.code === "KeyD") { est.sel = (est.sel + 1) % botones.length; pintar(); }
     else if (e.code === "ArrowLeft" || e.code === "KeyA") { est.sel = (est.sel + botones.length - 1) % botones.length; pintar(); }
-    else if (e.code === "Enter" || e.code === "Space" || e.code === "KeyJ") hacer(botones[est.sel].dataset.a);
+    else if (e.code === "Enter" || e.code === "Space" || e.code === "KeyJ") {
+      // La misma tecla no debe pulsar el primer botón del diálogo que se acaba de abrir.
+      e.preventDefault();
+      if (!e.repeat) hacer(botones[est.sel].dataset.a);
+    }
   });
   function tick() {
     // Si el aviso de orientación tapa la partida, soltar los dedos y esperar a Seguir.
@@ -242,6 +254,7 @@ const PAUSA = (() => {
     const gp = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find((g) => g && g.connected);
     const b = gp ? gp.buttons.map((x) => x.pressed) : [], r = (i) => b[i] && !est.antes[i];
     est.antes = b;
+    if (FOTO.abierta) { FOTO.mando(r); return; }
     if (RUTA.abierta) { RUTA.mandoRuta(r); return; }
     if (r(9)) pulso.pausa = true;
     if (pulso.pausa) {

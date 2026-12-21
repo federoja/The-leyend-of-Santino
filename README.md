@@ -6,6 +6,14 @@ Descomprimí la carpeta completa. Hacé doble clic en Jugar.cmd y dejá abierta 
 
 Cada navegador guarda su propia partida. Mantené el mismo puerto y perfil para retomarla. Saltar omite la introducción, pero conserva el tutorial de la cueva. Jugar pide confirmación antes de reemplazar una partida. Continuar retoma el último punto guardado.
 
+## Sacar una foto
+
+Abrí **Pausa** y tocá **Foto**. Podés hacerlo incluso en medio de un salto. Arrastrá la imagen para girar la cámara y juntá o separá dos dedos para cambiar el zoom. También podés usar los botones **+** y **−**.
+
+Tocá **Paisaje** para ver lo que tiene adelante Santino o **Frente** para volver al retrato. **Postal** agrega o quita el marco con el nombre del lugar. Tocá la cámara roja y después **Guardar** para descargar la imagen en PNG. En el celu también podés mantener apretada la imagen. **Otra** vuelve al visor y **Volver** te deja en pausa.
+
+En la compu podés girar con las flechas, acercar con la rueda del mouse, sacar la foto con **F** y salir con **Escape**. Las fotos quedan en tu dispositivo y no ocupan espacio en la partida.
+
 ## Paseos por las siete regiones
 
 Con el servidor abierto, visitá http://127.0.0.1:8199/juego/?paseo para recorrer siete vistas sin abrir ni guardar una partida. Podés pausar la cámara, avanzar y retroceder con las flechas. Para salir, elegí Ir al menú o presioná Escape.

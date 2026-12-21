@@ -26,6 +26,7 @@
 16-actos-3-4-5.js
 17-combate.js
 18-hud-pausa.js
+18b-foto.js
 19-mundo-grande-climas.js
 19b-aldea.js
 19c-bosque.js
