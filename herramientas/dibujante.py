@@ -53,8 +53,6 @@ for j in range(7):
     mechon([(x*.62,1123-y,1),(x-62,1132-y,-185+z),(x-36,984-y,-241+z),(x+45,925-y+16*(j%3),-201+z)],44,35,['653c23','724728','633d24'][j%3],(0,0,-1))
     mechon([(x-24,1008-y,-153+z),(x+14,929-y,-250+z),(x+65,837-y,-184+z),(x+2,765-y*.42+19*(j%2),-132+z)],34,28,['653c23','633d24','6c4124'][j%3],(0,0,-1))
 finish('Remolino')
-# Bolsillo de cuero, solapa y presillas. El eje de la mochila está levemente girado.
-origen(S@frame(-27,0,-245,.13))
 def rect(x,y,z,w,h,rad,d,c):
     shape=[]
     for i,(sx,sy) in enumerate([(1,1),(-1,1),(-1,-1),(1,-1)]):
@@ -62,28 +60,6 @@ def rect(x,y,z,w,h,rad,d,c):
             a=(i+j/4)*pi/2
             shape.append((sx*(w/2-rad)+rad*cos(a),sy*(h/2-rad)+rad*sin(a)))
     extrude(shape,d,x,y,z,c)
-rect(0,377,10,239,99,32,48,'73263a')
-rect(0,380,-14,225,89,28,11,'b63b36')
-rect(0,396,-22,224,49,18,10,'ec5740')
-for i in range(-5,6):box(i*17,380,-28,10,3,3,'ffd390')
-for i in (-1,1):
-    x=i*71
-    rect(x,391,-28,29,73,7,8,'75322b')
-    rect(x,394,-33,22,64,5,5,'ac522b')
-    rect(x,379,-37,36,25,5,4,'ffb039')
-    rect(x,379,-40,23,14,3,4,'6c322b')
-    box(x,384,-44,4,13,3,cream)
-    for j in range(2):box(i*(89+j*16),468,3,9,5,7,cream)
-# Caja de lápices con tres puntas de madera
-for j,c in enumerate(['f5ad2c','168d96','365598']):
-    origen(S@frame(132+j*3,446,-99-j*31)@rotation(-.13-j*.07,'Z'))
-    drum(0,0,0,15,15,128,c,8)
-    drum(0,75,0,15,6,22,'ffda96',8)
-    drum(0,91,0,6,1,11,c,8)
-origen(S@frame(135,391,-131,.10))
-box(0,0,0,52,105,111,'992f31')
-box(0,45,0,60,19,117,'ffb538')
-box(26,0,0,8,64,92,'c33b38')
 # Cordones del buzo y cierre
 origen(S)
 for s in [-1,1]:
@@ -111,6 +87,73 @@ cuello(682,17,83,96,'e93d32')
 cuello(668,27,67,78,'a52338')
 cuello(633,3,118,133,'ffa938')
 finish('Equipo')
+# ---------- el morral que regala mamá ----------
+# Correa: del costado derecho al hombro izquierdo, apoyada sobre el cuerpo con rayos contra el modelo.
+from mathutils.bvhtree import BVHTree
+antes=set(bpy.data.objects)
+bpy.ops.import_scene.gltf(filepath=str(root.parent/'vista-previa'/'modelos'/'santino_r.glb'))
+nuevos=[o for o in bpy.data.objects if o not in antes]
+cuerpo=next(o for o in nuevos if o.type=='MESH' and len(o.data.vertices)>5000)
+E=1170/1.00316
+pv=[(v.co.y*E, v.co.z*E, v.co.x*E) for v in cuerpo.data.vertices]  # a milímetros del juego: frente +Z
+arbol=BVHTree.FromPolygons(pv,[tuple(p.vertices) for p in cuerpo.data.polygons])
+for o in nuevos:bpy.data.objects.remove(o)
+def toca(o,d):
+    r=arbol.ray_cast(Vector(o),Vector(d));return r[0],r[1]
+def tramo(pts,o,d):
+    r=[]
+    for x,y in pts:
+        p,n=toca(o(x,y),d)
+        if p is not None:r.append((p,n))
+    return r
+adelante=tramo([(-128,437),(-112,456),(-94,477),(-74,500),(-52,524),(-28,550),(-3,576),(24,603),(48,626),(70,645)],lambda x,y:(x,y,600),(0,0,-1))
+atras=tramo([(72,628),(50,604),(24,574),(-4,543),(-32,513),(-60,484),(-88,457),(-112,435)],lambda x,y:(x,y,-600),(0,0,1))
+hombro=[(Vector((86,656,40)),Vector((.4,.9,.1))),(Vector((90,660,8)),Vector((.4,.9,0))),(Vector((84,650,-32)),Vector((.4,.9,-.1)))]
+lazo=[(p+n*9,n) for p,n in adelante]+hombro+[(p+n*9,n) for p,n in atras]
+# suavizar
+for _ in range(3):
+    lazo=[lazo[0]]+[((lazo[i-1][0]+2*lazo[i][0]+lazo[i+1][0])/4,(lazo[i-1][1]+2*lazo[i][1]+lazo[i+1][1]).normalized()) for i in range(1,len(lazo)-1)]+[lazo[-1]]
+origen(S)
+def cinta(lazo,ancho,grueso,col,alza=0):
+    pts=[];fs=[];N=len(lazo)
+    for i,(p,n) in enumerate(lazo):
+        t=(lazo[min(N-1,i+1)][0]-lazo[max(0,i-1)][0]).normalized();l=t.cross(n).normalized();n=l.cross(t).normalized()
+        for a,b in [(-1,0),(1,0),(1,1),(-1,1)]:pts.append(p+l*a*ancho/2+n*(b*grueso+alza))
+        if i:
+            k=4*i
+            for j in range(4):fs.append((k-4+j,k-4+(j+1)%4,k+(j+1)%4,k+j))
+    fs+=[(3,2,1,0),(4*N-4,4*N-3,4*N-2,4*N-1)]
+    push(pts,fs,col,0,0,0)
+cinta(lazo,30,8,'6b3a22');cinta(lazo,22,3,'b06a38',7)
+p,n=lazo[5];R=n.to_track_quat('Z','Y').to_matrix().to_4x4()
+origen(S@Matrix.Translation(p+n*11)@R@rotation(-.72,'Z'))
+rect(0,0,0,40,30,7,7,'ffb539');rect(0,0,3,26,17,4,5,'7a4124');box(0,0,7,5,24,4,'ffe08a')
+finish('Correa')
+# La bolsa cuelga del costado derecho y mira hacia afuera. El origen queda arriba, para poder hamacarla.
+origen(S)
+def tapa(w,y0,y1,z,c,grueso):
+    pts=[(-w/2,y1),(w/2,y1)]+[(w/2*cos(i*pi/10),y0+26*(1-sin(i*pi/10))) for i in range(11)]
+    extrude(pts,grueso,0,0,z,c)
+rect(0,-72,0,158,132,34,62,'7d4426')
+rect(0,-72,0,146,120,30,72,'a96234')
+rect(0,-16,0,150,26,12,76,'8f5029')
+tapa(156,-92,0,38,'6b3a22',12);tapa(144,-84,-5,44,'c47a41',8)
+for i in range(-4,5):box(i*15,-10,49,8,3,2,'ffd998')
+for i in (-1,1):
+    rect(i*48,-84,47,20,54,6,8,'6b3a22');rect(i*48,-92,52,26,22,5,6,'ffb539');rect(i*48,-92,55,15,11,3,4,'7a4124')
+def aro(r,d,z,c,n=20):disk(0,-52,z,r,d,c,n)
+aro(35,9,50,'a25229');aro(32,9,53,'fbb23a');aro(26,8,57,'14345c');star2=[(0,24,'fff1af'),(4,17,'fbb23a')]
+for dz,r,c in star2:extrude([(r*(1 if i%2==0 else .36)*cos(i*pi/4),r*(1 if i%2==0 else .36)*sin(i*pi/4)) for i in range(8)],5,0,-52,62+dz,c)
+disk(0,-52,69,6,5,'37dcca',10)
+# lápices y una margarita, como en el dibujo del regalo
+for j,c in enumerate(['f5ad2c','168d96','e23f4a']):
+    origen(S@frame(-44+j*17,14,-14)@rotation(.16-j*.1,'Z'))
+    drum(0,0,0,7.5,7.5,56,c,8);drum(0,35,0,7.5,3,14,'ffda96',8);drum(0,44,0,3,.6,6,c,8)
+origen(S@frame(48,20,-8)@rotation(-.25,'Z'))
+box(0,0,0,4,40,4,'5f9a3a');disk(0,24,0,7,10,'ffc23a',10)
+for i in range(7):
+    a=i*2*pi/7;disk(12*cos(a),24+12*sin(a),0,6.5,6,'fffaf0',8)
+finish('Morral')
 for o in bpy.context.scene.objects:
     if o.name=='Remolino':
         for poly in o.data.polygons:poly.use_smooth=True

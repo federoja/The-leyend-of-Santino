@@ -8,11 +8,12 @@
 // Visor simple: ?m=borron,nube&lado=1 muestra los modelos en fila (lado=1 los gira de perfil)
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 const q = new URLSearchParams(location.search), nombres = (q.get("m") || "borron").split(","), giro = +(q.get("giro") || 0);
 const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); document.body.append(r.domElement);
 const scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 2.2)); const sol = new THREE.DirectionalLight(0xffffff, 1.5); sol.position.set(2, 4, 5); scene.add(sol);
 const cam = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 100);
-const loader = new GLTFLoader(), n = nombres.length;
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), n = nombres.length;
 await Promise.all(nombres.map(async (nom, i) => {
   const g = (await loader.loadAsync("../vista-previa/modelos/" + nom + ".glb")).scene;
   g.position.x = (i - (n - 1) / 2) * 1.35; g.rotation.y = giro; scene.add(g);

@@ -159,6 +159,139 @@ async function correr() {
     const arriba = g.suelo(J.x, J.z) + J.alto - cr.top;
     return [(P.tesoros || []).includes("cima") && Math.abs(arriba) < 0.3, `altura ${arriba.toFixed(2)}`];
   });
+  await paso("Del crayón se sale caminando", async () => {
+    const cr = g.MUNDO.lugares.crayon, trabado = [];
+    for (let k = 0; k < 12; k++) {
+      const a = k / 12 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+      J.x = cr.x + c * 2.3; J.z = cr.z + s * 2.3; J.alto = J.vy = J.ex = J.ez = 0; g.cam.yaw = Math.atan2(-c, -s); g.cam.libre = 3;
+      await esperar(60); g.teclas.add("KeyW"); await esperar(1500); g.teclas.delete("KeyW");
+      if (Math.hypot(J.x - cr.x, J.z - cr.z) < 5.2) trabado.push(Math.round(a * 57.3) + "°");
+    }
+    // El primer escalón es bajo y sigue siendo macizo: ese lado se salta.
+    return [trabado.length <= 1, trabado.length ? "no sale por " + trabado.join(", ") : "sale por los 12 lados"];
+  });
+  await paso("Las estrellas llevan a Michi hasta Lucía", async () => {
+    const claves = ["papaHablo", "espada", "mochila", "mapa", "capa", "reloj", "vioEstrella", "martinaHablo", "campana", "llavePueblo", "llaveLaguna", "torre", "final", "regla", "lapiz", "fin1", "jefeValle", "portonValle"], antes = claves.map((k) => P[k]), enc = P.enc["Lucía"], x = J.x, z = J.z;
+    const S = g.bosqueTest.SENDEROS, e = g.MAS.ENC.find((q) => q.nombre === "Lucía"), sig = e.siguiendo;
+    for (const k of claves) P[k] = !["torre", "final"].includes(k);
+    P.enc["Lucía"] = { paso: 1, tengo: [], rescatado: true }; e.siguiendo = true;
+    let mal = "";
+    for (const [px, pz] of [[245, -48], [231, -48], [225.5, -51.2]]) { J.x = px; J.z = pz; const d = S.guia(); if (!d || Math.hypot(d[0] - 228, d[1] + 48.7) > 1.5) mal = `desde ${px} manda a ${d}`; }
+    claves.forEach((k, i) => (P[k] = antes[i])); if (enc) P.enc["Lucía"] = enc; else delete P.enc["Lucía"]; e.siguiendo = sig; J.x = x; J.z = z;
+    return [!mal, mal];
+  });
+  await paso("El avión de papel vuela del Pueblo a la Laguna", async () => {
+    const A = g.bosqueTest.AVION, claves = ["campana", "llavePueblo", "llaveLaguna", "torre", "final", "vuelos"], antes = claves.map((k) => P[k]), x = J.x, z = J.z, mon = P.monedas;
+    P.campana = P.llavePueblo = true; P.llaveLaguna = P.torre = P.final = false; P.vuelos = [];
+    const [a, b] = A.paradas; J.x = a.x - 1.5; J.z = a.z; J.alto = J.vy = J.ex = J.ez = 0; await esperar(300);
+    let mal = A.cerca() ? "" : "no ofrece subir", alto = 0;
+    A.volar(); const t = performance.now(); await esperar(300);
+    while (A.volando && performance.now() - t < 30000) { alto = Math.max(alto, J.alto); await esperar(100); }
+    if (!mal && (Math.hypot(J.x - b.x, J.z - b.z) > 4.5 || J.alto > 0.1 || alto < 15 || document.body.classList.contains("volando"))) mal = `quedó en ${J.x.toFixed(0)}, ${J.z.toFixed(0)}, subió ${alto.toFixed(0)}`;
+    if (!mal && A.cerca()) mal = "ofrece volver sin haberse alejado";
+    claves.forEach((k, i) => (P[k] = antes[i])); P.monedas = mon; J.x = x; J.z = z; J.alto = 0; await esperar(300);
+    return [!mal, mal || `subió ${alto.toFixed(0)} m`];
+  });
+  await paso("Con las dos llaves, el avión llega a la Torre", async () => {
+    const A = g.bosqueTest.AVION, claves = ["campana", "llavePueblo", "llaveLaguna", "torre", "final", "torrePiso", "vuelos"], antes = claves.map((k) => P[k]), x = J.x, z = J.z, mon = P.monedas;
+    const a = A.paradas.find((p) => p.id === "pueblo-torre"), b = a.otra; let mal = "";
+    P.campana = P.llavePueblo = true; P.llaveLaguna = P.torre = P.final = false; P.torrePiso = 0; P.vuelos = [];
+    J.x = a.x - 1.5; J.z = a.z; J.alto = J.vy = J.ex = J.ez = 0; await esperar(300);
+    if (A.cerca()) mal = "ofrece ir a la Torre sin las dos llaves";
+    P.llaveLaguna = true; await esperar(300);
+    if (!mal && !A.cerca()) mal = "no ofrece subir con las dos llaves";
+    if (!mal && !A.parada([-11, -286])) mal = "la guía no manda al avión";
+    A.volar(); const t = performance.now(); await esperar(300);
+    while (A.volando && performance.now() - t < 30000) await esperar(100);
+    if (!mal && (Math.hypot(J.x - b.x, J.z - b.z) > 4.5 || J.alto > 0.1)) mal = `quedó en ${J.x.toFixed(0)}, ${J.z.toFixed(0)}`;
+    claves.forEach((k, i) => (P[k] = antes[i])); P.monedas = mon; J.x = x; J.z = z; J.alto = 0; await esperar(300);
+    return [!mal, mal || "bajó al pie del puente"];
+  });
+  await paso("El morral aparece recién con el regalo de mamá", async () => {
+    const { MORRAL } = g.bosqueTest, antes = P.mochila, mal = [];
+    for (const si of [false, true]) { P.mochila = si; await esperar(250); if (MORRAL.morral.visible !== si || MORRAL.correa.visible !== si) mal.push(si ? "no aparece" : "ya lo tiene"); }
+    P.mochila = antes; await esperar(150);
+    return [!mal.length, mal.join()];
+  });
+  await paso("Los trajes se ganan, se ponen y se guardan", async () => {
+    const { TRAJES } = g.bosqueTest, claves = ["traje", "trajes", "secretos", "mesas", "kermes", "figus", "vuelos", "letras", "final", "dino"], antes = claves.map((k) => P[k]), mal = [];
+    await TRAJES.bajar(); const lista = (n) => Array.from({ length: n }, (_, i) => "x" + i), T = (id) => TRAJES.uno(id);
+    P.trajes = []; P.secretos = []; P.mesas = []; P.kermes = []; P.figus = []; P.vuelos = []; P.letras = 0; P.final = P.dino = false;
+    if (TRAJES.elegir("pirata")) mal.push("se pone uno sin ganarlo");
+    for (const [id, k, poco, todo] of [["pirata", "secretos", lista(2), lista(3)], ["chef", "mesas", lista(9), lista(10)], ["campeon", "kermes", lista(10), lista(11)], ["mago", "figus", lista(11), lista(12)], ["astronauta", "vuelos", lista(5), lista(6)], ["dino", "dino", false, true]]) {
+      const listo = () => { const [a, b] = T(id).van(); return a >= b; };
+      P[k] = poco; if (listo()) mal.push(id + " antes de tiempo"); P[k] = todo; if (!listo()) mal.push(id + " no se gana");
+    }
+    P.letras = 11; if (T("primaria").van()[0] >= 11) mal.push("guardapolvo antes del final"); P.final = true; if (T("primaria").van()[0] < 11) mal.push("guardapolvo no se gana");
+    P.trajes = TRAJES.LISTA.slice(1).map((t) => t.id);
+    for (const t of TRAJES.LISTA) {
+      TRAJES.elegir(t.id); await esperar(120);
+      const falta = (t.piezas || []).filter((n) => !TRAJES.puestas.get(n)?.visible), sobra = [...TRAJES.puestas].filter(([n, p]) => p.visible && !t.piezas?.includes(n)).map(([n]) => n);
+      if (falta.length || sobra.length) mal.push(`${t.id}: falta ${falta} sobra ${sobra}`);
+      if (JSON.parse(localStorage.getItem("santino-prueba")).traje !== t.id) mal.push(t.id + " no se guardó");
+      if (!(await fetch(`hud/tr_${t.id}.webp`, { method: "HEAD" })).ok) mal.push("sin dibujo: " + t.id);
+    }
+    claves.forEach((k, i) => (P[k] = antes[i])); TRAJES.vestirse(TRAJES.uno(TRAJES.actual()));
+    return [!mal.length, mal.join(" · ") || `${TRAJES.LISTA.length} trajes`];
+  });
+  await paso("Después del final se arma PRIMER GRADO", async () => {
+    const { LETRAS, SENDEROS: S, alturas: { suelo } } = g.bosqueTest, claves = ["final", "torre", "campana", "llavePueblo", "llaveLaguna", "letras", "traje", "trajes"], antes = claves.map((k) => P[k]), x = J.x, z = J.z, mon = P.monedas, mal = [];
+    P.final = P.torre = P.campana = P.llavePueblo = P.llaveLaguna = true; P.letras = 0; P.trajes = ["primaria"];
+    for (let i = 0; i < 11; i++) {
+      const d = LETRAS.destino(); if (!d) { mal.push("sin destino " + i); break; }
+      J.x = d[0] + 14; J.z = d[1]; if (!S.guia()) mal.push("sin guía a la letra " + i);
+      J.x = d[0]; J.z = d[1]; J.alto = J.vy = 0; const t = performance.now(); while (P.letras === i && performance.now() - t < 3000) await esperar(60);
+      if (P.letras !== i + 1) { mal.push(`no juntó la ${LETRAS.PALABRA[i]} (${i})`); P.letras = i + 1; }
+    }
+    if (LETRAS.activa() || LETRAS.destino() || P.monedas < mon + 50) mal.push("no terminó");
+    claves.forEach((k, i) => (P[k] = antes[i])); P.monedas = mon; J.x = x; J.z = z; J.alto = 0; await esperar(300);
+    return [!mal.length, mal.join(" · ") || "las 11 letras"];
+  });
+  await paso("Nadie se hunde en los caminos", async () => {
+    const { suelo, hT, CAMINITOS } = g.bosqueTest.alturas, mal = []; let n = 0;
+    for (const c of CAMINITOS) for (const [x, z] of c) { if (z < -245 || z > -12 || x < -180 || x > 238) continue; n++; if (suelo(x, z) < hT(x, z) + 0.12) mal.push(`${x.toFixed(0)},${z.toFixed(0)}`); }
+    return [n > 30 && !mal.length, mal.length ? "se hunde en " + mal.join(" ") : `${n} puntos`];
+  });
+  await paso("Están los catorce videos y uno se ve y se puede saltar", async () => {
+    const V = g.bosqueTest.VIDEO, faltan = [];
+    for (const n of ["apertura", "garabato", "borron", "trompo", "nube", "escuela", "cueva", "familia", "golem", "pueblo", "laguna", "fiesta", "navidad", "pelicula"]) if (!(await fetch(`videos/${n}.mp4`, { method: "HEAD" })).ok) faltan.push(n);
+    if (faltan.length) return [false, "faltan: " + faltan];
+    V.forzar = true; let tapo = false;
+    const fin = V.ver("garabato", { tapado: () => (tapo = true) }), t = performance.now();
+    while (!V.cubierto && performance.now() - t < 9000) await esperar(100);
+    const vio = V.cubierto; await esperar(300); document.getElementById("v-saltar").click();
+    const como = await fin; V.forzar = false;
+    return [vio && tapo && como === "salto" && !V.activo && !V.etiqueta.currentTime, `${vio ? "se vio" : "no se vio"}, ${como}`];
+  });
+  await paso("Videos e imágenes se abre con el avance", async () => {
+    const { GALERIA: G, VIDEO: V } = g.bosqueTest, claves = ["intro", "fin1", "jefeBosque", "jefeMontana", "jefeValle", "regla", "llavePueblo", "llaveLaguna", "notasTorre", "final", "videos", "galeria", "vistosGaleria"], antes = claves.map((k) => P[k]), mal = [];
+    const abiertos = (l) => G.LISTAS[l].filter((f) => f.si()).map((f) => f.id), ver = (que, v, i) => { const a = [abiertos("videos").length, abiertos("imagenes").length]; if (a[0] !== v || a[1] !== i) mal.push(`${que}: ${a}`); };
+    const poner = (o) => { claves.forEach((k) => (P[k] = ["videos", "galeria", "vistosGaleria"].includes(k) ? [] : false)); Object.assign(P, o); };
+    for (const l of ["videos", "imagenes"]) for (const f of G.LISTAS[l]) for (const r of [f.mini && `galeria/mini/${f.mini}.webp`, f.tipo === "i" && `galeria/${f.id}.webp`]) if (r && !(await fetch(r, { method: "HEAD" })).ok) mal.push("falta " + r);
+    poner({ intro: true }); ver("nueva", 3, 4);
+    poner({ intro: true, fin1: true, jefeBosque: true, jefeMontana: true, regla: true, jefeValle: true }); ver("a la mitad", 8, 9);
+    V.encontrar("nube"); V.encontrar("laguna"); ver("al encontrar a la Nube", 9, 10);
+    poner({ intro: true, llavePueblo: true, llaveLaguna: true }); ver("con las llaves", 5, 6);
+    G.abrir(); await G.tocar("v.pelicula"); if (V.activo || P.vistosGaleria.length) mal.push("la película se abrió con candado");
+    await G.tocar("imagenes"); await G.tocar("i.salita"); if (P.vistosGaleria.join() !== "i.salita") mal.push("no sacó la estrellita"); G.cerrar();
+    if (V.etiqueta.style.transform || !document.getElementById("v-lados").hidden) mal.push("el video quedó agrandado");
+    if (document.querySelector("#galeria .ficha") || !document.getElementById("galeria").hidden) mal.push("no cerró");
+    poner({ intro: true, final: true, fin1: true, jefeBosque: true, jefeMontana: true, jefeValle: true, regla: true, llavePueblo: true, llaveLaguna: true }); ver("terminada", 14, 14);
+    V.forzar = true;
+    const saltar = async () => { const t = performance.now(); while (!V.cubierto && performance.now() - t < 9000) await esperar(80); document.getElementById("v-saltar").click(); };
+    G.abrir(); G.tocar("v.pelicula"); await saltar(); await esperar(700); if (G.pestana !== "videos" || document.getElementById("galeria").hidden || V.etiqueta.getAttribute("src")) mal.push("no volvió a la pestaña"); G.cerrar();
+    const h = V.historia("pueblo"); await saltar(); if ((await h) !== "salto" || !P.videos.includes("pueblo") || (await V.historia("pueblo")) !== "falla") mal.push("la historia no lo cuenta una sola vez");
+    const e = G.estreno(); await esperar(200); document.querySelector('#estreno [data-e="no"]')?.click(); await e; if (document.getElementById("estreno")) mal.push("quedó el festejo");
+    V.forzar = false; claves.forEach((k, i) => (P[k] = antes[i])); G.insignia(); await esperar(300);
+    return [!mal.length, mal.join(" · ") || "nueva, a la mitad y terminada"];
+  });
+  await paso("Si falta un video, el juego sigue enseguida", async () => {
+    const V = g.bosqueTest.VIDEO, carpeta = V.carpeta, t = performance.now(); let tapo = false;
+    V.forzar = true; V.carpeta = "no-existe/";
+    const como = await V.ver("nube", { tapado: () => (tapo = true) }), ms = Math.round(performance.now() - t);
+    V.forzar = false; V.carpeta = carpeta;
+    return [como === "falla" && tapo && ms < 3000 && !V.activo && !V.cubierto, `${como} en ${ms} ms`];
+  });
   const antesTorre={torre:P.torre,torrePiso:P.torrePiso,torreCofres:P.torreCofres?.slice(),
     torreKira:P.torreKira,torreSol:P.torreSol,enTorre:P.enTorre,llaveGrande:P.llaveGrande,llaveChica:P.llaveChica};
   await paso("Torre: espada de fuego y antorchas", async () => {
@@ -308,11 +441,13 @@ async function correr() {
     await dialogo();
     return P.enc.Fran.paso===2 && new Set(P.enc.Fran.tengo).size===4;
   });
-  await paso("Lápiz mágico y llegada al refugio",async()=>{
+  await paso("Lápiz mágico: muestra las Montañas y Santino se queda en el bosque",async()=>{
     P.jefeBosque=true;P.garabatoVisto=true;
+    await ir(-147,-232,-150,-237,400);
+    const x=g.J.x,z=g.J.z;
     const viaje=g.premioLapiz();
     await esperar(2890);bosque.omitir();await viaje;
-    return P.lapiz&&bosque.lugarEstable(g.J.x,g.J.z)&&g.suelo(g.J.x,g.J.z)===bosque.PASARELA.yb&&P.descanso.x===g.J.x&&!g.cine.activa;
+    return [P.lapiz&&Math.hypot(g.J.x-x,g.J.z-z)<1&&!g.cine.activa&&!g.estado().pausa,`quedó en ${g.J.x.toFixed(0)}, ${g.J.z.toFixed(0)}`];
   });
   await paso("Viaducto, piso y modelos de las cumbres",async()=>{
     const {a,b,ya,yb}=bosque.PASARELA,{via,rueda,chalet}=bosque.MONTES;
@@ -410,6 +545,64 @@ async function correr() {
     const inicio=g.KER.juego==="sapo"&&!cartilla().open;
     if(inicio)g.KER.terminar();
     return inicio&&!g.KER.juego;
+  });
+  await paso("Las mesas de las veinte casas se juegan enteras y pagan una sola vez",async()=>{
+    const {CASAS,MESAS}=g.bosqueTest,P=g.P,mal=[],vistos=new Set();
+    const antes=[P.monedas,P.mesas];P.mesas=[];
+    const jugar=async(casa,torpe)=>{
+      let cerro=false;MESAS.abrir(casa,{add(){}},()=>cerro=true);
+      for(let i=0;i<900&&!cerro;i++){
+        MESAS.tick(.12,0,g.camera);await Promise.resolve();
+        const s=MESAS.sesion;if(!s)break;
+        const c=!s.fin&&s.piezas.length&&s.correcta?.();
+        if(c&&s.piezas.includes(c)){const otra=torpe&&s.fallas<4&&s.piezas.find(p=>p!==c)||c;otra.fn(otra);}
+        if(i%25===24)await esperar(0);
+      }
+      const bien=cerro&&!MESAS.activa;MESAS.cerrar();return bien;
+    };
+    for(const casa of CASAS.puertas){
+      const id=MESAS.de(casa).id,m=P.monedas;vistos.add(id);
+      if(!await jugar(casa,true)||P.monedas!==m+5||!MESAS.hecha(casa))mal.push(casa.id+" ("+id+")");
+    }
+    const m=P.monedas,otraVez=await jugar(CASAS.puertas[0],false)&&P.monedas===m;
+    const todos=vistos.size===Object.keys(MESAS.JUEGOS).length;
+    [P.monedas,P.mesas]=antes;
+    return [!mal.length&&otraVez&&todos,mal.join(", ")||vistos.size+" juegos en "+CASAS.puertas.length+" casas"];
+  });
+  await paso("Todas las zonas llegaron completas",async()=>{
+    const faltan=g.PORLUGAR.cola.map(e=>e.nombre), sin=g.companeros.filter(n=>!n.userData.modelo).map(n=>n.userData.nombre);
+    const jefes=g.JEFE.lista.filter(b=>!b.vela.mats.size).map(b=>b.id);
+    return [!faltan.length&&!sin.length&&!jefes.length,[...faltan,...sin,...jefes].join(", ")];
+  });
+  await paso("Una zona se carga al acercarse y se reintenta si falla",async()=>{
+    let pedidos=0,x=5000;
+    const e={nombre:"de prueba",r:50,lugares:()=>[[x,x]],cargar:async()=>{pedidos++;if(pedidos===1)throw new Error("sin señal");}};
+    const llego=g.PORLUGAR.agregar(e);
+    await esperar(1100);if(pedidos)return [false,"Se cargó estando lejos"];
+    x=g.J.x;e.lugares=()=>[[g.J.x,g.J.z]];
+    const ok=await Promise.race([llego.then(()=>true),esperar(6000)]);
+    return [ok===true&&pedidos===2&&!g.PORLUGAR.cola.includes(e),pedidos+" pedidos"];
+  });
+  await paso("Los once juegos se pueden dejar con el botón Salir",async()=>{
+    const boton=document.getElementById("k-salir");
+    for(const p of feria.puestos){
+      await ir(62,-128,62,-133,60);p.juego();await pasar();await esperar(120);
+      if(g.KER.juego!==p.clave)return [false,"No empezó "+p.clave];
+      const b=boton.getBoundingClientRect();
+      const arriba=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);
+      if(b.height<30||arriba!==boton)return [false,`Salir tapado en ${p.clave} por ${arriba?.id||arriba?.className||arriba?.tagName} (alto ${b.height.toFixed(0)})`];
+      boton.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true}));await esperar(120);
+      const u=p.g.userData;
+      if(g.KER.juego||document.body.dataset.ker||Math.hypot(u.x-p.x,u.z-p.z)>.01||g.KER.est.corridos.length)return [false,"Quedó abierto "+p.clave];
+    }
+    return true;
+  });
+  await paso("En pausa no corre el reloj de los juegos",async()=>{
+    const p=feria.puestos.find(p=>p.clave==="barrilete"),tecla=()=>{dispatchEvent(new KeyboardEvent("keydown",{code:"KeyP"}));dispatchEvent(new KeyboardEvent("keyup",{code:"KeyP"}));};
+    p.juego();await pasar();await esperar(300);
+    tecla();await esperar(250);const t0=g.KER.est.t;await esperar(700);const t1=g.KER.est.t;
+    tecla();await esperar(400);const t2=g.KER.est.t;g.KER.terminar();
+    return [t0>0&&t0===t1&&t2>t1,`${t0.toFixed(2)} → ${t1.toFixed(2)} → ${t2.toFixed(2)}`];
   });
   await paso("Eco musical, reintento y premio único",async()=>{
     const antes=P.monedas;

@@ -13,34 +13,49 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   #objetivo { white-space: nowrap; }
   #mensaje { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: 46%; background: rgba(255,255,255,.95); color: #3a2c1a; padding: 10px 20px; border-radius: 22px; font-weight: bold; font-size: 17px; text-align: center; box-shadow: 0 4px 0 rgba(0,0,0,.25); opacity: 0; transition: opacity .3s; }
   /* menu principal */
-  #inicio { --u: min(1vh, calc(100vw / 177.8)); position: fixed; inset: 0; z-index: 5; overflow: hidden; background: #8fd0f5 url(menu/fondo.jpg) center / cover no-repeat; font-family: "Trebuchet MS", sans-serif; transition: opacity .6s; -webkit-user-select: none; user-select: none; }
+  #inicio { --u: min(1vh, calc(100vw / 177.8)); position: fixed; inset: 0; z-index: 5; overflow: hidden; background: #8fd0f5 url(menu/cierre.webp) center / cover no-repeat; font-family: "Trebuchet MS", sans-serif; transition: opacity .6s; -webkit-user-select: none; user-select: none; }
   #m-escena { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 177.8); height: calc(var(--u) * 100); transform: translate(-50%, -50%); }
   #inicio.sale { opacity: 0; pointer-events: none; }
   #inicio .rayos { position: absolute; left: -10vw; top: -20vh; width: 60vw; height: calc(var(--u) * 90); background: conic-gradient(from 150deg at 20% 0%, transparent 0deg, rgba(255,255,230,.35) 8deg, transparent 16deg, rgba(255,255,230,.25) 26deg, transparent 34deg); filter: blur(6px); animation: rayos 6s ease-in-out infinite alternate; pointer-events: none; }
   @keyframes rayos { from { opacity: .5; } to { opacity: 1; } }
-  #m-logo { position: absolute; left: 50%; top: calc(var(--u) * 1); height: calc(var(--u) * 45); transform: translateX(-50%); filter: drop-shadow(0 6px 10px rgba(60,40,10,.35)); animation: logo 4s ease-in-out infinite alternate; pointer-events: none; }
+  #m-logo { position: absolute; left: 50%; top: calc(var(--u) * 1); height: calc(var(--u) * 52); transform: translateX(-50%); filter: drop-shadow(0 6px 10px rgba(60,40,10,.35)); animation: logo 4s ease-in-out infinite alternate; pointer-events: none; }
   @keyframes logo { from { transform: translateX(-50%) translateY(0); } to { transform: translateX(-50%) translateY(calc(var(--u) * -1.2)); } }
-  #m-heroes { position: absolute; right: 1vw; bottom: calc(var(--u) * -3); height: calc(var(--u) * 74); filter: drop-shadow(0 8px 10px rgba(0,0,0,.25)); pointer-events: none; animation: respira 3s ease-in-out infinite alternate; transform-origin: 50% 100%; }
-  @keyframes respira { to { transform: scale(1.015, .99); } }
   .m-pantalla { position: absolute; left: 50%; top: calc(var(--u) * 46.5); transform: translateX(-50%); display: none; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.1); }
   .m-pantalla.ver { display: flex; animation: entra .35s ease-out; }
-  #m-opciones.ver { display: grid; grid-template-columns: auto auto; gap: calc(var(--u) * 1.1) calc(var(--u) * 2.2); }
+  #m-opciones [data-accion=volver] { grid-column: 1 / -1; justify-self: center; }
+  #m-opciones.ver { display: grid; grid-template-columns: repeat(3, auto); gap: calc(var(--u) * 1.6) calc(var(--u) * 2.4); top: calc(var(--u) * 54); }
+  #m-opciones .tabla { width: calc(var(--u) * 41); height: calc(var(--u) * 12); }
   @keyframes entra { from { opacity: 0; transform: translateX(-50%) translateY(calc(var(--u) * 2)); } }
-  .tabla { position: relative; width: calc(calc(var(--u) * 10.6) * 2.9); height: calc(var(--u) * 10.6); border: 0; padding: 0; background: url(menu/tabla1.webp) center / 100% 100% no-repeat; color: #fff6dc; font: bold calc(var(--u) * 4) "Trebuchet MS", sans-serif; line-height: 1; text-shadow: 0 calc(var(--u) * .3) 0 #5a3414, 0 0 calc(var(--u) * .4) #5a3414; cursor: pointer; transition: transform .15s, filter .15s; display: flex; flex-direction: column; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; outline: none; }
-  .tabla small { font-size: calc(var(--u) * 1.7); letter-spacing: calc(var(--u) * .1); opacity: .9; margin-top: calc(var(--u) * .4); }
+  .tabla { position: relative; width: calc(calc(var(--u) * 10.6) * 2.9); height: calc(var(--u) * 10.6); border: 0; padding: 0; background: url(menu/tabla1.webp) center / 100% 100% no-repeat; color: #fff6dc; font: bold calc(var(--u) * 4.6) "Trebuchet MS", sans-serif; line-height: 1; text-shadow: 0 calc(var(--u) * .3) 0 #5a3414, 0 0 calc(var(--u) * .4) #5a3414; cursor: pointer; transition: transform .15s, filter .15s; display: flex; flex-direction: column; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; outline: none; }
+  .tabla small { font-size: calc(var(--u) * 2.5); letter-spacing: calc(var(--u) * .1); opacity: .9; margin-top: calc(var(--u) * .4); }
   .tabla.sel { background-image: url(menu/tabla0.webp); background-size: 106% 100%; transform: scale(1.08); color: #fffbe8; animation: brillo 1.1s ease-in-out infinite alternate; z-index: 1; }
   @keyframes brillo { from { filter: drop-shadow(0 0 calc(var(--u) * .6) rgba(255,214,90,.7)); } to { filter: drop-shadow(0 0 calc(var(--u) * 2.2) rgba(255,226,110,1)); } }
   .tabla.sel::before { content: ""; position: absolute; left: calc(var(--u) * -8.5); top: 50%; width: calc(var(--u) * 9.5); height: calc(var(--u) * 9.5); margin-top: calc(var(--u) * -4.75); background: url(menu/espada.webp) center / contain no-repeat; transform: rotate(135deg); animation: apunta .6s ease-in-out infinite alternate; filter: drop-shadow(0 0 calc(var(--u) * .8) rgba(255,240,170,.9)); }
   @keyframes apunta { to { left: calc(var(--u) * -7); } }
   .tabla:disabled { filter: grayscale(.8) brightness(.85); opacity: .6; }
-  .tabla.chica { width: calc(calc(var(--u) * 9) * 2.9); height: calc(var(--u) * 9); font-size: calc(var(--u) * 3); }
+  .tabla.chica { width: calc(calc(var(--u) * 9) * 2.9); height: calc(var(--u) * 9); font-size: calc(var(--u) * 3.6); }
   #m-cartel { position: absolute; left: 50%; top: calc(var(--u) * 48); transform: translateX(-50%); width: calc(var(--u) * 86); box-sizing: border-box; border: solid transparent; border-width: calc(var(--u) * 3.6) calc(var(--u) * 4.2); border-image: url(menu/tabla1.webp) 80 90 fill / calc(var(--u) * 3.6) calc(var(--u) * 4.2) stretch; color: #fff6dc; text-shadow: 0 calc(var(--u) * .25) 0 #5a3414; font-weight: bold; font-size: calc(var(--u) * 3); text-align: center; padding: calc(var(--u) * 1.6) calc(var(--u) * 3); display: none; line-height: 1.35; }
   #volver-cuento{position:fixed;left:max(2vw,env(safe-area-inset-left));top:2vh;z-index:14;color:#ffefbf;font:700 15px system-ui;text-decoration:none;background:#10243ae0;padding:.5em 1em;border-radius:2em}
   body:not(.cine) #volver-cuento{top:auto;left:50%;transform:translateX(-50%);bottom:2vh}
-  #album-elenco,#ver-cuento { display:flex; align-items:center; gap:.55em; position:absolute; right:max(env(safe-area-inset-right),2vw); top:max(env(safe-area-inset-top),3vh); background:linear-gradient(#245a69,#153447); border:2px solid #ffdf94; box-shadow:0 3px 0 #432c29,0 6px 14px #192c4460; padding:.57em 1em .57em .55em; border-radius:3em; color:#fff5cf; font:bold clamp(12px,2.6vh,20px) "Trebuchet MS",sans-serif; text-decoration:none; z-index:3; }
-  #album-elenco img,#ver-cuento img {height:1.8em;width:1.8em; object-fit:cover; border-radius:50%; background:#ffc961}
-  #album-elenco:hover,#album-elenco:focus-visible {transform:translateY(-2px);filter:brightness(1.18)}
-  #m-pie { position: absolute; left: 50%; bottom: calc(var(--u) * .8); transform: translateX(-50%); color: #fff; font-weight: bold; font-size: calc(var(--u) * 2); text-shadow: 0 calc(var(--u) * .2) calc(var(--u) * .3) rgba(0,0,0,.6); text-align: center; white-space: nowrap; pointer-events: none; }
+  /* principal: jugar a la izquierda, lo demás a la derecha y Santino en el medio */
+  #m-principal { left: 0; top: 0; width: 100%; height: 100%; transform: none; pointer-events: none; }
+  #m-principal.ver { display: block; animation: none; }
+  #m-principal .col { position: absolute; bottom: calc(var(--u) * 5); display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1); pointer-events: auto; }
+  #m-principal .col.izq { left: calc(var(--u) * 9); width: calc(var(--u) * 58); gap: calc(var(--u) * 2.2); bottom: calc(var(--u) * 9); }
+  #m-principal .col.der { right: calc(var(--u) * 9); width: calc(var(--u) * 46); }
+  .tabla.grande { width: calc(var(--u) * 58); height: calc(var(--u) * 19); font-size: calc(var(--u) * 7.6); }
+  .tabla.con { width: 100%; height: calc(var(--u) * 11); display: grid; grid-template-columns: calc(var(--u) * 8.2) 1fr; align-items: center; justify-items: start; column-gap: calc(var(--u) * 1.6); padding: 0 calc(var(--u) * 5); box-sizing: border-box; text-align: left; font-size: calc(var(--u) * 3.9); text-decoration: none; }
+  .tabla.con img { width: calc(var(--u) * 7.4); height: calc(var(--u) * 7.4); object-fit: cover; border-radius: 50%; border: calc(var(--u) * .4) solid #ffdf94; box-sizing: border-box; background: #ffc961; }
+  .tabla.con small { display: block; }
+  .tabla b { position: absolute; right: calc(var(--u) * -.8); top: calc(var(--u) * -2); font-size: calc(var(--u) * 5); text-shadow: none; } .tabla b[hidden] { display: none; }
+  #m-continuar:disabled { display: none; }
+  /* cuando termina la apertura, su último cuadro ya es el fondo: el logo y las tablas entran encima */
+  #inicio.espera #m-logo, #inicio.espera .col, #inicio.espera .globo, #inicio.espera .chispa, #inicio.espera .rayos, #inicio.espera #m-pie { opacity: 0; animation: none; }
+  #inicio.llega #m-logo { animation: asoma .9s ease-out backwards, logo 4s ease-in-out infinite alternate; }
+  #inicio.llega .col.izq { animation: deIzq .7s .35s ease-out backwards; } #inicio.llega .col.der { animation: deDer .7s .5s ease-out backwards; }
+  #inicio.llega #m-pie { animation: asoma 1s .8s backwards; }
+  @keyframes asoma { from { opacity: 0; } } @keyframes deIzq { from { opacity: 0; transform: translateX(calc(var(--u) * -14)); } } @keyframes deDer { from { opacity: 0; transform: translateX(calc(var(--u) * 14)); } }
+  #m-pie { position: absolute; left: 50%; bottom: calc(var(--u) * .8); transform: translateX(-50%); color: #fff; font-weight: bold; font-size: max(calc(var(--u) * 2.4), 12px); text-shadow: 0 calc(var(--u) * .2) calc(var(--u) * .3) rgba(0,0,0,.6); text-align: center; white-space: nowrap; pointer-events: none; }
   #m-pie span { display: block; font-size: calc(var(--u) * 1.5); font-weight: normal; opacity: .9; }
   .globo { position: absolute; width: calc(var(--u) * 4); height: calc(var(--u) * 5); border-radius: 50% 50% 48% 48%; box-shadow: inset -calc(var(--u) * .6) -calc(var(--u) * .6) 0 rgba(0,0,0,.12), inset calc(var(--u) * .5) calc(var(--u) * .5) 0 rgba(255,255,255,.35); animation: globo 7s ease-in-out infinite alternate; pointer-events: none; }
   .globo::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: calc(var(--u) * 6); background: rgba(255,255,255,.8); }
@@ -104,16 +119,19 @@ document.body.insertAdjacentHTML("beforeend", `
     <i class="globo" style="left:9vw;top:30vh;background:#f5d36b;animation-delay:-4s"></i><i class="globo" style="right:13vw;top:12vh;background:#f39a6b;animation-delay:-1s"></i>
     <i class="globo" style="right:9vw;top:22vh;background:#9fd0f5;animation-delay:-3s"></i>
     <b class="chispa" style="left:31vw;top:5vh">✦</b><b class="chispa" style="left:66vw;top:8vh;animation-delay:.5s">✦</b><b class="chispa" style="left:72vw;top:30vh;animation-delay:1s">✦</b><b class="chispa" style="left:27vw;top:34vh;animation-delay:.8s">✦</b>
-    <img id="m-heroes" src="menu/heroes.webp" alt="">
-    <a id="ver-cuento" href="?cine" aria-label="Ver cuento sin guardar la partida"><img src="hud/ret_chispa.webp" alt="">Ver cuento</a>
-    <a id="album-elenco" href="personajes.html?v=poses4"><img src="hud/ret_santino.webp" alt="">Personajes</a>
     <div id="m-escena">
     <img id="m-logo" src="menu/logo.webp" alt="The Legend of Santino">
     <div class="m-pantalla ver" id="m-principal">
-      <button class="tabla" data-accion="jugar" data-voz="Jugar">JUGAR<small>START GAME</small></button>
-      <button class="tabla" data-accion="continuar" data-voz="Continuar" id="m-continuar">CONTINUAR<small>CONTINUE</small></button>
-      <button class="tabla" data-accion="opciones" data-voz="Opciones">OPCIONES<small>SETTINGS</small></button>
-      <button class="tabla" data-accion="creditos" data-voz="Créditos">CRÉDITOS<small>CREDITS</small></button>
+      <div class="col izq">
+        <button class="tabla grande" data-accion="continuar" data-voz="Continuar" id="m-continuar">CONTINUAR</button>
+        <button class="tabla grande" data-accion="jugar" data-voz="Jugar" id="m-jugar">JUGAR</button>
+      </div>
+      <div class="col der">
+        <button class="tabla con" id="ver-galeria" data-voz="Videos e imágenes"><img src="galeria/mini/colina.webp" alt=""><span>VIDEOS<small>E IMÁGENES</small></span><b hidden>⭐</b></button>
+        <a class="tabla con" id="album-elenco" href="personajes.html?v=detalle6" data-voz="Personajes"><img src="hud/ret_santino.webp" alt=""><span>PERSONAJES</span></a>
+        <a class="tabla con" id="ver-cuento" href="?cine" data-voz="Ver el cuento" aria-label="Ver cuento sin guardar la partida"><img src="hud/ret_chispa.webp" alt=""><span>VER CUENTO</span></a>
+        <button class="tabla con" data-accion="opciones" data-voz="Opciones"><img src="hud/bt_opciones.webp" alt=""><span>OPCIONES</span></button>
+      </div>
     </div>
     <div class="m-pantalla" id="m-opciones">
       <button class="tabla chica" data-op="musica"></button>
@@ -121,17 +139,18 @@ document.body.insertAdjacentHTML("beforeend", `
       <button class="tabla chica" data-op="sonidos"></button>
       <button class="tabla chica" data-dif="1"></button>
       <button class="tabla chica" data-cal="1"></button>
-      <button class="tabla chica" data-accion="volver" data-voz="Volver">VOLVER<small>BACK</small></button>
+      <button class="tabla chica" data-accion="creditos" data-voz="Créditos">CRÉDITOS</button>
+      <button class="tabla chica" data-accion="volver" data-voz="Volver">VOLVER</button>
     </div>
     <div class="m-pantalla" id="m-confirmar">
       <button class="tabla chica" data-accion="no" data-voz="No, seguir mi aventura">NO<small>SEGUIR MI AVENTURA</small></button>
       <button class="tabla chica" data-accion="si" data-voz="Sí, empezar de nuevo">SÍ<small>EMPEZAR DE NUEVO</small></button>
     </div>
     <div class="m-pantalla" id="m-creditos">
-      <button class="tabla chica" data-accion="volver" data-voz="Volver">VOLVER<small>BACK</small></button>
+      <button class="tabla chica" data-accion="volver" data-voz="Volver">VOLVER</button>
     </div>
     <div id="m-cartel"></div>
-    <div id="m-pie">TOCÁ UN BOTÓN / APRETÁ START PARA EMPEZAR<span>© 2026 · Una aventura para Santino</span></div>
+    <div id="m-pie">Una aventura para Santino · 2026</div>
     </div>
   </div>
   <div id="girar">📱↪️<br>Girá el celular</div>

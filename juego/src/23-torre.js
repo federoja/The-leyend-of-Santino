@@ -46,7 +46,7 @@ const DUN = await (async () => {
     return { g, y, portal, luz, reja, abierta: false };
   });
   // El punto de apoyo de cada rueda no rota. Los dientes y las agujas sí.
-  const modelos=(await loader.loadAsync("relojeria.glb")).scene;
+  const modelos=piezasDe("relojeria.glb",tx0,tz0,999); // la torre se ve desde todo el mapa
   const esmalte=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x191226});
   const mamposteria=acabado(esmalte.clone());
   function pieza(id,padre,x,y,z,s=1){
@@ -109,7 +109,8 @@ const DUN = await (async () => {
     if(hecho(i)||i===0&&P.llaveChica||i===2&&P.llaveGrande)return {x:tx,z:tz-7.5};
     if(i===0)return cofre1.g.visible?cofre1:null;
     if(i===1)return baldosas.find(b=>b.l===PALABRAS[est.palabra]?.[est.letra]);
-    return est.jaulaArriba?cofre3:botones.find(q=>!q.apretado);
+    // Con un botón pisado hay que quedarse ahí y llamar a Kira.
+    return est.jaulaArriba?cofre3:botones.find(q=>Math.hypot(J.x-q.x,J.z-q.z)<1.05)||botones.reduce((m,q)=>Math.hypot(J.x-q.x,J.z-q.z)<Math.hypot(J.x-m.x,J.z-m.z)?q:m);
   }
   function vista(i,subida=false){
     if(PASEO&&i===1)pintarPalabra();
@@ -369,7 +370,13 @@ const DUN = await (async () => {
     const encerrar = (o, r) => { const dx = o.x - tx, dz = o.z - tz, d = Math.hypot(dx, dz); if (d > r) { o.x = tx + dx / d * r; o.z = tz + dz / d * r; } };
     encerrar(J, R - 1.4); encerrar(PK, R - 1.4); encerrar(PL, R - 1.4); if (i === 0) for (const b of malos) if (b.muere !== -1) encerrar(b, R - 1.8);
     // la reja cerrada no deja pasar al portal
-    if (!p.abierta && J.z - tz < -5.9 && Math.abs(J.x - tx) < 2.2) J.z = tz - 5.9;
+    // El portal es macizo: no se pasa por detrás, donde el decorado tapa a Santino.
+    {
+      const px = J.x - tx, pz = J.z - tz, fondo = p.abierta ? -8.7 : -5.9, ancho = 3;
+      if (pz < fondo && Math.abs(px) < ancho) {
+        if (ancho - Math.abs(px) < fondo - pz) J.x = tx + Math.sign(px || 1) * ancho; else J.z = tz + fondo;
+      }
+    }
     p.luz.material.opacity = p.abierta ? 0.6 + Math.sin(t * 4) * 0.25 : 0.9;
     if (p.abierta && Math.hypot(J.x - tx, J.z - (tz - 7.6)) < 1.4 && !pausa) { if(i<2)subir(i);else salir(); return; }
     if (pausa) return;

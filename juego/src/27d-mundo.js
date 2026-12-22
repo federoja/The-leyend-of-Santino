@@ -362,7 +362,17 @@ const MUNDO = (() => {
       const a = k * 0.52 + 2.2, rr = k === CUAN - 1 ? 2.75 : 4.2, ex = x + Math.cos(a) * rr, ez = z + Math.sin(a) * rr, ey = y0 + 0.95 * (k + 1);
       D.position.set(ex, ey - 0.21, ez); D.rotation.set(0, 0, 0); D.scale.setScalar(1); D.updateMatrix();
       mE.setMatrixAt(k, D.matrix); oE.setMatrixAt(k, D.matrix); mE.setColorAt(k, C.set(cols[k % cols.length]));
-      PISOS.push({ x: ex, z: ez, r: 0.95, y: ey, salto: true, activo: () => true }); escalones.push([ex, ez, ey]);
+      // Un escalón alto no existe para quien camina por el pasto: si no, sus costados llegan al piso y encierran.
+      // Al que pasó por abajo no lo sube de golpe si salta; recién lo sostiene cuando ya está más arriba.
+      let abajo = false;
+      const activo = () => {
+        const pie = santino.position.y;
+        if (pie >= ey - 0.05) return !(abajo = false);
+        if (pie < ey - 1.6) abajo = Math.hypot(J.x - ex, J.z - ez) < 1;
+        else if (abajo) abajo = Math.hypot(J.x - ex, J.z - ez) < 1;
+        return !abajo && pie >= ey - 1.6;
+      };
+      PISOS.push({ x: ex, z: ez, r: 0.95, y: ey, salto: true, activo }); escalones.push([ex, ez, ey]);
     }
     mE.castShadow = true; scene.add(mE, oE); lejano(mE, x, z); lejano(oE, x, z);
     lugares.crayon = { x, z, y0, top, escalones };

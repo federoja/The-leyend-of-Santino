@@ -3,6 +3,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   :root { --k: 1; }
   .fichero{display:inline-flex;gap:.27em;align-items:center;vertical-align:middle;line-height:1;margin:-.27em auto}
   .fichero i.sello-vocal{display:grid;place-items:center;width:1.41em;height:1.41em;border:1.5px dashed #977452;border-radius:50%;font:bold 1.02em/1 Georgia,serif;color:#725240;background:#e8cf9c}
+  .fichero.letras i.corte{margin-right:.45em}
   .fichero i.sello-vocal.lista{color:#fff;background:var(--color);border:1.5px solid #fff1ae;box-shadow:0 0 0 1px #81441f,0 .14em #693713;text-shadow:0 1px 2px #3d173c}
   #hud { font-family: "Trebuchet MS", sans-serif; }
   #hud.conversacion > :not(#dialogo) { visibility:hidden; pointer-events:none; }
@@ -105,9 +106,9 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   #p-objetos div { width: calc(var(--k) * 58px); height: calc(var(--k) * 58px); background: url(hud/marco_redondo.webp) center / contain no-repeat; display: grid; place-items: center; cursor: pointer; }
   #p-objetos div u { width: 66%; height: 66%; background: center / contain no-repeat; }
   #p-objetos div.no u { filter: brightness(0); opacity: .35; }
-  #p-msg { min-height: calc(var(--k) * 20px); margin: calc(var(--k) * 6px) 0; font-weight: bold; font-size: calc(var(--k) * 15px); }
+  #p-msg { min-height: calc(var(--k) * 20px); margin: calc(var(--k) * 6px) 0; font-weight: bold; font-size: calc(var(--k) * 16px); }
   #p-botones { display: flex; justify-content: center; gap: calc(var(--k) * 22px); }
-  #p-botones div { display: flex; flex-direction: column; align-items: center; font-weight: bold; font-size: calc(var(--k) * 13px); cursor: pointer; }
+  #p-botones div { display: flex; flex-direction: column; align-items: center; font-weight: bold; font-size: calc(var(--k) * 16px); cursor: pointer; }
   #p-botones u { width: calc(var(--k) * 54px); height: calc(var(--k) * 54px); background: center / contain no-repeat; filter: drop-shadow(0 3px 2px rgba(0,0,0,.35)); transition: transform .12s; }
   #p-botones div.sel u { transform: scale(1.15); filter: drop-shadow(0 0 8px rgba(255,214,90,1)); }
   #p-ops { display: none; justify-content: center; gap: calc(var(--k) * 8px); margin-top: calc(var(--k) * 8px); }
@@ -118,7 +119,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   #p-album div.no { background: #5a4630; border-color: #7a6448; color: #c9b48a; font: 900 calc(var(--k) * 28px) "Trebuchet MS", sans-serif; display: flex; align-items: center; justify-content: center; }
   #p-objetos { grid-template-columns: repeat(8, calc(var(--k) * 50px)) !important; }
   #p-objetos div { height: calc(var(--k) * 50px); }
-  #p-ops div { background: url(hud/placa_madera.webp) center / 100% 100% no-repeat; padding: calc(var(--k) * 7px) calc(var(--k) * 18px); font-weight: bold; font-size: calc(var(--k) * 13px); cursor: pointer; }
+  #p-ops div { background: url(hud/placa_madera.webp) center / 100% 100% no-repeat; padding: calc(var(--k) * 7px) calc(var(--k) * 18px); font-weight: bold; font-size: calc(var(--k) * 15px); cursor: pointer; }
   #p-ops div.apag { filter: grayscale(.7) brightness(.8); }
   #premio { position: fixed; left: 50%; top: 42%; z-index: 7; width: calc(var(--k) * 220px); height: calc(var(--k) * 220px); transform: translate(-50%, -50%) scale(0); transition: transform .45s cubic-bezier(.3,1.6,.5,1), opacity .5s; pointer-events: none; display: grid; place-items: center; }
   #premio.ver { transform: translate(-50%, -50%) scale(1); }
@@ -158,6 +159,7 @@ document.body.insertAdjacentHTML("beforeend", `
       <div data-a="seguir"><u style="background-image:url(hud/bt_volver.webp)"></u>Seguir</div>
       <div data-a="ruta"><u style="background-image:url(hud/ic_mapa.webp)"></u>Capítulos</div>
       <div data-a="album"><u style="background-image:url(hud/ret_santino.webp)"></u>Álbum</div>
+      <div data-a="trajes"><u style="background-image:url(hud/tr_mago.webp)"></u>Trajes</div>
       <div data-a="foto"><u><svg viewBox="0 0 64 64" aria-hidden="true">
         <path fill="#753717" stroke="#632d14" stroke-width="4" d="M11 17H20L25 10H40L45 17H53Q60 17 60 25V48Q60 55 53 55H11Q4 55 4 48V25Q4 17 11 17Z"/>
         <rect x="5" y="17" width="54" height="35" rx="7" fill="#f8b543" stroke="#ffe497" stroke-width="2"/>
@@ -172,7 +174,7 @@ document.body.insertAdjacentHTML("beforeend", `
   </div></div>
   <div id="premio"><div></div></div>`);
 const PREMIOS = {
-  espada: [["ob_espada", "ob_escudo"], "¡La espada y el escudo de papá!"], mochila: [["ob_mochila"], "¡La mochila de mamá!"], mapa: [["ob_mapa"], "¡El mapa del abuelo!"],
+  espada: [["ob_espada", "ob_escudo"], "¡La espada y el escudo de papá!"], mochila: [["ob_mochila"], "¡El morral de mamá!"], mapa: [["ob_mapa"], "¡El mapa del abuelo!"],
   capa: [["ob_capa"], "¡La capa de la abuela!"], reloj: [["ob_reloj"], "¡El reloj del tío!"], lapiz: [["ob_lapiz"], "¡El lápiz mágico!"],
   regla: [["ob_regla"], "¡La regla!"], llaveValle: [["ob_regla", "ob_llave"], "¡La regla y la llave del Valle!"],
   llavePueblo: [["llave"], "¡La llave azul de la torre!"], llaveLaguna: [["llave"], "¡La llave rosa de la torre!"], campana: [["ob_campana"], "¡La campana!"], kermes: [["sig_medalla"], "¡Una medalla!"],
@@ -189,7 +191,7 @@ function mostrarPremio(clave) {
 }
 const PAUSA = (() => {
   const pan = document.getElementById("pausa-pan"), elObj = document.getElementById("p-objetos"), elMsg = document.getElementById("p-msg"), elOps = document.getElementById("p-ops");
-  const COSAS = [["espada", "ob_espada", "La espada de papá"], ["espada", "ob_escudo", "El escudo de papá"], ["mochila", "ob_mochila", "La mochila de mamá"],
+  const COSAS = [["espada", "ob_espada", "La espada de papá"], ["espada", "ob_escudo", "El escudo de papá"], ["mochila", "ob_mochila", "El morral de mamá"],
     ["mapa", "ob_mapa", "El mapa del abuelo"], ["capa", "ob_capa", "La capa de la abuela"], ["reloj", "ob_reloj", "El reloj del tío"],
     ["lapiz", "ob_lapiz", "El lápiz mágico"], ["regla", "ob_regla", "La regla"], ["campana", "ob_campana", "La campana"],
     ["iman", "it_iman", "El imán"], ["zapas", "it_zapas", "Las zapatillas rápidas"], ["crayon", "it_crayon", "La espada de crayón"],
@@ -219,6 +221,7 @@ const PAUSA = (() => {
   function hacer(a) {
     if (a === "seguir") cerrar();
     else if (a === "ruta") RUTA.abrir();
+    else if (a === "trajes") TRAJES.abrir();
     else if (a === "foto") FOTO.abrir();
     else if (a === "album") { const ver = document.getElementById("p-album").classList.toggle("ver"); elObj.style.display = ver ? "none" : ""; elOps.classList.remove("ver"); const n = (P.figus || []).length; msg(document.getElementById("p-album").classList.contains("ver") ? (n ? `Tu álbum: tenés ${n} de 12 figuritas.` : "Tu álbum está vacío. ¡Buscá figuritas por el mundo!") : ""); }
     else if (a === "opciones") { document.getElementById("p-album").classList.remove("ver"); elObj.style.display = ""; elOps.classList.toggle("ver"); msg(elOps.classList.contains("ver") ? "Tocá para prender o apagar." : ""); }
@@ -257,6 +260,7 @@ const PAUSA = (() => {
     est.antes = b;
     if (FOTO.abierta) { FOTO.mando(r); return; }
     if (RUTA.abierta) { RUTA.mandoRuta(r); return; }
+    if (TRAJES.abierta) { TRAJES.mando(r); return; }
     if (r(9)) pulso.pausa = true;
     if (pulso.pausa) {
       pulso.pausa = false;

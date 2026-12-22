@@ -211,7 +211,7 @@ function decir(texto, tono = 1.6, siempre = false) {
   else { if (chispaHabla) chispaHabla(t); voz(t, tono, 1.05, "Chispa"); }
 }
 // una pista que se dice una sola vez en todo el juego (despues queda en el boton de ayuda)
-function decirUnaVez(texto) { if (dichos.has("1:" + texto)) return; dichos.set("1:" + texto, Infinity); decir(texto); }
+function decirUnaVez(texto) { if (window.__AVION?.volando) return; if (dichos.has("1:" + texto)) return; dichos.set("1:" + texto, Infinity); decir(texto); }
 
 // ---------- dialogos ----------
 const elDlg = document.getElementById("dialogo"), elDlgQuien = elDlg.querySelector("b"), elDlgTexto = elDlg.querySelector("span"), elDlgRet = elDlg.querySelector(".ret");

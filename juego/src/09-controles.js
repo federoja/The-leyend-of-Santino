@@ -71,7 +71,7 @@ lienzo.addEventListener("pointerup", finArrastre); lienzo.addEventListener("poin
 const raton = {
   hay: false, preso: false, falla: false, x: null, solto: -1e9, esc: -1e9, aMano: false, queria: false, pidio: -1e9,
   ver() { if (!this.hay) { this.hay = true; document.body.classList.add("compu"); } },
-  quiere() { return this.hay && jugando && !cine.activa && !document.getElementById("feriaModal")?.open && !tienda.abierta && !PAUSA.abierta; },
+  quiere() { return this.hay && jugando && !cine.activa && !hud.classList.contains("visitaCasa") && !document.getElementById("feriaModal")?.open && !tienda.abierta && !PAUSA.abierta; },
   atrapar() { // los navegadores solo dejan hacerlo despues de un click o una tecla
     if (this.preso || !this.quiere() || !lienzo.requestPointerLock || performance.now() - this.pidio < 400) return;
     this.pidio = performance.now();
@@ -120,7 +120,7 @@ for (const ev of ["gesturestart", "gesturechange", "gestureend", "dblclick"]) do
 // Safari necesita el toque nativo para generar el click de los botones.
 // Solo cancelar gestos sobre el juego, nunca dentro de un diálogo interactivo.
 function bloquearGestoJuego(e) {
-  if (e.target.closest?.("dialog[open],button,a[href],#inicio,#volver-cuento,#auto-cuento,#saltar")) return;
+  if (e.target.closest?.("dialog[open],button,a[href],#inicio,#volver-cuento,#auto-cuento,#saltar,#video,#galeria,#estreno")) return;
   if (e.cancelable) e.preventDefault();
 }
 for (const ev of ["touchstart", "touchmove"]) document.addEventListener(ev, bloquearGestoJuego, { passive: false });

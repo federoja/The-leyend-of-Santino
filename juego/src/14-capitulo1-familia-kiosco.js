@@ -34,7 +34,7 @@ const REGALOS = {
 const pistaDada = {};
 function aplicarObjetos() {
   elMapa.classList.toggle("oculto", !P.mapa);
-  espada.visible = escudo.visible = P.espada;
+  espada.visible = escudo.visible = P.espada; MORRAL.ver();
   hoja.material = toon(P.crayon ? 0xff5a3c : 0xe8c07a);
   if (espada.userData.base) espada.scale.setScalar(espada.userData.base * (P.crayon ? 1.35 : 1));
   J.maxVidas = 5 + (P.capa ? 1 : 0) + P.corExtra;
@@ -124,6 +124,7 @@ const ARTICULOS = [
   { img: "it_botas", ic: "🥾", nombre: "Botas saltarinas", precio: 25, texto: "Saltás más alto", agotado: () => P.botas, dar: () => { P.botas = true; } },
   { img: "it_brujula", ic: "🧭", nombre: "Brújula", precio: 20, texto: "Una luz marca las figuritas", agotado: () => P.brujula, dar: () => { P.brujula = true; } },
   { img: "it_hueso", ic: "🦴", nombre: "Hueso", precio: 20, texto: "Kira y Lola pelean mejor", agotado: () => P.hueso, dar: () => { P.hueso = true; } },
+  { img: "tr_dino", ic: "🦖", nombre: "Traje de dinosaurio", precio: 40, texto: "¡Con capucha y cola!", agotado: () => !!P.dino, dar: () => { P.dino = true; } },
   { img: "estrella", ic: "⭐", nombre: "Vender estrellas", precio: 0, texto: "10 estrellas por 50 monedas", agotado: () => false,
     nopuede: () => (J.estrellas >= 10 ? "" : `Estrellas fugaces... ¡qué lindas! Pero te las compro de a diez, pibe. Tenés ${J.estrellas}.`),
     dar: () => { J.estrellas -= 10; P.nEst = J.estrellas; P.monedas += 50; }, hecho: () => `¡Trato hecho, maestro! 10 estrellas por 50 monedas. Ahora tenés ${P.monedas} monedas.` },
@@ -187,10 +188,12 @@ function sembrar(clave, lista, th = 0, sombra = false) {
   if (th) { const b = new THREE.InstancedMesh(p.geo, bordeInst(th), lista.length); b.instanceMatrix = im.instanceMatrix; b.frustumCulled = false; scene.add(b); }
 }
 {
-  // arboles: cuatro modelos repartidos entre todos los lugares donde el mundo pedia un arbol
-  const TIPOS = [["b_02", 5.6], ["b_03", 5.8], ["b_00", 4.6], ["b_02", 5.2], ["b_01", 4.8]], porTipo = {};
-  ARBOLES.forEach((a, i) => { const [k, alto] = TIPOS[i % TIPOS.length]; (porTipo[k] = porTipo[k] || []).push({ x: a.x, y: hT(a.x, a.z) - 0.1, z: a.z, alto: alto * a.s, rot: a.rot }); });
-  for (const k in porTipo) sembrar(k, porTipo[k], 0.0045, true);
+  const especies=[[],[],[],[]];
+  ARBOLES.forEach(({x,z,s,rot},i)=>{
+    const k=z< -140&&x>70?2:x< -78&&z< -140?i%2:i%4;
+    especies[k].push([x,hT(x,z)-.1,z,rot,s*[5.25,5.9,6.35,4.9][k]]);
+  });
+  especies.forEach((lista,k)=>plantarArboleda(scene,lista,k));
   // lo demas se riega por la pradera y el bosque, sin tapar el camino ni los lugares de los desafios
   const az = mulberry32(77), A = (a, b) => a + (b - a) * az();
   const LIBRES = [[6, -24], [-19.4, -35.4], [39, -79], [-35.2, -76.2], [8, -112], [10, -50], [62, -128, 20], [142, -192, 26], [-87, -169], [-113, -173], [-121, -178], [-46, -184]];
@@ -231,10 +234,7 @@ const elTormenta = document.getElementById("tormenta"), elRelampago = document.g
 const trueno = () => { bip(150, 0.7, "sawtooth", 0.2, 0, 38); bip(70, 0.9, "square", 0.1, 0.04, 30); };
 const nube = new THREE.Group();
 {
-  const m = MOLDES.nube.clone(true); m.position.y = -7.5; nube.add(m);
-  const mallas = []; m.traverse((o) => o.isMesh && o.userData.cuerpo && mallas.push(o));
-  nube.userData.mallas = mallas; nube.userData.mala = mallas[0].material;
-  nube.userData.buena = new THREE.MeshToonMaterial({ map: mallas[0].material.map, gradientMap: gradSuave, color: new THREE.Color(2.2, 2.2, 2.45) });
+  const m = copiaMolde("nube"); m.position.y = -7.5; nube.add(m);
   nube.visible = false; scene.add(nube);
 }
 const matRayo = new THREE.MeshBasicMaterial({ color: 0xfffbe0, fog: false }), matRayo2 = new THREE.MeshBasicMaterial({ color: 0xffe14a, transparent: true, opacity: 0.4, depthWrite: false, fog: false });
@@ -330,6 +330,7 @@ async function lluviaDeEstrellas() {
     ["Papá", "¡Santino! ¡Ya arreglé el puente del arroyo con lápices gigantes!"],
     ["Papá", "Ahora podés cruzar al Bosque de las Letras. ¡Martina te está esperando del otro lado!"],
   ]);
+  await VIDEO.historia("familia"); // la familia lo despide
   elTormenta.className = "";
   cine.activa = false; cine.lugar = ""; document.body.classList.remove("cine");
   pausa = false; pintarEstrellas();

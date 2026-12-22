@@ -63,11 +63,15 @@ const FOTO = (() => {
   const dedos=new Map(), foco=new THREE.Vector3(), camara=camera.clone();
   const pista="Arrastrá para girar · Usá dos dedos para acercar";
   let giro, altura, distancia, postal=true, cuadro=0, url=null, toma=0;
+  let interiorFrente=true;
   function ubicar(){
     const r=distancia*Math.cos(altura), dx=Math.sin(giro), dz=Math.cos(giro);
-    const h=distanciaCamara(foco.x,foco.z,foco.y,dx,dz,r);
+    const h=CASAS.activa?r:distanciaCamara(foco.x,foco.z,foco.y,dx,dz,r);
     let x=foco.x+h*dx,z=foco.z+h*dz,y=foco.y+distancia*Math.sin(altura);
-    if(enCueva){
+    if(CASAS.activa){
+      x=THREE.MathUtils.clamp(x,-4.55,4.55);
+      z=Math.max(-3.07,z);y=THREE.MathUtils.clamp(y,.42,4.32);
+    }else if(enCueva){
       x=THREE.MathUtils.clamp(x,CUE.x-5.1,CUE.x+5.1);
       z=Math.min(CUE.z+6.8,z);y=THREE.MathUtils.clamp(y,CUE.y+.36,CUE.y+6.6);
     }else y=Math.max(y,hT(x,z)+.36);
@@ -84,14 +88,14 @@ const FOTO = (() => {
     ctx.drawImage(lienzo,margen,margen);
     if(!postal)return;
     const zona=ZONAS.find(z=>z.id===zonaActual);
-    const lugar=enCueva?"La cueva de los crayones":zona?.nombre||"La pradera de la familia";
+    const lugar=CASAS.nombre||(enCueva?"La cueva de los crayones":zona?.nombre||"La pradera de la familia");
     ctx.save();
     ctx.translate(0,h+margen);ctx.scale(u,u);
     const a=ancho/u;
     ctx.fillStyle="#cb7336";ctx.font="bold 30px Georgia";ctx.fillText("★",15,37);
     ctx.fillStyle="#173f4d";ctx.font="bold 26px Georgia";ctx.fillText(lugar,53,36,a*.64-50);
     ctx.fillStyle="#8f4425";ctx.font="italic bold 23px Georgia";ctx.textAlign="right";
-    ctx.fillText("La aventura de Santino",a-18,35,a*.31);
+    ctx.fillText("The Legend of Santino",a-18,35,a*.31);
     ctx.restore();
   }
   function dibujar(){
@@ -104,7 +108,7 @@ const FOTO = (() => {
       // Un golpe hace parpadear a Santino. La foto siempre lo incluye.
       if(J.inmune>0)santino.visible=true;
       for(const o of ocultos)o.visible=false;
-      LUZ.estatica(camara);
+      if(CASAS.activa)CASAS.foto(camara);else LUZ.estatica(camara);
       imprimir();
     }finally{
       santino.visible=visible;
@@ -128,13 +132,14 @@ const FOTO = (() => {
     soltarControles();callar();limpiar();
     foco.copy(santino.position);foco.y+=.78;
     giro=santino.rotation.y;altura=.14;distancia=3.6;
+    if(CASAS.activa){interiorFrente=true;altura=.3;giro=CASAS.encuadre(foco,giro,distancia);}
     panel.showModal();actualizar();
   }
   function cerrar(){
     limpiar();panel.close();soltarControles();
     cancelAnimationFrame(cuadro);cuadro=0;
     papel.width=papel.height=1;
-    LUZ.estatica(camera);
+    if(CASAS.activa)CASAS.foto();else LUZ.estatica(camera);
   }
   function disparar(){
     if(url||!panel.open)return;
@@ -149,11 +154,17 @@ const FOTO = (() => {
       tocarSon("ui_abrir");
     },"image/png");
   }
-  function deFrente(){return Math.cos(giro-santino.rotation.y)>.92;}
+  function deFrente(){return CASAS.activa?interiorFrente:Math.cos(giro-santino.rotation.y)>.92;}
   function frente(){
     const paisaje=deFrente();
     giro=santino.rotation.y+(paisaje?Math.PI:0);
-    altura=paisaje?.33:.12;distancia=paisaje?6.4:3.6;actualizar();
+    altura=paisaje?.33:.12;distancia=paisaje?6.4:3.6;
+    if(CASAS.activa){
+      interiorFrente=!paisaje;
+      altura=paisaje?.52:.3;
+      giro=paisaje?0:CASAS.encuadre(foco,giro,distancia);
+    }
+    actualizar();
   }
   function zoom(factor){distancia*=factor;actualizar();}
   function marco(){

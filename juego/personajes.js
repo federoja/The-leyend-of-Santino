@@ -3,7 +3,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { reanimar, fuente } from "./reanimar.js";
-import { vestir, cargarInsignias, reposoNatural, duracionSaludo, adaptarSaludo, revisionPose } from "./elenco.js?v=poses4";
+import { vestir, cargarInsignias, reposoNatural, duracionSaludo, adaptarSaludo, revisionPose } from "./elenco.js?v=detalle6";
 import { animarPerritas } from "./perritas.js";
 
 const elenco = [

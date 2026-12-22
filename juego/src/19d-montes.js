@@ -19,9 +19,7 @@ const MONTES=await (async()=>{
     return [x,z];
   }
   const grupo=acto3.meseta,semilla=mulberry32(242);
-  let piezas;
-  try{piezas=(await loader.loadAsync("montes.glb")).scene;}
-  catch(e){console.warn("Montañas con puente simple",e)}
+  const piezas=piezasDe("montes.glb",142,-192,999,()=>P.fin1);
   const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x1a1424});
   acabado(mat,"montes");
   function pieza(id,x,y,z,a=0,padre=grupo){
@@ -30,7 +28,7 @@ const MONTES=await (async()=>{
     const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.y=a;
     m.receiveShadow=true;padre.add(m);return m;
   }
-  pieza("cumbres",142,COTA,-192,0,scene);
+  cordillera();
   pieza("cornisa",142,COTA,-192);
   const chalet=pieza("refugio",156,COTA,-178,-1.38);
   if(chalet){
@@ -39,9 +37,7 @@ const MONTES=await (async()=>{
   }
   const via=pieza("pasarela",ax,ya,az,Math.atan2(dx,dz));
   if(via){
-    const geo=via.geometry;
-    geo.applyMatrix4(new THREE.Matrix4().makeShear(0,0,0,0,0,(yb-ya)/L));
-    geo.computeBoundingSphere();
+    piezas.ajustar("pasarela",geo=>geo.applyMatrix4(new THREE.Matrix4().makeShear(0,0,0,0,0,(yb-ya)/L)));
   }else{
     const tabla=puenteArco(PASARELA.a,PASARELA.b,ya,yb);grupo.add(tabla);
   }

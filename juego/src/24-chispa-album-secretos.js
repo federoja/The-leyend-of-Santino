@@ -56,6 +56,7 @@ const CHISPA = (() => {
     if (obj !== ultimoObj) { ultimoObj = obj; quieto = 0; }
     if (jugando && !cine.activa && !dlg.abierto) quieto += dt;
     elAyuda.classList.toggle("titila", quieto > 40);
+    if (quieto > 40 && !pausa) decirUnaVez("Si no sabés qué hacer, tocá mi botón y te doy una mano.");
   }
   const api = { tick, g, libre: false, reset: () => (quieto = 0) };
   return api;
@@ -65,6 +66,7 @@ function destino() {
   if(window.__batalla)return null;
   if(window.__DUN?.dentro)return window.__DUN.destino();
   if (enCueva||(DEMO_JUANA&&P.llavePueblo)) return null;
+  if (P.final) return window.__LETRAS?.destino() || null; // terminada la aventura, solo quedan las letras
   const cerca = (lista) => { let b = null, bd = 1e9; for (const o of lista) { const d = Math.hypot(o.x - J.x, o.z - J.z); if (d < bd) { bd = d; b = [o.x, o.z]; } } return b; };
   const xz = (o) => ({ x: o.userData.x ?? o.position.x, z: o.userData.z ?? o.position.z });
   if (!P.papaHablo) return LUG.papa;
@@ -101,8 +103,7 @@ function destino() {
     if (llave==="pueblo") { const e = MAS.ENC.find((q) => q.nombre === "Juana"), st = P.enc.Juana; if (!st || !st.paso || st.tengo.length >= 3) return [e.x, e.z]; return cerca(e.cosas.filter((c) => !st.tengo.includes(c.i))) || [e.x, e.z]; }
     return [228,-49.32];
   }
-  if (!P.final) return DUN.PUERTA;
-  return null;
+  return DUN.PUERTA;
 }
 function textoAyuda() {
   if (enCueva) return cueva.paso === 3 && cueva.kiraEmpujo ? "¡Seguí hacia la luz!" : PISTAS_CUEVA[cueva.paso];
@@ -219,8 +220,9 @@ const MAS = (() => {
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
   }
   function gatito() {
-    const g = MOLDES.michi.clone(true), poses = {}; for (const k of ["parado", "sentado", "corriendo", "dormido"]) poses[k] = g.getObjectByName(k);
-    g.userData.pose = (k) => { if (g.userData.ahora === k) return; g.userData.ahora = k; for (const q in poses) poses[q].visible = q === k; };
+    const poses = {}, poner = (k) => { for (const q in poses) poses[q].visible = q === k; };
+    const g = copiaMolde("michi", (m) => { for (const k of ["parado", "sentado", "corriendo", "dormido"]) poses[k] = m.getObjectByName(k); poner(m.userData.ahora || "sentado"); });
+    g.userData.pose = (k) => { if (g.userData.ahora === k) return; g.userData.ahora = k; poner(k); };
     g.userData.pose("sentado");g.scale.multiplyScalar(1.44);g.rotation.y=-1.27;return g;
   }
   const npcs = [], ayudas = [];
@@ -250,7 +252,7 @@ const MAS = (() => {
         e.siguiendo = false; P.monedas += 15;
         if(e.nombre==="Juana")P.llavePueblo=true;
         fijar(e, { paso: 2, tengo: s.tengo });
-        if (e.nombre === "Juana") { ganarFigu(e.figu);await hablar([["Juana", "¡Ah! Y esta llave azul la encontré en la plaza. ¡Dicen que abre un candado de la Torre!"]]); mostrarPremio("llavePueblo"); sonido.magia(); await esperar(1800); }
+        if (e.nombre === "Juana") { ganarFigu(e.figu);await hablar([["Juana", "¡Ah! Y esta llave azul la encontré en la plaza. ¡Dicen que abre un candado de la Torre!"]]); await VIDEO.historia("pueblo"); mostrarPremio("llavePueblo"); sonido.magia(); await esperar(1800); }
         if (e.cosa === "gato") { const c = e.cosas[0]; c.x = e.x + 1; c.z = e.z + 0.6; }
         gesticular("festejo", 1.4); if(e.nombre!=="Juana")ganarFigu(e.figu);
       } else await hablar([[e.nombre, e.falta(e.lugares.length - s.tengo.length)]]);

@@ -12,10 +12,7 @@ const BOSQUE=await (async()=>{
     shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>",
       "outgoingLight = mix(outgoingLight, diffuseColor.rgb, .51);\n#include <opaque_fragment>");
   };
-  let piezas;
-  try{
-    piezas=(await loader.loadAsync("bosque.glb")).scene;
-  }catch(e){console.warn("Bosque sin adornos",e);}
+  const piezas=piezasDe("bosque.glb",-130,-192,205);
   const modelo=id=>piezas?.getObjectByName(id)?.geometry;
   function pieza(id,x,z,giro,radio,mat=color,alto=hT(x,z)){
     const geo=modelo(id);if(!geo)return;

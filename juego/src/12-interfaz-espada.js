@@ -41,10 +41,12 @@ function pintarEstrellas() {
     : P.campana&&(P.llaveLaguna||siguienteLlave()==="laguna")&&LAGUNA.pista() ? LAGUNA.pista()
     : DEMO_JUANA&&P.llavePueblo ? "🗝️ ¡Juana te dio la llave azul!"
     : siguienteLlave()==="pueblo"&&Math.hypot(J.x+215,J.z+45)<67 ? PUEBLO.pista()
+    : !llavesTorre() && P.campana && window.__AVION?.parada(destino()) ? (siguienteLlave()==="laguna" ? "✈️ Volá a la Laguna en el avión de papel" : "✈️ Volá al Pueblo en el avión de papel")
     : !llavesTorre() && P.guiaLlave ? (siguienteLlave()==="laguna" ? "🗝️ Llave rosa · Buscá a Lucía en la Laguna" : "🗝️ Llave azul · Buscá a Juana en el Pueblo")
     : !llavesTorre() ? `🗝️ Llaves de la torre: ${P.llavePueblo ? "✅" : "⬜"} pueblo · ${P.llaveLaguna ? "✅" : "⬜"} laguna`
+    : !P.final && !window.__batalla && !window.__DUN?.dentro && window.__AVION?.parada(destino()) ? "✈️ Volá a la Torre en el avión de papel"
     : !P.final ? (window.__batalla ? PLAZA.objetivo() : ((window.__DUN && window.__DUN.objetivo()) || "🔔 Cruzá el puente de arcoíris a la torre"))
-    : `⭐ Juntá estrellas para el kiosco: ${J.estrellas}`);
+    : window.__LETRAS?.objetivo() || window.__TRAJES?.falta() || `⭐ Juntá estrellas para el kiosco: ${J.estrellas}`);
 }
 // el cartel del objetivo muestra un dibujo de lo que hay que buscar
 const ICONO_OBJ = [[/llave|Llaves|portón/, "llave"], [/puente de lápices/, "ic_puente"], [/vocales/, "ic_vocal"], [/Martina/, "ret_martina"], [/madera/, "ic_madera"], [/manzan/, "ic_manzana"],
@@ -57,6 +59,11 @@ function pintarObjetivo(txt) {
   if(txt.includes("Juntá los números")){
     const sellos=acto3.nums.map((o,i)=>'<i class="sello-vocal'+(P.nums.includes(i)?' lista':'')+'" style="--color:#087777">'+(i+1)+'</i>').join("");
     elObjetivo.innerHTML='<span class="fichero" style="font-size:min(.91em,3.7vw);gap:.15em" aria-label="'+txt+'">'+sellos+'</span>';
+    return;
+  }
+  if(txt.includes("PRIMER GRADO:")){
+    const L=window.__LETRAS,fichas=[...L.PALABRA].map((l,i)=>'<i class="sello-vocal'+(i<P.letras?' lista':'')+(i===5?' corte':'')+'" style="--color:'+L.COL[i%6]+'">'+l+'</i>').join("");
+    elObjetivo.innerHTML='<span class="fichero letras" style="font-size:min(.86em,3.5vw);gap:.14em" aria-label="'+txt+'">'+fichas+'</span>';
     return;
   }
   if(txt.includes("Buscá las vocales")){

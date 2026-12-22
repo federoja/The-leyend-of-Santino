@@ -219,7 +219,42 @@ function viaje(b, p, m, dur) {
 }
 const saltar = (quien) => { if (AMIGOS[quien]) AMIGOS[quien].userData.salto = 0.9; };
 
+// El comienzo tiene dos medidas. Al jugar va la corta: cuenta lo mismo con menos frases, avanza sola y
+// "Saltar" pasa al juego en el momento. "Ver cuento" (?cine) muestra la escena completa, con todos los diálogos.
+const PLANOS = { tw, esperar, hablar, viaje, camara: (...a) => apertura.camara(...a) };
+const CORTE = Symbol("corte");
+let cortarIntro = null;
 async function cinematica() {
+  await PORLUGAR.tapar(PORLUGAR.sala()); // la seño y los compañeros
+  if (VISITA_CINE) return escenaInicial((p) => p, false, []);
+  let cortada = false, soltar; const salida = new Promise((r) => (soltar = r)), relojes = [];
+  cortarIntro = () => { cortarIntro = null; cortada = true; soltar(); if (dlg.abierto) { dlg.cola.length = 0; sigLinea(); } };
+  // cada espera de la escena se suelta cuando se toca Saltar
+  const paso = (p) => { const q = Promise.race([p, salida]).then((v) => { if (cortada) throw CORTE; return v; }); q.catch(() => {}); return q; };
+  try { await escenaInicial(paso, true, relojes); }
+  catch (e) { if (e !== CORTE) console.error("Comienzo", e); terminarIntro(); }
+  finally { cortarIntro = null; relojes.forEach(clearInterval); }
+}
+// deja todo como al final de la escena, se haya visto entera o no
+function terminarIntro() {
+  tweens.length = 0; ++viajeAhora; callar(); rotulo(""); dlg.alHablar = null;
+  niebla.classList.remove("ver", "conhumo", "sindib"); document.body.classList.remove("trazando", "cine", "inicio-cine");
+  fundido.style.transition = ""; fundido.style.opacity = 0; escenaMusica = "";
+  crayon.visible = false; clase.dibujan = false; dib.hasta(1);
+  for (const k in AMIGOS) { AMIGOS[k].userData.mano = 0; AMIGOS[k].userData.charla = false; }
+  santino.visible = true; kira.rotation.set(0, 0, 0); lola.rotation.set(0, 0, 0); CHISPA.libre = false;
+  animar("quieto", true, 0); apertura.salir();
+  cine.activa = false; cine.lugar = "";
+  entrarCueva();
+}
+async function escenaInicial(paso, corta, relojes) {
+  const { tw, esperar, hablar, viaje, camara } = Object.fromEntries(Object.entries(PLANOS).map(([k, f]) => [k, (...a) => paso(f(...a))]));
+  const cada = (fn, ms) => { const r = setInterval(fn, ms); relojes.push(r); return r; };
+  const seg = (larga, breve) => corta ? breve : larga;
+  // en la versión corta quedan solo algunas frases; el número original decide la cámara y la cara de cada una
+  let cuales = [], van = 0;
+  const elegir = (lineas, breve, desde = 0) => { const n = corta ? breve : lineas.map((_, i) => i); cuales = n.map((i) => i + desde); van = 0; return hablar(n.map((i) => lineas[i])); };
+  if (corta) apertura.automatico();
   document.body.classList.add("inicio-cine");
   apertura.seccion(1,"La noticia");
   cine.activa = true; cine.lugar = "sala"; document.body.classList.add("cine"); escenaMusica = "salita";
@@ -234,12 +269,12 @@ async function cinematica() {
     await esperar(150);
     fundido.style.transition = ""; fundido.style.opacity = 0;
     rotulo("Salita de 5 · El último mes del jardín");
-    await apertura.camara(SAL,[-3.62,2.58,3.28],[-1.32,1.61,3.04],[.35,.94,-.54],[1.08,1.1,-1.92],4.2,.25);
+    await camara(SAL,[-3.62,2.58,3.28],[-1.32,1.61,3.04],[.35,.94,-.54],[1.08,1.1,-1.92],seg(4.2,2.6),.25);
     rotulo("");
     // --- la seño da la noticia ---
-    let lineaSala=0,charla=false;
-    dlg.alHablar=q=>apertura.aula(q,lineaSala++,charla);
-    await hablar([
+    let charla=false;
+    dlg.alHablar=q=>apertura.aula(q,cuales[van++],charla);
+    await elegir([
       ["Seño", "¡Chicos, chicos! Vengan a la ronda, que les tengo que contar algo re importante."],
       ["Seño", "Este es nuestro último mes en el jardín. ¡El año que viene arrancan primer grado!"],
       ["Todos", "¡Uaaa! ¡La primaria!"],
@@ -248,43 +283,43 @@ async function cinematica() {
       ["Santino 💭", "La primaria... suena re lindo. Pero me hace cosquillitas en la panza."],
       ["Martina", "Seño, ¿vamos a seguir siendo amigos todos?"],
       ["Seño", "¡Siempre! Y encima van a tener amigos nuevos. A ver, saquen los crayones y dibujen lo que más les guste."],
-    ]);
+    ], [1, 2]);
     // --- la clase sigue: todos dibujan ---
     for (const k in AMIGOS) AMIGOS[k].userData.mano = 0;
-    clase.dibujan = true; lineaSala=0;
+    clase.dibujan = true;
     apertura.seccion(2,"El secreto");
     toma(SAL, [3.6, 1.7, 2.6], [-0.3, 0.6, 0.9]);
-    let rayas = setInterval(() => sonido.raya(), 185);
-    await viaje(SAL, [1.2, 1.25, 2.9], [-0.4, 0.65, 1.3], 3.6);
+    let rayas = cada(() => sonido.raya(), 185);
+    await viaje(SAL, [1.2, 1.25, 2.9], [-0.4, 0.65, 1.3], seg(3.6, 1.8));
     // --- Santino le pregunta a Martina, que le cuenta de las Tierras de Primaria ---
     clearInterval(rayas); charla = true; AMIGOS.Martina.userData.charla = true;
     tw(0.8, (k) => { AMIGOS.Martina.rotation.y = Math.PI - (Math.PI - 1.2) * suave(k); santino.rotation.y = Math.PI + 1.15 * suave(k); });
-    await hablar([
+    await elegir([
       ["Santino", "Marti... ¿a vos no te dan nervios la primaria?"],
       ["Martina", "¡Un poquito! Pero mi papá me contó un secreto: la primaria es como un mundo gigante."],
       ["Martina", "Se llama las Tierras de Primaria. ¡Tiene un bosque lleno de letras!"],
       ["Martina", "...montañas de números, un valle para el recreo ¡y una torre altísima con un timbre!"],
       ["Santino", "¿Y hay monstruos?"],
       ["Martina", "Nada más unos borrones traviesos. ¡Pero con amigos no dan nada de miedo!"],
-    ]);
+    ], [0, 1, 2]);
     tw(0.8, (k) => { AMIGOS.Martina.rotation.y = 1.2 + (Math.PI - 1.2) * suave(k); santino.rotation.y = Math.PI + 1.15 * (1 - suave(k)); });
     charla=false; AMIGOS.Martina.userData.charla = false;
     // --- Santino se lo imagina ---
-    await hablar([
+    await elegir([
       ["Santino 💭", "Un bosque de letras, montañas de números, una torre con timbre..."],
       ["Santino 💭", "¡Ya sé lo que voy a dibujar!"],
-    ]);
+    ], [1], 6);
     dlg.alHablar = null;
     apertura.seccion(3,"El dibujo");
-    rayas=setInterval(()=>sonido.raya(),165);
+    rayas=cada(()=>sonido.raya(),165);
     // --- el dibujo aparece raya por raya ---
     // Vista desde los ojos del dibujante. El flequillo no debe cruzar el plano.
     santino.visible=false;document.body.classList.add("trazando");
-    apertura.camara(SAL,[HOJA.x-.06,1.35,HOJA.z+.21],[HOJA.x,1.117,HOJA.z+.028],
-      [HOJA.x,.594,HOJA.z+.008],[HOJA.x,.594,HOJA.z+.01],9.8,.03);
+    camara(SAL,[HOJA.x-.06,1.35,HOJA.z+.21],[HOJA.x,1.117,HOJA.z+.028],
+      [HOJA.x,.594,HOJA.z+.008],[HOJA.x,.594,HOJA.z+.01],seg(9.8,6.8),.03);
     crayon.visible = true;
-    const frases = [[0.02, "Lomas verdes y un camino largo..."], [0.28, "...la torre con el timbre..."], [0.56, "...las letras y las montañas de números..."], [0.74, "...Kira, Lola y yo..."], [0.9, "¿Y esa nube de borrones?"]];
-    await tw(10, (k) => {
+    const frases = corta ? [[0.02, "Lomas verdes y un camino largo..."], [0.3, "...la torre con el timbre..."], [0.55, "...Kira, Lola y yo..."], [0.78, "¿Y esa nube de borrones?"]] : [[0.02, "Lomas verdes y un camino largo..."], [0.28, "...la torre con el timbre..."], [0.56, "...las letras y las montañas de números..."], [0.74, "...Kira, Lola y yo..."], [0.9, "¿Y esa nube de borrones?"]];
+    await tw(seg(10, 7), (k) => {
       apertura.trazo(k);
       const [cx, cy,color] = dib.hasta(k);
       crayon.userData.cera.color.set(color);
@@ -293,11 +328,11 @@ async function cinematica() {
       if (frases.length && k >= frases[0][0]) { const f = frases.shift()[1]; rotulo(f); voz(f, 1.9, 1); }
     });
     dib.hasta(1); clearInterval(rayas); crayon.visible = false;
-    await esperar(900);
+    await esperar(seg(900, 500));
     // --- neblina de imaginacion: el dibujo llena la pantalla y Santino despierta en una cueva ---
     rotulo("");
     niebla.classList.add("ver"); sonido.magia();
-    await esperar(1550);
+    await esperar(seg(1550, 1100));
     niebla.classList.add("conhumo");
     await esperar(1800);
     niebla.classList.add("sindib");
@@ -317,42 +352,53 @@ async function cinematica() {
   toma(CUE, [-1.22,3.82,6.4],[0,.59,-5]);
   await esperar(500);
   niebla.classList.remove("conhumo");
-  const baja = apertura.camara(CUE,[-1.22,3.82,6.4],[1.56,1.52,6],[0,.59,-5],[0,.25,3],4.8,.35);
-  await esperar(2400);
+  const baja = camara(CUE,[-1.22,3.82,6.4],[1.56,1.52,6],[0,.59,-5],[0,.25,3],seg(4.8,3.2),.35);
+  await esperar(seg(2400, 1300));
   niebla.classList.remove("ver"); // primero se va la niebla entera; el dibujo no vuelve a asomar
   setTimeout(() => niebla.classList.remove("sindib"), 1400);
   await baja;
-  // --- Kira y Lola lo despiertan a lengüetazos ---
+  // --- Kira y Lola lo despiertan: con el video, o con la escena de los lengüetazos si no se pudo ver ---
   const correr = (p, x1, z1, dur, paso) => {
     const x0 = p.position.x, z0 = p.position.z;
     p.rotation.set(0, Math.atan2(x1 - x0, z1 - z0), 0);
     return tw(dur, (k) => { const x = x0 + (x1 - x0) * k, z = z0 + (z1 - z0) * k; p.position.set(x, Y + Math.abs(Math.sin(k * dur * paso)) * 0.08, z); });
   };
+  let turnoCueva=0;
+  const conVideo = await paso(VIDEO.historia("cueva", { tema: "salita", tapado: (visto) => { if (visto) yaParado(); } })) !== "falla";
+  function yaParado() { // el video termina con los tres sentados: abajo quedan listos para seguir
+    animar("quieto", true, 0);
+    kira.position.set(X + 1.1, Y, Z + 2.2); lola.position.set(X - 1.0, Y, Z + 3.9);
+    kira.rotation.set(0, -Math.PI / 2, 0); lola.rotation.set(0, Math.PI / 2, 0);
+    toma(CUE, [2.2, 1.3, 4.9], [0, 0.85, 3]);
+  }
+  if (conVideo) { yaParado(); turnoCueva = 1; }
+  else {
   sonido.guau();
-  const llegadaLola=correr(lola, X - 1.15, Z + 2.78, 2.15, 17);
-  await correr(kira, X - 0.52, Z + 2.38, 1.9, 13);
+  const llegadaLola=correr(lola, X - 1.15, Z + 2.78, seg(2.15, 1.6), 17);
+  await correr(kira, X - 0.52, Z + 2.38, seg(1.9, 1.4), 13);
   await llegadaLola;
   kira.rotation.set(0, .59, 0); lola.rotation.set(0, 1.5, 0);
   toma(CUE, [1.02, 1.64, 1.26], [-.24, .29, 2.89]);
   viaje(CUE, [.85, 1.35, 1.39], [-.24, .28, 2.9], 3);
   rotulo("¡Slurp! ¡Slurp!");
-  const lamidas = setInterval(() => sonido.lamida(), 330);
-  await tw(2.8, (k) => {
+  const lamidas = cada(() => sonido.lamida(), 330);
+  await tw(seg(2.8, 1.9), (k) => {
     kira.rotation.x = 0.28 + Math.sin(k * 26) * 0.2;
     kira.position.z = Z + 2.38 + 0.07 * Math.abs(Math.sin(k * 26));
     lola.position.y = Y + Math.abs(Math.sin(k * 20)) * 0.09 * Math.sin(k*Math.PI);
   });
   clearInterval(lamidas); rotulo("");
-  let turnoCueva=0;
+  }
   dlg.alHablar=q=>{
-    const i=turnoCueva++;
+    const i=turnoCueva<2?turnoCueva++:cuales[van++];
     apertura.dialogo(i,7);
-    if(i===0) apertura.camara(CUE,[.85,1.35,1.39],[.76,1.24,1.55],[-.24,.17,2.9],[-.24,.19,2.9],4);
-    if(i===1) apertura.camara(CUE,[1.95,1.04,3.84],[1.51,.95,3.73],[0,.745,3],[0,.78,3],5);
-    if(i===2||i===4) apertura.camara(CUE,[.25,1.26,5.59],[.49,1.19,5.06],[.37,.88,3.04],[.39,.93,3.08],6);
-    if(i===3) apertura.camara(CUE,[1.49,1.1,4.96],[1.36,1.04,4.92],[.29,.83,3],[.26,.87,3],4);
-    if(i===6) apertura.camara(CUE,[2.55,1.47,5.12],[2.83,1.44,4.64],[.07,.54,3],[0,.53,3],5);
+    if(i===0) camara(CUE,[.85,1.35,1.39],[.76,1.24,1.55],[-.24,.17,2.9],[-.24,.19,2.9],4);
+    if(i===1) camara(CUE,[1.95,1.04,3.84],[1.51,.95,3.73],[0,.745,3],[0,.78,3],5);
+    if(i===2||i===4) camara(CUE,[.25,1.26,5.59],[.49,1.19,5.06],[.37,.88,3.04],[.39,.93,3.08],6);
+    if(i===3) camara(CUE,[1.49,1.1,4.96],[1.36,1.04,4.92],[.29,.83,3],[.26,.87,3],4);
+    if(i===6) camara(CUE,[2.55,1.47,5.12],[2.83,1.44,4.64],[.07,.54,3],[0,.53,3],5);
   };
+  if (!conVideo) {
   await hablar([["Santino", "¡Ja, ja, ja! ¡Kira, pará! ¡Me hacés cosquillas!"]]);
   kira.rotation.x = 0;
   // --- se levanta de verdad (animacion de pararse) ---
@@ -364,6 +410,7 @@ async function cinematica() {
   await esperar(durLev * 1000 - 150);
   animar("quieto", true, 0.25);
   kira.rotation.set(0, -Math.PI / 2, 0); lola.rotation.set(0, Math.PI / 2, 0);
+  }
   await hablar([["Santino", "¿Eh? ¿Dónde estoy? Esta no es la salita... ¡es una cueva!"]]);
   // --- aparece Chispa, la estrellita de su dibujo ---
   P.chispa = true;
@@ -375,13 +422,13 @@ async function cinematica() {
   ch.rotation.y = -Math.PI / 2 + 0.5;
   toma(CUE, [0.5, 1.25, 5.4], [0.45, 1.05, 3.05]);
   CHISPA.libre = false;
-  await hablar([
+  await elegir([
     ["Chispa", "¡Hola, Santino! ¡Soy Chispa, la estrellita de tu dibujo!"],
     ["Santino", "¿Mi dibujo? ¿Me metí adentro de mi dibujo?"],
     ["Chispa", "¡Sí! Estas son las Tierras de Primaria. Y yo te acompaño en toda la aventura, ¿dale?"],
     ["Chispa", "Si no sabés qué hacer, tocá mi botón y te doy una mano."],
     ["Santino", "¡Qué copado! Allá al fondo hay una luz. ¡Vamos, Kira! ¡Vamos, Lola!"],
-  ]);
+  ], [0, 1, 2, 4], 2);
   dlg.alHablar=null;
   tw(1.1, (k) => (santino.rotation.y = Math.PI / 2 + Math.PI / 2 * suave(k)));
   correr(kira,X+.65,Z+3.82,1.14,12);correr(lola,X-.65,Z+3.88,.84,14);
@@ -390,15 +437,15 @@ async function cinematica() {
     kira.rotation.y=giros[0]+u*difAng(Math.PI,giros[0]);lola.rotation.y=giros[1]+u*difAng(Math.PI,giros[1]);});
   // Enlazar con la cámara de juego, ya orientada hacia el primer paso.
   const p=cine.pos.clone().sub(CUE).toArray(), m=cine.mira.clone().sub(CUE).toArray();
-  await apertura.camara(CUE,p,[0,2.4,7],m,[0,1.05,3],1.72,.18);
+  await camara(CUE,p,[0,2.4,7],m,[0,1.05,3],seg(1.72,1.2),.18);
   apertura.salir();
   // --- empieza el juego, adentro de la cueva ---
   cine.activa = false; cine.lugar = ""; document.body.classList.remove("cine");
   document.body.classList.remove("inicio-cine");
   entrarCueva();
 }
-// saltar la escena: se recarga y se entra directo al juego, sin pasar por el menu
-alTocar(document.getElementById("saltar"), () => { if (LLEGADA.omitir() || !document.body.classList.contains("inicio-cine")) return; if(VISITA_CINE){location.replace("?cine=tutorial");return;} P.intro = true; if (!guardar()) return; try { sessionStorage.setItem("santino-directo", "1"); } catch (e) {} location.reload(); });
+// saltar la escena: se pasa al juego en el momento (el cuento de "Ver cuento" sigue recargando)
+alTocar(document.getElementById("saltar"), () => { if (LLEGADA.omitir() || !document.body.classList.contains("inicio-cine")) return; if(VISITA_CINE){location.replace("?cine=tutorial");return;} cortarIntro?.(); });
 
 // ---------- la cueva del comienzo: aca se aprende a moverse, saltar, empujar y llamar a las perras ----------
 const CZ = { tronco: -5, muro1: -11, muro2: -18, muro3: -24, fin: -29 };

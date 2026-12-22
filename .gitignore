@@ -21,3 +21,15 @@
 *.pdf
 *.url
 __pycache__/
+
+# originales pesados: el juego usa las versiones livianas (*_j.glb y animaciones_ual.glb)
+/vista-previa/modelos/Nuevos assets/
+/vista-previa/modelos/michi.glb
+/vista-previa/modelos/chispa.glb
+/vista-previa/modelos/garabato.glb
+/vista-previa/modelos/trompo.glb
+/vista-previa/modelos/borron_tinta.glb
+/vista-previa/modelos/borron_saltarin.glb
+/vista-previa/modelos/borron_coraza.glb
+/vista-previa/modelos/borron_gigante.glb
+/vista-previa/modelos/todos.glb

@@ -165,6 +165,10 @@ for (let i = 0; i < 16; i++) {
         float brillo=smoothstep(1.6,1.91,r+s);
         brillo+=texture2D(ondas,(p+vec2(r,s)*.55)/13.+reloj*vec2(.021,.027)).b*.78;
         vec3 tinta=mix(vec3(.028,.31,.59),vec3(.062,.56,.67),.53+.3*s+.17*r);
+        vec3 vista=normalize(cameraPosition-mundo);
+        tinta=mix(tinta,cielo,.38*pow(1.-clamp(vista.y,0.,1.),4.));
+        float cresta=sin(p.x*.52+p.y*1.54+reloj*1.8+s*1.2);
+        brillo+=.53*smoothstep(.88,.99,cresta)*smoothstep(.36,.88,r);
         tinta+=vec3(.33,.36,.28)*brillo*(1.-smoothstep(25.,124.,d));
         gl_FragColor=vec4(mix(tinta,cielo,smoothstep(86.,540.,d)),.92);
         #include <colorspace_fragment>

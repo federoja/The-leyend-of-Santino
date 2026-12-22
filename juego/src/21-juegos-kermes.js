@@ -6,7 +6,10 @@ const KER = (() => {
   const enAro = (ang, r) => [px + Math.sin(ang * Math.PI / 180) * r, pz - Math.cos(ang * Math.PI / 180) * r];
   const haciaCentro = (x, z) => { const d = Math.hypot(px - x, pz - z) || 1; return [(px - x) / d, (pz - z) / d]; };
   const NOMBRE = { sapo: "el sapo", rayuela: "la rayuela", embolsados: "la carrera de embolsados", bolitas: "las bolitas", escondida: "la escondida" };
-  const est = { juego: null, d: null, alto0: 0 };
+  const est = { juego: null, d: null, alto0: 0, t: 0, luego: [], corridos: [] };
+  // El reloj de los juegos solo avanza mientras se juega: en pausa no se pierde tiempo ni se cuentan errores.
+  const enUnRato = (seg, fn) => est.luego.push({ t: est.t + seg, d: est.d, fn });
+  const avisar = (t) => decir(t, 1.6, true); // en los juegos el mismo aviso se repite cada vez que hace falta
   const puestos = [];
   // --- la ventanita del juego: titulo, cuenta y barra de punteria
   document.head.insertAdjacentHTML("beforeend", `<style>
@@ -21,15 +24,31 @@ const KER = (() => {
     #k-grande.ver { opacity: 1; animation: kGrande .5s ease-out; }
     @keyframes kGrande { from { transform: translate(-50%, -50%) scale(1.8); } }
     body.cine #k-hud { visibility: hidden; }
-    body.minijuego #objetivo, body.minijuego #mapa, body.minijuego #mapa-aro, body.minijuego #b-ayuda, body.minijuego #mensaje { visibility: hidden !important; }
+    body.minijuego #objetivo, body.minijuego #mapa, body.minijuego #mapa-aro, body.minijuego #b-ayuda { visibility: hidden !important; }
+    body.minijuego #mensaje { top: calc(var(--k) * 13px) !important; } body.minijuego #k-hud { top: calc(var(--k) * 62px); }
+    #k-salir { display: none; position: absolute; right: calc(var(--k) * 46px); top: calc(var(--k) * 12px); min-width: calc(var(--k) * 92px); height: calc(var(--k) * 44px); align-items: center; justify-content: center; border-radius: calc(var(--k) * 22px); background: #ae3f39 !important; border: 2px solid #ffcf6a; color: #fff7da; font: bold calc(var(--k) * 17px) "Trebuchet MS", sans-serif; }
+    body.minijuego #k-salir { display: flex; } body.cine #k-salir { display: none; }
+    body.compu #k-salir::after { content: "X"; margin-left: .5em; padding: 0 .35em; border-radius: .3em; background: #fff6dc; color: #4a2a10; }
+    /* en cada juego quedan solo los controles que se usan */
+    body[data-ker]:not([data-ker=mancha], [data-ker=escondida]) #b-escudo, body[data-ker]:not([data-ker=escondida]) #perras { display: none !important; }
+    body[data-ker=escondida] #perras div:first-child { display: none !important; }
+    body:is([data-ker=sapo], [data-ker=bolitas], [data-ker=figuritas], [data-ker=payana], [data-ker=elastico], [data-ker=embolsados]) #joy { display: none; }
+    body:is([data-ker=sapo], [data-ker=bolitas], [data-ker=figuritas], [data-ker=payana], [data-ker=metegol], [data-ker=barrilete]) #b-salto { display: none; }
+    body:is([data-ker=elastico], [data-ker=embolsados], [data-ker=rayuela], [data-ker=barrilete]) #b-ataque { display: none; }
+    body:is([data-ker=elastico], [data-ker=embolsados], [data-ker=rayuela]) #b-salto { right: calc(var(--k) * 46px); bottom: calc(var(--k) * 38px); width: calc(var(--k) * 92px); height: calc(var(--k) * 92px); }
+    body.ker-ya #b-ataque, body.ker-ya #b-salto { filter: drop-shadow(0 0 calc(var(--k) * 12px) #7dff6a) brightness(1.25); transform: scale(1.18); }
+    body.minijuego[data-ker=metegol] #k-hud { top: calc(var(--k) * 10px); } body[data-ker=metegol] #mensaje { visibility: hidden !important; }
     #ojos { position: fixed; inset: 0; background: #07050c; opacity: 0; pointer-events: none; z-index: 5; transition: opacity .45s; display: flex; align-items: flex-end; justify-content: center; }
     #ojos.ver { opacity: .97; }
     #ojos span { font-size: calc(var(--k) * 54px); margin-bottom: 8%; }
   </style>`);
-  document.getElementById("hud").insertAdjacentHTML("beforeend", `<div id="k-hud"><div class="t"></div><div class="barra"><div class="zona"></div><div class="marca"></div></div></div>`);
+  document.getElementById("hud").insertAdjacentHTML("beforeend", `<div id="k-hud"><div class="t"></div><div class="barra"><div class="zona"></div><div class="marca"></div></div></div><div class="btn" id="k-salir">✕ Salir</div>`);
   document.body.insertAdjacentHTML("beforeend", `<div id="k-grande"></div><div id="ojos"><span>🙈</span></div>`);
   const elOjos = document.getElementById("ojos");
   const elK = document.getElementById("k-hud"), elT = elK.querySelector(".t"), elBarra = elK.querySelector(".barra"), elZona = elK.querySelector(".zona"), elMarca = elK.querySelector(".marca"), elGrande = document.getElementById("k-grande");
+  alTocar(document.getElementById("k-salir"), () => { if (est.juego) abandonar(); });
+  addEventListener("keydown", (e) => { if (e.code === "KeyX" && !e.repeat && est.juego && !PAUSA.abierta) abandonar(); });
+  const ya = (v) => { if (document.body.classList.contains("ker-ya") !== v) document.body.classList.toggle("ker-ya", v); };
   const texto = (t) => (elT.textContent = t);
   async function grande(t, ms = 700) { elGrande.textContent = t; elGrande.classList.remove("ver"); void elGrande.offsetWidth; elGrande.classList.add("ver"); await esperar(ms); elGrande.classList.remove("ver"); }
   const llevar = (x, z, mira) => { J.x = x; J.z = z; J.alto = 0; J.vy = 0; J.rumbo = Math.atan2(mira[0] - x, mira[1] - z); cam.yaw = J.rumbo + Math.PI; cam.libre = 0; };
@@ -89,6 +108,41 @@ const KER = (() => {
   const bolsaGeo = new THREE.CylinderGeometry(0.27, 0.24, 0.62, 14, 1, true); bolsaGeo.translate(0, 0.31, 0);
   const bolsas = [0, 1, 2].map(() => { const m = part(scene, bolsaGeo, 0xb48a52, [0, -50, 0]); m.material.side = THREE.DoubleSide; m.visible = false; return m; });
 
+  // --- cada juego se mira desde donde se ve lo que importa. f: hacia adelante, l: hacia la derecha, y: altura
+  const VISTA = {
+    sapo: { pos: [-2.1, 1.35, 2.0], mira: [3.2, 0.25, 1.0] }, bolitas: { pos: [-1.9, 1.2, 2.7], mira: [2.7, 0.2, 0.1] },
+    figuritas: { pos: [-1.5, 1.2, 2.5], mira: [2.0, 0.2, 0.2] }, payana: { pos: [4.1, 0.8, 1.75], mira: [0.3, 0, 1.25] },
+    elastico: { pos: [0, 0, 1.5], mira: [0, 0, 0.75], lado: 4.8 }, barrilete: { pos: [-2.8, 0, 1.7], mira: [11, 0, 3.7] },
+    metegol: { pos: [-0.75, 0, 5.0], mira: [2.35, 0, 1.0] },
+  };
+  const ojo = new THREE.Vector3(), foco = new THREE.Vector3();
+  function camara(dt) {
+    const v = VISTA[est.juego]; if (!v || cine.activa) { est.vista = null; return false; }
+    const y = suelo(J.x, J.z), f = [Math.sin(J.rumbo), Math.cos(J.rumbo)], poner = (o, [a, l, h]) => o.set(J.x + f[0] * a - f[1] * l, y + h, J.z + f[1] * a + f[0] * l);
+    poner(ojo, v.pos); poner(foco, v.mira);
+    if (v.lado) { const [hx, hz] = haciaCentro(J.x, J.z); ojo.x += hx * v.lado; ojo.z += hz * v.lado; }
+    const k = est.vista === est.d ? 1 - Math.exp(-7 * dt) : 1; est.vista = est.d;
+    camera.position.lerp(ojo, k); camera.lookAt(foco); fovCamara(50, dt);
+    sun.target.position.set(J.x, y, J.z); sun.position.copy(sun.target.position).add(solOff);
+    CAMS.ok = false; cam.yaw = J.rumbo + Math.PI; return true;
+  }
+  // quien atiende da un paso al costado y los que pasean dejan libre la cancha; al terminar vuelven
+  function despejar(p, puntos, costado = 1.9) {
+    const guardarLugar = (o) => est.corridos.push([o, o.x, o.z]);
+    if (p) { const u = p.g.userData, a = p.ang * Math.PI / 180; guardarLugar(u); u.x += Math.cos(a) * costado; u.z += Math.sin(a) * costado; p.g.position.set(u.x, suelo(u.x, u.z), u.z); }
+    let n = 0; const rincones = [0, 45, 90, 135, 180, 225, 270, 315].map((g) => enAro(g, 9)).sort((a, b) => Math.hypot(b[0] - J.x, b[1] - J.z) - Math.hypot(a[0] - J.x, a[1] - J.z));
+    for (const o of [...acto4.chicos, acto4.tobias.userData]) if (puntos.some(([x, z, r]) => Math.hypot(o.x - x, o.z - z) < r)) { if (o === acto4.tobias.userData) guardarLugar(o); [o.x, o.z] = rincones[n++]; }
+  }
+  function arrancar(j, d, p, titulo, barra = false) {
+    if (est.juego) terminar();
+    est.juego = j; est.d = d; est.alto0 = 0; document.body.dataset.ker = j; cartelHasta = 0; cartel.style.opacity = 0;
+    const f = [Math.sin(J.rumbo), Math.cos(J.rumbo)], a = (k, r) => [J.x + f[0] * k, J.z + f[1] * k, r];
+    if (j === "embolsados" || j === "rayuela") despejar(p, [a(0, 3), a(3, 3), a(6, 3), a(9, 3), a(12, 3)]);
+    else if (j !== "mancha" && j !== "escondida") despejar(p, [a(0, 5.5), a(4, 3.5)]);
+    elK.classList.add("ver"); elBarra.classList.toggle("ver", barra); texto(titulo);
+    return d;
+  }
+
   // --- premios
   function ganar(j) {
     const primera = !P.kermes.includes(j);
@@ -97,19 +151,21 @@ const KER = (() => {
     const bono=primera?(P.kermes.length===11?60:P.kermes.length===5?40:0):0;
     P.monedas+=bono;
     guardar(); pintarEstrellas(); FX.brillo(J.x, suelo(J.x, J.z) + 1.4, J.z); gesticular("festejo", 1.6);
-    decir(primera ? `¡Ganaste ${NOMBRE[j]}! Una medalla y 15 monedas.` : "¡Ganaste otra vez! 3 monedas.");
+    avisar(primera ? `¡Ganaste ${NOMBRE[j]}! Una medalla y 15 monedas.` : "¡Ganaste otra vez! 3 monedas.");
     if (bono) setTimeout(() => {
       const todo = bono===60; pintarEstrellas(); sonido.fiesta(); mostrarPremio("kermes");
       decir(todo ? "¡Ganaste los once juegos de la kermés! ¡Sos el campeón del recreo! ¡60 monedas!" : `¡Ya ganaste cinco juegos! ¡40 monedas de premio! Quedan ${11 - P.kermes.length} juegos más.`);
     }, 3800);
   }
   function terminar() {
-    const j = est.juego; est.juego = null; est.d = null; elK.classList.remove("ver"); elOjos.classList.remove("ver"); elBarra.classList.remove("ver"); limpiarNuevos(j);
+    const j = est.juego; est.juego = null; est.d = null; est.luego.length = 0; ya(false); delete document.body.dataset.ker;
+    for (const [o, x, z] of est.corridos) { o.x = x; o.z = z; } est.corridos.length = 0;
+    RAY.celdas.forEach((q) => q.m.material.color.set(0xffffff)); elK.classList.remove("ver"); elOjos.classList.remove("ver"); elBarra.classList.remove("ver"); limpiarNuevos(j);
     RAY.luz.visible = false; bolita.position.y = -50; bolsas.forEach((b) => (b.visible = false));
     if (j === "embolsados") for (const [g, p] of [[pBolsa.g, pBolsa], [pili, null]]) { const u = g.userData, [x, z] = p ? [p.x, p.z] : enAro(212, 12.4); u.x = x; u.z = z; }
     if (j === "escondida") for (const c of acto4.chicos) if (c.casa) { c.x = c.casa[0]; c.z = c.casa[1]; c.casa = null; }
   }
-  const abandonar = (t = "Dejaste de jugar.") => { terminar(); decir(t); };
+  const abandonar = (t = "Dejaste de jugar.") => { terminar(); avisar(t); };
 
   // --- cada juego: charla con quien atiende y arranque
   pSapo.juego = async () => {
@@ -118,8 +174,7 @@ const KER = (() => {
       ["Benja", "Tirá las fichas a la boca del sapo. Cuando la estrella pase por lo verde, apretá el botón rojo."],
       ["Benja", "Tenés cinco fichas. ¡Si embocás tres, ganás!"]]);
     const [x, z] = enAro(20, 9.3); llevar(x, z, [sapo.position.x, sapo.position.z]);
-    est.juego = "sapo"; est.d = { tiros: 5, emboca: 0, espera: 0.6, fase: Math.random() * 6, vel: 3.6, ancho: 0.26 * [1.4, 1, 0.8][dificultad()] };
-    elK.classList.add("ver"); elBarra.classList.add("ver"); texto("Fichas: 5 · Embocadas: 0 de 3");
+    arrancar("sapo", { tiros: 5, emboca: 0, espera: 0.6, fase: Math.random() * 6, vel: 2.4, ancho: [0.42, 0.3, 0.24][dificultad()] }, pSapo, "Fichas: 5 · Embocadas: 0 de 3", true);
   };
   pBoli.juego = async () => {
     await hablar(P.kermes.includes("bolitas") ? [["Sofi", "¿Otra partida de bolitas? ¡Vamos!"]] : [
@@ -127,8 +182,7 @@ const KER = (() => {
       ["Sofi", "Hay que meter la bolita en el hoyo. Si le das muy fuerte se pasa, y si le das muy suave no llega."],
       ["Sofi", "Apretá el botón rojo cuando la estrella esté en lo verde. ¡Con tres adentro ganás!"]]);
     const [fx, fz] = haciaCentro(hoyo.x, hoyo.z); llevar(hoyo.x + fx * 4.2, hoyo.z + fz * 4.2, [hoyo.x, hoyo.z]);
-    est.juego = "bolitas"; est.d = { tiros: 5, emboca: 0, espera: 0.6, fase: 0, vel: 2.6, ancho: 0.22 * [1.4, 1, 0.8][dificultad()] };
-    elK.classList.add("ver"); elBarra.classList.add("ver"); texto("Bolitas: 5 · Adentro: 0 de 3");
+    arrancar("bolitas", { tiros: 5, emboca: 0, espera: 0.6, fase: 0, vel: 2.6, ancho: 0.22 * [1.4, 1, 0.8][dificultad()] }, pBoli, "Bolitas: 5 · Adentro: 0 de 3", true);
   };
   pRayu.juego = async () => {
     await hablar(P.kermes.includes("rayuela") ? [["Juli", "¡Otra rayuela! Del 1 al 10, saltando."]] : [
@@ -136,7 +190,7 @@ const KER = (() => {
       ["Juli", "Saltá a las casillas en orden: uno, dos, tres... ¡hasta el diez, que es el cielo!"],
       ["Juli", "La casilla que sigue brilla. ¡Tenés que llegar saltando, no caminando!"]]);
     const [sx, sz] = [RAY.g.position.x, RAY.g.position.z]; llevar(sx - RAY.f[0] * 0.5, sz - RAY.f[1] * 0.5, [px, pz]);
-    est.juego = "rayuela"; est.d = { sig: 1, aviso: 0 }; elK.classList.add("ver"); texto("Rayuela: saltá al 1");
+    arrancar("rayuela", { sig: 1, aviso: 0, vuelo: null }, pRayu, "Rayuela: saltá al 1");
   };
   pBolsa.juego = async () => {
     await hablar(P.kermes.includes("embolsados") ? [["Lauti", "¡Revancha! Esta vez te gano."]] : [
@@ -145,13 +199,14 @@ const KER = (() => {
       ["Lauti", "El que llega primero a la raya roja, gana. ¡A las bolsas!"]]);
     const [sx, sz] = BOL.s, [fx, fz] = BOL.f, [lx, lz] = BOL.l;
     llevar(sx, sz, [sx + fx * 20, sz + fz * 20]);
-    const rivales = [[pBolsa.g, 1.3, 1.7], [pili, -1.3, 1.5]].map(([g, l, v], i) => ({ g, l, v: v + Math.random() * 0.1, k: 0, i }));
+    if (est.juego) terminar();
+    const rivales = [[pBolsa.g, 1.3, [1.15, 1.45, 1.85][dificultad()]], [pili, -1.3, [1.05, 1.3, 1.65][dificultad()]]].map(([g, l, v], i) => ({ g, l, v: v + Math.random() * 0.1, k: 0, i }));
     for (const r of rivales) { const u = r.g.userData; u.x = sx + lx * r.l; u.z = sz + lz * r.l; r.g.rotation.y = Math.atan2(fx, fz); }
-    est.juego = "embolsados"; est.d = { rivales, largo: 0, cuenta: true, fin: false };
-    bolsas.forEach((b) => (b.visible = true)); elK.classList.add("ver"); texto("¡Preparados!");
+    const yo = arrancar("embolsados", { rivales, largo: 0, cuenta: true, fin: false, pide: 0 }, null, "¡Preparados!");
+    bolsas.forEach((b) => (b.visible = true));
     sonido.estrella(); await grande("3"); bip(520, 0.15, "square", 0.1); await grande("2"); bip(520, 0.15, "square", 0.1); await grande("1"); bip(880, 0.3, "square", 0.12);
-    if (est.juego !== "embolsados") return;
-    est.d.cuenta = false; grande("¡YA!", 600); decir("¡Saltá, saltá, saltá!");
+    if (est.d !== yo) return;
+    est.d.cuenta = false; grande("¡YA!", 600); avisar("¡Saltá, saltá, saltá!");
   };
   pEsc.juego = async () => {
     await hablar(P.kermes.includes("escondida") ? [["Emma", "¡Otra escondida! Ya se están escondiendo..."]] : [
@@ -160,13 +215,14 @@ const KER = (() => {
       ["Emma", "Si no los encontrás, llamá a Lola: ella tiene buen olfato."]]);
     // cuentan juntos mientras los chicos se esconden (atras de carpas que no son la de Emma)
     const lugares = [20, 80, 200, 260].sort(() => Math.random() - 0.5).slice(0, 3);
+    if (est.juego) terminar();
     acto4.chicos.forEach((c, i) => { c.casa = [c.x, c.z]; const [x, z] = enAro(lugares[i] + (i % 2 ? 13 : -13), 16.7); c.x = x; c.z = z; });
-    est.juego = "escondida"; est.d = { faltan: acto4.chicos.slice(), olfato: 0 }; elK.classList.add("ver"); texto("Contando...");
+    const yo = arrancar("escondida", { faltan: acto4.chicos.slice(), olfato: 0 }, null, "Contando...");
     elOjos.classList.add("ver");
-    for (let i = 1; i <= 10; i++) { if (est.juego !== "escondida") { elOjos.classList.remove("ver"); return; } voz(String(i), 1.1, 1.4); grande(String(i), 650); await esperar(720); }
+    for (let i = 1; i <= 10; i++) { if (est.d !== yo) return; voz(String(i), 1.1, 1.4); grande(String(i), 650); await esperar(720); }
+    if (est.d !== yo) return;
     elOjos.classList.remove("ver");
-    if (est.juego !== "escondida") return;
-    decir("¡Piedra libre! Ahora buscalos."); texto("Escondidos: 3");
+    avisar("¡Piedra libre! Ahora buscalos."); texto("Escondidos: 3 · Lola te ayuda");
   };
 
   // ===== juegos nuevos: elástico, payana, mancha congelada, figuritas, barrilete y metegol
@@ -199,8 +255,8 @@ const KER = (() => {
       ["Mili", "Cuando el elástico se pone amarillo y escuchás ¡Saltá!, saltá bien alto para no pisarlo."],
       ["Mili", "Primero a los tobillos, después a las rodillas y al final a la cintura. ¡Si lo pisás tres veces, perdés!"]]);
     llevar(ELA.q.x, ELA.q.z, [ELA.q.x + ELA.q.L[0], ELA.q.z + ELA.q.L[1]]);
-    est.juego = "elastico"; est.d = { nivel: 0, ok: 0, fallos: 0, prox: 0, avisado: false, maxA: 0 };
-    ELA.alto(0.22); elK.classList.add("ver"); texto("Elástico: tobillos · 0 de 3");
+    arrancar("elastico", { nivel: 0, ok: 0, fallos: 0, prox: 0, avisado: false, maxA: 0 }, pElas, "Elástico: tobillos · 0 de 3");
+    ELA.alto(0.22);
   };
 
   // --- payana: cinco piedritas; tirás una para arriba y la agarrás cuando baja
@@ -216,8 +272,7 @@ const KER = (() => {
       ["Caro", "Cada vez que la agarrás, juntás una piedrita del piso. ¡Juntá las cuatro!"]]);
     llevar(PAY.q.x, PAY.q.z, [PAY.q.x + PAY.q.f[0], PAY.q.z + PAY.q.f[1]]);
     PAY.piedras.forEach((p) => { ver(p.m, true); p.m.position.set(p.x, suelo(p.x, p.z) + 0.08, p.z); });
-    est.juego = "payana"; est.d = { fase: "listo", py: 0, vy: 0, juntadas: 0, fallos: 0, toque: false };
-    elK.classList.add("ver"); texto("Payana: 0 de 4");
+    arrancar("payana", { fase: "listo", py: 0, vy: 0, juntadas: 0, fallos: 0, toque: false }, pPay, "Payana: 0 de 4");
   };
 
   // --- mancha congelada: tres chicos corren por la kermés; si los tocás quedan congelados
@@ -234,10 +289,10 @@ const KER = (() => {
       ["Nico", "Vos sos la mancha: corré y tocalos. ¡El que tocás queda congelado como un helado!"],
       ["Nico", "Congelá a los tres antes de que se acabe el tiempo. ¡Corré con todo!"]]);
     corredores.forEach((c, i) => { const a = i * 2.1 + Math.random(), r = 6; c.x = px + Math.sin(a) * r; c.z = pz + Math.cos(a) * r; c.rumbo = a; c.quieto = false; c.g.visible = true; c.hielo.visible = false; });
-    est.juego = "mancha"; est.d = { cuenta: true, fin: 0 }; elK.classList.add("ver"); texto("¡Preparados!");
+    const yo = arrancar("mancha", { cuenta: true, fin: 0 }, null, "¡Preparados!");
     await grande("3"); await grande("2"); await grande("1");
-    if (est.juego !== "mancha") return;
-    est.d.cuenta = false; est.d.fin = performance.now() / 1000 + porDif([55, 40, 30]); grande("¡YA!", 600); decir("¡A congelarlos!");
+    if (est.d !== yo) return;
+    est.d.cuenta = false; est.d.fin = est.t + porDif([55, 40, 30]); grande("¡YA!", 600); avisar("¡A congelarlos!");
   };
 
   // --- figuritas (tapadita): tirás tu figurita y si cae arriba de la otra, la ganás
@@ -257,8 +312,7 @@ const KER = (() => {
       ["Lucas", "Tirá la tuya: si cae arriba de la mía, ¡la tapaste! Apretá cuando la estrella esté en lo verde."],
       ["Lucas", "Tenés cinco tiros. ¡Si tapás tres, ganás!"]]);
     llevar(FIG.q.x, FIG.q.z, [FIG.x, FIG.z]); FIG.rival.material.map = CARAS[Math.floor(Math.random() * CARAS.length)];
-    est.juego = "figuritas"; est.d = { tiros: 5, emboca: 0, espera: 0.6, fase: 0, vel: 2.4, ancho: 0.22 * porDif([1.4, 1, 0.8]) };
-    elK.classList.add("ver"); elBarra.classList.add("ver"); texto("Figuritas: 5 · Tapadas: 0 de 3");
+    arrancar("figuritas", { tiros: 5, emboca: 0, espera: 0.6, fase: 0, vel: 2.4, ancho: 0.22 * porDif([1.4, 1, 0.8]) }, pFig, "Figuritas: 5 · Tapadas: 0 de 3", true);
   };
   async function tirarFigu(bien, err) {
     const [fx, fz] = [FIG.x - J.x, FIG.z - J.z], L = Math.hypot(fx, fz), ux = fx / L, uz = fz / L;
@@ -269,8 +323,8 @@ const KER = (() => {
     sonido.salto();
     await tw(0.8, (k) => { m.position.set(a.x + (ex - a.x) * k, a.y + (y1 - a.y) * k + Math.sin(k * Math.PI) * 0.9, a.z + (ez - a.z) * k); m.rotation.set(-Math.PI / 2 * k + Math.sin(k * 14) * 0.4 * (1 - k), 0, k * 5); });
     m.rotation.set(-Math.PI / 2, 0, Math.random() * 6);
-    if (bien) { sonido.moneda(); FX.brillo(ex, y1 + 0.2, ez); decir(["¡La tapaste!", "¡Justo arriba!", "¡Tapadita!"][Math.floor(Math.random() * 3)]); }
-    else { bip(220, 0.15, "triangle", 0.08); decir(err > 0 ? "¡Se fue lejos!" : "¡Quedó cortita!"); }
+    if (bien) { sonido.moneda(); FX.brillo(ex, y1 + 0.2, ez); avisar(["¡La tapaste!", "¡Justo arriba!", "¡Tapadita!"][Math.floor(Math.random() * 3)]); }
+    else { bip(220, 0.15, "triangle", 0.08); avisar(err > 0 ? "¡Se fue lejos!" : "¡Quedó cortita!"); }
   }
 
   // --- barrilete: llevá el barrilete hasta donde sopla el viento para que suba
@@ -293,8 +347,8 @@ const KER = (() => {
       ["Abril", "Movelo para los costados con la palanca. Donde está lo verde sopla el viento: ¡ahí sube!"],
       ["Abril", "Si se sale del viento, baja. ¡Llevalo bien alto antes de que se acabe el tiempo!"]]);
     llevar(BAR.q.x, BAR.q.z, [BAR.q.x + BAR.q.f[0], BAR.q.z + BAR.q.f[1]]);
-    est.juego = "barrilete"; est.d = { alt: 8, kx: 0.5, mx: 0, fin: performance.now() / 1000 + porDif([60, 50, 40]) };
-    BAR.kite.visible = BAR.hilo.visible = true; elK.classList.add("ver"); elBarra.classList.add("ver"); texto("Barrilete: 8%");
+    arrancar("barrilete", { alt: 8, kx: 0.5, mx: 0, fin: est.t + porDif([60, 50, 40]) }, pBarr, "Barrilete: 8%", true);
+    BAR.kite.visible = BAR.hilo.visible = true;
   };
 
   // --- metegol: una mesa con dos equipos; movés tus jugadores y pateás con el botón
@@ -331,13 +385,13 @@ const KER = (() => {
       ["Tomás", "¡Metegol! Vos sos el azul. Con la palanca movés tus jugadores y, cuando les llega la pelota, ¡patean solos!"],
       ["Tomás", "Con el botón patean más fuerte. ¡El primero que hace tres goles, gana!"]]);
     llevar(MET.q.x - MET.q.f[0] * 2.35, MET.q.z - MET.q.f[1] * 2.35, [MET.q.x, MET.q.z]);
-    est.juego = "metegol"; est.d = { yo: 0, el: 0, mx: 0, patada: 0, espera: 1, a: 0, b: 0, va: 0, vb: 0, quieta: 0, cdEl: 0 };
-    MET.yo.s = MET.el.s = 0; sacar(est.d); est.d.va = est.d.vb = 0; elK.classList.add("ver"); texto("Vos 0 · 0 Tomás");
+    arrancar("metegol", { yo: 0, el: 0, mx: 0, patada: 0, espera: 1, a: 0, b: 0, va: 0, vb: 0, quieta: 0, cdEl: 0 }, pMete, "Vos 0 · 0 Tomás");
+    MET.yo.s = MET.el.s = 0; sacar(est.d); est.d.va = est.d.vb = 0;
   };
 
   function entradaNueva(j, d, e, quieto) {
     if (j === "mancha") return d.cuenta ? quieto : e;
-    if (pulso.rodar || pulso.atras) { sinPulsos(); abandonar(); return quieto; }
+    pulso.rodar = false;
     if (j === "elastico") { pulso.ataque = false; return quieto; } // el salto queda para saltar el elástico
     if (j === "payana") { if (pulso.ataque || pulso.salto) d.toque = true; sinPulsos(); return quieto; }
     if (j === "barrilete") { d.mx = e.mx; sinPulsos(); return quieto; }
@@ -346,53 +400,56 @@ const KER = (() => {
   }
 
   function tickNuevo(j, d, dt, t) {
-    const ahora = performance.now() / 1000;
+    const ahora = t; // t es el reloj de los juegos
     if (j === "elastico") {
       const H = [0.22, 0.42, 0.62].map((h) => h * (facil() ? 0.8 : 1)), h = H[d.nivel];
       ELA.alto(h); J.x = ELA.q.x; J.z = ELA.q.z;
       if (!d.prox) d.prox = t + 2.2;
-      if (!d.avisado && t > d.prox - 0.55) { d.avisado = true; ELA.color(0xffe14a); grande("¡Saltá!", 450); voz("¡Saltá!", 1.2, 1.3); }
-      if (t > d.prox - 0.22 && t < d.prox + 0.22) d.maxA = Math.max(d.maxA, J.alto);
-      if (t >= d.prox + 0.22) {
+      if (!d.avisado && t > d.prox - 0.8) { d.avisado = true; ya(true); ELA.color(0xffe14a); grande("¡Saltá!", 450); voz("¡Saltá!", 1.2, 1.3); }
+      if (t > d.prox - 0.3 && t < d.prox + 0.3) d.maxA = Math.max(d.maxA, J.alto);
+      if (t >= d.prox + 0.3) {
+        ya(false);
         ELA.color(0xff5a4a);
         if (d.maxA > h) { d.ok++; sonido.estrella(); FX.anillo(J.x, suelo(J.x, J.z) + 0.1, J.z, 0x8dff7a, 1.2, 0.3); }
-        else { d.fallos++; sonido.mal(); if (d.fallos < 3) decir("¡Uy, lo pisaste! Saltá cuando se pone amarillo."); }
+        else { d.fallos++; sonido.mal(); if (d.fallos < 3) avisar("¡Uy, lo pisaste! Saltá cuando se pone amarillo."); }
         d.maxA = 0; d.avisado = false; d.prox = t + porDif([2.0, 1.65, 1.4]);
-        if (d.fallos >= 3) { terminar(); decir("¡Casi! Hablá con Mili para probar otra vez."); return; }
+        if (d.fallos >= 3) { terminar(); avisar("¡Casi! Hablá con Mili para probar otra vez."); return; }
         if (d.ok >= 3) {
-          d.ok = 0; d.nivel++;
-          if (d.nivel >= 3) { terminar(); grande("¡GANASTE!", 1200); ganar("elastico"); return; }
-          decir(["", "¡Muy bien! Ahora a las rodillas.", "¡Bárbaro! Ahora a la cintura."][d.nivel]); d.prox = t + 2.6;
+          d.ok = 0; d.fallos = 0; d.nivel++;
+          if (d.nivel >= 3) { terminar(); if (P.kermes.includes(j)) grande("¡GANASTE!", 1200); ganar("elastico"); return; }
+          avisar(["", "¡Muy bien! Ahora a las rodillas.", "¡Bárbaro! Ahora a la cintura."][d.nivel]); d.prox = t + 2.6;
         }
         texto(`Elástico: ${["tobillos", "rodillas", "cintura"][d.nivel]} · ${d.ok} de 3`);
       }
     }
     if (j === "payana") {
       const fw = [Math.sin(J.rumbo), Math.cos(J.rumbo)], base = suelo(J.x, J.z), p = PAY.piedras[0].m;
-      const sig = PAY.piedras[d.juntadas + 1]; if (sig) sig.m.scale.setScalar(1 + Math.abs(Math.sin(t * 5)) * 0.35);
-      const [lo, hi] = facil() ? [0.6, 2.0] : dificultad() === 2 ? [0.9, 1.7] : [0.8, 1.85];
+      const sig = PAY.piedras[d.juntadas + 1]; if (sig) sig.m.scale.setScalar(1.5 + Math.abs(Math.sin(t * 5)) * 0.5);
+      const [lo, hi] = porDif([[0.3, 1.9], [0.4, 1.8], [0.7, 1.55]]);
       if (d.fase === "listo") {
-        p.position.set(J.x + fw[0] * 0.35, base + 0.95, J.z + fw[1] * 0.35); p.material.color.set(0xf4c430);
-        if (d.toque) { d.fase = "aire"; d.py = 0.95; d.vy = 3.7; sonido.salto(); }
+        p.scale.setScalar(2); p.position.set(J.x + fw[0] * 0.35, base + 0.95, J.z + fw[1] * 0.35); p.material.color.set(0xf4c430);
+        if (d.toque) { d.fase = "aire"; d.py = 0.95; d.vy = 2.75; sonido.salto(); }
       } else {
-        d.vy -= 4.5 * dt; d.py += d.vy * dt;
+        d.vy -= 3.6 * dt; d.py += d.vy * dt;
         const ventana = d.vy < 0 && d.py < hi && d.py > lo;
         p.position.set(J.x + fw[0] * 0.35, base + d.py, J.z + fw[1] * 0.35); p.material.color.set(ventana ? 0x5aff6a : 0xf4c430);
-        let falla = d.py < 0.3;
+        ya(ventana);
+        let falla = d.py < 0.2;
         if (d.toque && d.vy < 0) {
           if (ventana) {
             d.juntadas++; const q = PAY.piedras[d.juntadas]; ver(q.m, false); sonido.moneda(); FX.brillo(p.position.x, p.position.y, p.position.z, 0x8dff7a);
             d.fase = "listo"; texto(`Payana: ${d.juntadas} de 4`);
-            if (d.juntadas >= 4) { terminar(); grande("¡GANASTE!", 1200); ganar("payana"); return; }
-            decir(["¡La agarraste!", "¡Otra más!", "¡Muy bien!"][d.juntadas - 1]);
+            if (d.juntadas >= 4) { terminar(); if (P.kermes.includes(j)) grande("¡GANASTE!", 1200); ganar("payana"); return; }
+            avisar(["¡La agarraste!", "¡Otra más!", "¡Muy bien!"][d.juntadas - 1]);
           } else falla = true;
         }
         if (falla) {
           d.fallos++; d.fase = "listo"; bip(220, 0.15, "triangle", 0.08);
-          if (d.fallos >= porDif([6, 4, 3])) { terminar(); decir("¡Se te cayó! Hablá con Caro para jugar otra vez."); return; }
-          decir("¡Se cayó! Apretá cuando esté verde.");
+          if (d.fallos >= porDif([6, 4, 3])) { terminar(); avisar("¡Se te cayó! Hablá con Caro para jugar otra vez."); return; }
+          avisar("¡Se cayó! Apretá cuando esté verde.");
         }
       }
+      if (d.fase === "listo") ya(false);
       d.toque = false;
     }
     if (j === "mancha") {
@@ -404,8 +461,8 @@ const KER = (() => {
           if (dist < 1.3) {
             c.quieto = true; c.hielo.visible = true; c.hielo.position.set(c.x, suelo(c.x, c.z) + 0.75, c.z); sonido.estrella(); FX.brillo(c.x, suelo(c.x, c.z) + 1, c.z, 0x9fe4ff);
             const faltan = corredores.filter((q) => !q.quieto).length;
-            decir(faltan ? `¡${c.nombre} congelado! Faltan ${faltan}.` : "¡Los congelaste a todos!");
-            if (!faltan) { setTimeout(() => { if (est.juego === "mancha") { terminar(); grande("¡GANASTE!", 1200); ganar("mancha"); } }, 900); }
+            avisar(faltan ? `¡${c.nombre} congelado! Faltan ${faltan}.` : "¡Los congelaste a todos!");
+            if (!faltan) { enUnRato(0.9, () => { terminar(); if (P.kermes.includes(j)) grande("¡GANASTE!", 1200); ganar("mancha"); }); }
             continue;
           }
           let quiere = dist < 6.5 ? Math.atan2(dx, dz) : c.rumbo + Math.sin(t * 1.3 + c.x) * 0.8;
@@ -422,23 +479,23 @@ const KER = (() => {
       if (!d.cuenta && est.juego === "mancha") {
         const quedan = Math.max(0, Math.ceil(d.fin - ahora));
         texto(`Mancha congelada: faltan ${corredores.filter((q) => !q.quieto).length} · ⏱ ${quedan}`);
-        if (quedan <= 0) { terminar(); sonido.mal(); decir("¡Se acabó el tiempo! Hablá con Nico para jugar otra vez."); return; }
+        if (quedan <= 0) { terminar(); sonido.mal(); avisar("¡Se acabó el tiempo! Hablá con Nico para jugar otra vez."); return; }
       }
     }
     if (j === "barrilete") {
       const ancho = porDif([0.38, 0.3, 0.24]), wc = 0.5 + 0.28 * Math.sin(t * 0.55) + 0.08 * Math.sin(t * 1.7 + 1);
       d.kx = Math.min(1, Math.max(0, d.kx + d.mx * 0.6 * dt + Math.sin(t * 1.3) * 0.05 * dt));
       const dentro = Math.abs(d.kx - wc) < ancho / 2;
-      d.alt = Math.min(100, Math.max(0, d.alt + (dentro ? 9 : -5) * dt));
+      d.alt = Math.min(100, Math.max(0, d.alt + (dentro ? 9 : -porDif([5, 9, 10])) * dt));
       elZona.style.left = 12 + (wc - ancho / 2) * 76 + "%"; elZona.style.width = ancho * 76 + "%"; elMarca.style.left = 12 + d.kx * 76 + "%";
       const q = BAR.q, k = BAR.kite, lat = (d.kx - 0.5) * 9;
-      k.position.set(J.x + q.f[0] * 11 + q.L[0] * lat, suelo(J.x, J.z) + 2.6 + d.alt * 0.05 + Math.sin(t * 2.2) * 0.25, J.z + q.f[1] * 11 + q.L[1] * lat);
+      k.position.set(J.x + q.f[0] * 11 + q.L[0] * lat, suelo(J.x, J.z) + 2.4 + d.alt * 0.034 + Math.sin(t * 2.2) * 0.25, J.z + q.f[1] * 11 + q.L[1] * lat);
       k.lookAt(J.x, k.position.y, J.z); k.rotation.z += Math.sin(t * 3) * 0.15 + d.mx * 0.3;
       const pts = BAR.hilo.geometry.attributes.position; pts.setXYZ(0, J.x, suelo(J.x, J.z) + 1.0, J.z); pts.setXYZ(1, k.position.x, k.position.y - 0.5, k.position.z); pts.needsUpdate = true;
       const quedan = Math.max(0, Math.ceil(d.fin - ahora));
       texto(`Barrilete: ${Math.round(d.alt)}% · ⏱ ${quedan}`);
-      if (d.alt >= 100) { terminar(); grande("¡GANASTE!", 1200); ganar("barrilete"); return; }
-      if (quedan <= 0) { terminar(); sonido.mal(); decir("¡Se acabó el viento! Hablá con Abril para probar otra vez."); return; }
+      if (d.alt >= 100) { terminar(); if (P.kermes.includes(j)) grande("¡GANASTE!", 1200); ganar("barrilete"); return; }
+      if (quedan <= 0) { terminar(); sonido.mal(); avisar("¡Se acabó el viento! Hablá con Abril para probar otra vez."); return; }
     }
     if (j === "metegol") {
       const yo = MET.yo, el = MET.el;
@@ -457,9 +514,9 @@ const KER = (() => {
           if (Math.abs(d.a) < 0.63) {
             const mio = d.b > 0; if (mio) d.yo++; else d.el++;
             texto(`Vos ${d.yo} · ${d.el} Tomás`); d.espera = 1.4; d.va = d.vb = 0; d.a = 0; d.b = 0;
-            if (mio) { sonido.fiesta(); grande("¡GOL!", 900); } else { sonido.mal(); decir("¡Gol de Tomás! ¡Vamos que se puede!"); }
-            if (d.yo >= 3) { setTimeout(() => { if (est.juego === "metegol") { terminar(); ganar("metegol"); } }, 900); d.espera = 99; }
-            if (d.el >= 3) { setTimeout(() => { if (est.juego === "metegol") { terminar(); decir("¡Ganó Tomás! Hablá con él para la revancha."); } }, 900); d.espera = 99; }
+            if (mio) { sonido.fiesta(); grande("¡GOL!", 900); } else { sonido.mal(); grande("Gol de Tomás", 900); avisar("¡Gol de Tomás! ¡Vamos que se puede!"); }
+            if (d.yo >= 3) { enUnRato(0.9, () => { terminar(); ganar("metegol"); }); d.espera = 99; }
+            if (d.el >= 3) { enUnRato(0.9, () => { terminar(); avisar("¡Ganó Tomás! Hablá con él para la revancha."); }); d.espera = 99; }
             break;
           }
           d.b = Math.sign(d.b) * 1.62; d.vb = -d.vb * 0.85; d.va -= Math.sign(d.a) * 0.7; bip(420, 0.03, "square", 0.03); // las esquinas la devuelven al medio
@@ -489,7 +546,6 @@ const KER = (() => {
       else if (d.espera <= 0 && rap < minimo) { d.va *= minimo / rap; d.vb *= minimo / rap; }
       if (d.espera <= 0 && Math.abs(d.vb) < 0.35) d.vb += (d.vb !== 0 ? Math.sign(d.vb) : d.b >= 0 ? 1 : -1) * dt * 1.4; // si va de costado, la mesa la inclina hacia un arco
       MET.pelota.position.set(d.a, MET.H + 0.075, d.b); ubicarMet();
-      cam.yaw = J.rumbo + Math.PI; cam.pitch = 1.0; cam.dist = 3.9; cam.libre = 0; // se ve la mesa desde arriba
       J.x = MET.q.x - MET.q.f[0] * 2.35; J.z = MET.q.z - MET.q.f[1] * 2.35;
     }
   }
@@ -499,18 +555,19 @@ const KER = (() => {
     if (j === "mancha") corredores.forEach((c) => { c.g.visible = false; c.hielo.visible = false; });
     if (j === "figuritas") { FIG.tiradas.forEach(sacarFigu); FIG.tiradas.length = 0; }
     if (j === "barrilete") BAR.kite.visible = BAR.hilo.visible = false;
-    if (j === "metegol") { cam.pitch = 0.26; cam.dist = 4.3; MET.yo.s = MET.el.s = 0; MET.yo.giro = MET.el.giro = 0; MET.pelota.position.set(0, MET.H + 0.06, 0); ubicarMet(); }
+    if (j === "metegol") { MET.yo.s = MET.el.s = 0; MET.yo.giro = MET.el.giro = 0; MET.pelota.position.set(0, MET.H + 0.06, 0); ubicarMet(); }
   }
   const NUEVOS = { elastico: 1, payana: 1, mancha: 1, figuritas: 1, barrilete: 1, metegol: 1 };
 
   // --- entrada de cada frame (antes de mover a Santino): devuelve la entrada que se usa
+  const lugarCelda = (c) => [RAY.g.position.x + c.u * Math.cos(RAY.th) - c.v * Math.sin(RAY.th), RAY.g.position.z - c.u * Math.sin(RAY.th) - c.v * Math.cos(RAY.th)];
   function entrada(e, dt, quieto) {
     const j = est.juego, d = est.d; if (!j) return e;
+    if (pulso.atras && performance.now() - raton.esc > 300) { sinPulsos(); abandonar(); return quieto; } // el botón de volver del mando; Escape abre la pausa
     if (Math.hypot(J.x - px, J.z - pz) > 24 && j !== "escondida") { abandonar(); return e; }
     if (Math.hypot(J.x - px, J.z - pz) > 45) { abandonar("Te fuiste lejos: se terminó la escondida."); return e; }
     if (NUEVOS[j] && j !== "figuritas") return entradaNueva(j, d, e, quieto);
     if (j === "sapo" || j === "bolitas" || j === "figuritas") {
-      if (pulso.rodar || pulso.atras) { sinPulsos(); abandonar(); return quieto; }
       d.fase += dt * d.vel; d.espera -= dt;
       // sapo: la estrella va y viene; bolitas: la fuerza sube y baja
       const m = j === "sapo" ? Math.sin(d.fase) * 0.5 + 0.5 : Math.abs(((d.fase / 3.14) % 2) - 1);
@@ -521,26 +578,45 @@ const KER = (() => {
         if (bien) d.emboca++;
         (j === "sapo" ? tirarFicha : j === "bolitas" ? tirarBolita : tirarFigu)(bien, m - (z0 + d.ancho / 2));
         texto(j === "sapo" ? `Fichas: ${d.tiros} · Embocadas: ${d.emboca} de 3` : j === "bolitas" ? `Bolitas: ${d.tiros} · Adentro: ${d.emboca} de 3` : `Figuritas: ${d.tiros} · Tapadas: ${d.emboca} de 3`);
-        if (d.emboca >= 3) setTimeout(() => { if (est.juego === j) { terminar(); ganar(j); } }, 1000);
-        else if (d.tiros <= 0 || d.tiros < 3 - d.emboca) setTimeout(() => { if (est.juego === j) { terminar(); sonido.mal(); decir("¡Casi! Hablá de nuevo para jugar otra vez."); } }, 1000);
+        if (d.emboca >= 3) enUnRato(1.5, () => { terminar(); ganar(j); });
+        else if (d.tiros <= 0 || d.tiros < 3 - d.emboca) enUnRato(1.5, () => { terminar(); sonido.mal(); avisar("¡Casi! Hablá de nuevo para jugar otra vez."); });
       }
       sinPulsos(); return quieto;
     }
+    if (j === "rayuela") {
+      // cada salto cae en una casilla: la que sigue, o la que marca la palanca
+      if (d.vuelo) {
+        const v = d.vuelo; v.t += dt; const k = Math.min(1, v.t / v.dura);
+        if (J.alto > 0) { J.x = v.a[0] + (v.b[0] - v.a[0]) * k; J.z = v.a[1] + (v.b[1] - v.a[1]) * k; J.rumbo += difAng(v.rumbo, J.rumbo) * Math.min(1, dt * 14); pulso.salto = pulso.rodar = false; return quieto; }
+        d.vuelo = null;
+      }
+      pulso.ataque = pulso.rodar = false;
+      if (pulso.salto && J.alto === 0) {
+        const c = RAY.celdas.find((q) => q.n === d.sig), [cx, cz] = lugarCelda(c), dx = cx - J.x, dz = cz - J.z, L = Math.hypot(dx, dz) || 0.001;
+        const ux = Math.cos(cam.yaw) * e.mx - Math.sin(cam.yaw) * e.mz, uz = -Math.sin(cam.yaw) * e.mx - Math.cos(cam.yaw) * e.mz, apunta = e.mag > 0.15, m = Math.hypot(ux, uz) || 1;
+        const b = L < 2 && (!apunta || L < 0.3 || (ux * dx + uz * dz) / m / L > 0.2) ? [cx, cz] : apunta ? [J.x + ux / m * 0.86, J.z + uz / m * 0.86] : [J.x, J.z];
+        d.vuelo = { a: [J.x, J.z], b, t: 0, dura: (P.botas ? 7.6 : 6.6) * 2 / 19 * 0.9, rumbo: Math.hypot(b[0] - J.x, b[1] - J.z) > 0.2 ? Math.atan2(b[0] - J.x, b[1] - J.z) : J.rumbo };
+        return quieto;
+      }
+      return { ...e, correr: false };
+    }
     if (j === "embolsados") {
       if (d.cuenta || d.fin) { sinPulsos(); return quieto; }
-      // en la bolsa solo se avanza saltando: saltos cortitos
-      if (pulso.salto && J.alto === 0) { J.vy = 4.2; sonido.salto(); }
+      // en la bolsa solo se avanza saltando: saltos cortitos. Un toque en el aire queda anotado para apenas cae
+      d.pide = pulso.salto ? 0.3 : Math.max(0, d.pide - dt);
+      if (d.pide > 0 && J.alto === 0) { d.pide = 0; J.vy = 4.2; sonido.salto(); }
       pulso.salto = false; pulso.ataque = false; pulso.rodar = false;
       if (J.alto > 0) { J.x += BOL.f[0] * 3.0 * dt; J.z += BOL.f[1] * 3.0 * dt; }
       J.rumbo = Math.atan2(BOL.f[0], BOL.f[1]);
       d.largo = (J.x - BOL.s[0]) * BOL.f[0] + (J.z - BOL.s[1]) * BOL.f[1];
+      texto(`¡Saltá! Faltan ${Math.max(0, Math.ceil(BOL.largo - d.largo))} metros`);
       return quieto;
     }
     if (j === "escondida" && pulso.lola) {
       pulso.lola = false;
       const c = d.faltan.reduce((a, b) => (Math.hypot(b.x - J.x, b.z - J.z) < Math.hypot(a.x - J.x, a.z - J.z) ? b : a));
       FX.anillo(c.x, suelo(c.x, c.z) + 0.2, c.z, 0xffe14a, 2.4, 0.6); FX.brillo(c.x, suelo(c.x, c.z) + 1.2, c.z); sonido.estrella();
-      decir("¡Guau, guau! Lola olió a alguien. ¡Mirá dónde brilla!");
+      avisar("¡Guau, guau! Lola olió a alguien. ¡Mirá dónde brilla!");
     }
     return e;
   }
@@ -551,8 +627,8 @@ const KER = (() => {
     sonido.salto();
     await tw(0.7, (k) => { ficha.position.lerpVectors(a, fin, k); ficha.position.y += Math.sin(k * Math.PI) * 1.4; ficha.rotation.x += 0.4; });
     const sacarFicha = () => { scene.remove(ficha); ficha.geometry.dispose(); };
-    if (bien) { sacarFicha(); sonido.moneda(); FX.brillo(b.x, b.y, b.z); decir(["¡Adentro!", "¡Embocaste!", "¡Bien ahí!"][Math.floor(Math.random() * 3)]); }
-    else { bip(220, 0.15, "triangle", 0.08); decir("¡Uh, pegó afuera!"); setTimeout(sacarFicha, 1400); }
+    if (bien) { sacarFicha(); sonido.moneda(); FX.brillo(b.x, b.y, b.z); avisar(["¡Adentro!", "¡Embocaste!", "¡Bien ahí!"][Math.floor(Math.random() * 3)]); }
+    else { bip(220, 0.15, "triangle", 0.08); avisar("¡Uh, pegó afuera!"); setTimeout(sacarFicha, 1400); }
   }
   async function tirarBolita(bien, err) {
     const [fx, fz] = [hoyo.x - J.x, hoyo.z - J.z], L = Math.hypot(fx, fz), ux = fx / L, uz = fz / L;
@@ -563,13 +639,15 @@ const KER = (() => {
       const q = 1 - (1 - k) * (1 - k), x = ax + ux * (largo - 0.5) * q - uz * lado * q, z = az + uz * (largo - 0.5) * q + ux * lado * q;
       bolita.position.set(x, suelo(x, z) + 0.11 - (bien && k > 0.92 ? (k - 0.92) * 3 : 0), z);
     });
-    if (bien) { sonido.moneda(); FX.brillo(hoyo.x, hoyo.y + 0.3, hoyo.z); decir("¡Al hoyo!"); bolita.position.y = -50; }
-    else { bip(220, 0.15, "triangle", 0.08); decir(err > 0 ? "¡Muy fuerte! Se pasó." : "¡Muy suave! No llegó."); }
+    if (bien) { sonido.moneda(); FX.brillo(hoyo.x, hoyo.y + 0.3, hoyo.z); avisar("¡Al hoyo!"); bolita.position.y = -50; }
+    else { bip(220, 0.15, "triangle", 0.08); avisar(err > 0 ? "¡Muy fuerte! Se pasó." : "¡Muy suave! No llegó."); }
   }
 
   // --- cada frame: animaciones de los puestos y de los juegos
   function tick(dt, t) {
     for (const p of puestos) if (p.g.userData.x === p.x) saludar(p.g, t, dt, !P.kermes.includes(p.clave));
+    est.t += dt;
+    for (const q of est.luego.filter((q) => q.t <= est.t)) { est.luego.splice(est.luego.indexOf(q), 1); if (q.d === est.d) q.fn(); }
     const j = est.juego, d = est.d;
     if (!j) { const u = pili.userData; pili.position.set(u.x, suelo(u.x, u.z), u.z); return; }
     if (j === "rayuela") {
@@ -581,12 +659,12 @@ const KER = (() => {
         const en = RAY.celdas.find((q) => Math.abs(u - q.u) < q.r + 0.1 && Math.abs(v - q.v) < q.r + 0.1);
         if (en && en.n === d.sig) {
           en.m.material.color.set(0x8dff7a); voz(String(en.n), 1.1, 1.4); sonido.estrella(); FX.anillo(J.x, suelo(J.x, J.z) + 0.1, J.z, 0x8dff7a, 1, 0.3);
-          d.sig++; texto(d.sig > 10 ? "¡Llegaste al cielo!" : `Rayuela: saltá al ${d.sig}`);
-          if (d.sig > 10) { RAY.celdas.forEach((q) => q.m.material.color.set(0xffffff)); terminar(); ganar("rayuela"); }
-        } else if (en && t > d.aviso) { d.aviso = t + 2.5; bip(260, 0.15, "square", 0.07); decir(`Ese es el ${en.n}. Buscá el ${d.sig}, el que brilla.`); }
-      } else if (J.alto === 0 && J.vel > 0 && t > d.aviso) {
+          d.sig++; d.camina = 0; texto(d.sig > 10 ? "¡Llegaste al cielo!" : `Rayuela: saltá al ${d.sig}`);
+          if (d.sig > 10) { terminar(); ganar("rayuela"); }
+        } else if (en && t > d.aviso) { d.aviso = t + 2.5; bip(260, 0.15, "square", 0.07); avisar(`Ese es el ${en.n}. Buscá el ${d.sig}, el que brilla.`); }
+      } else if (J.alto === 0 && J.vel > 0 && (d.camina = (d.camina || 0) + dt) > 2.5 && t > d.aviso) {
         const dx = J.x - RAY.g.position.x, dz = J.z - RAY.g.position.z, v = dx * RAY.f[0] + dz * RAY.f[1], u = dx * Math.cos(RAY.th) - dz * Math.sin(RAY.th);
-        if (v > 0.2 && v < 7.6 && Math.abs(u) < 0.85) { d.aviso = t + 4; decir("¡En la rayuela no se camina! Hay que saltar."); }
+        if (v > 0.2 && v < 7.6 && Math.abs(u) < 0.85) { d.aviso = t + 8; d.camina = 0; avisar("¡En la rayuela no se camina! Hay que saltar."); }
       }
     }
     if (j === "embolsados") {
@@ -602,11 +680,11 @@ const KER = (() => {
         const gano = d.largo >= BOL.largo, perdio = d.rivales.find((r) => r.k >= BOL.largo);
         if (gano || perdio) {
           d.fin = true;
-          setTimeout(() => {
+          enUnRato(0.6, () => {
             terminar();
-            if (gano) { grande("¡GANASTE!", 1200); ganar("embolsados"); }
-            else { grande("¡Casi!", 1000); sonido.mal(); decir(`¡Ganó ${perdio.g === pili ? "Pili" : "Lauti"}! Hablá con Lauti para la revancha.`); }
-          }, 600);
+            if (gano) { if (P.kermes.includes(j)) grande("¡GANASTE!", 1200); ganar("embolsados"); }
+            else { grande("¡Casi!", 1000); sonido.mal(); avisar(`¡Ganó ${perdio.g === pili ? "Pili" : "Lauti"}! Hablá con Lauti para la revancha.`); }
+          });
         }
       }
     }
@@ -614,16 +692,16 @@ const KER = (() => {
       for (const c of d.faltan.slice()) {
         if (Math.hypot(c.x - J.x, c.z - J.z) < 2.2 && elT.textContent !== "Contando...") {
           d.faltan.splice(d.faltan.indexOf(c), 1); sonido.estrella(); FX.brillo(c.x, suelo(c.x, c.z) + 1.2, c.z);
-          decir(`¡Piedra libre para ${c.nombre}!`);
-          setTimeout(() => { if (c.casa) { c.x = c.casa[0]; c.z = c.casa[1]; c.casa = null; } }, 1500);
-          texto(d.faltan.length ? `Escondidos: ${d.faltan.length}` : "¡Los encontraste a todos!");
-          if (!d.faltan.length) setTimeout(() => { terminar(); ganar("escondida"); }, 1600);
+          avisar(`¡Piedra libre para ${c.nombre}!`);
+          enUnRato(1.5, () => { if (c.casa) { c.x = c.casa[0]; c.z = c.casa[1]; c.casa = null; } });
+          texto(d.faltan.length ? `Escondidos: ${d.faltan.length} · Lola te ayuda` : "¡Los encontraste a todos!");
+          if (!d.faltan.length) enUnRato(1.6, () => { terminar(); ganar("escondida"); });
         }
       }
     }
-    if (NUEVOS[j] && est.d) tickNuevo(j, d, dt, t);
+    if (NUEVOS[j] && est.d) tickNuevo(j, d, dt, est.t);
     est.alto0 = J.alto;
   }
-  return { ...(PRUEBA?{ganar}:{}), entrada, tick, puestos, ELA, PAY, FIG, BAR, MET, corredores, terminar, get juego() { return est.juego; }, RAY, BOL, sapo, hoyo };
+  return { ...(PRUEBA?{ganar,est}:{}), entrada, tick, camara, abandonar, puestos, ELA, PAY, FIG, BAR, MET, corredores, terminar, get juego() { return est.juego; }, RAY, BOL, sapo, hoyo };
 })();
 

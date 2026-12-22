@@ -76,11 +76,11 @@ function tirar(tipo, x, z, directo = false, alto = 0.5) {
 }
 
 // ---------- Borrones ----------
-await cargaMoldes;
+await cargaChispa;
 const borrones = [];
 function borron(x, z, s, tipo = "comun") {
   const g = new THREE.Group();
-  g.add((tipo === "ladron" ? MOLDES.borron_ladron : s >= 1.4 ? MOLDES.borron_grande : MOLDES.borron).clone(true));
+  g.add(copiaMolde(tipo === "ladron" ? "borron_ladron" : s >= 1.4 ? "borron_grande" : "borron"));
   g.position.set(x, suelo(x, z), z); g.scale.setScalar(s);
   scene.add(g);
   const golpes = tipo === "ladron" ? 1 : s >= 1.4 ? 5 : 2;
@@ -220,7 +220,7 @@ let sigPiedra = 0, piedraAhora = -1;
 let kiosquero;
 {
   const [x, z] = LUG.kiosco, g = new THREE.Group();
-  cargaMoldes.then(() => g.add(MOLDES.puesto));
+  g.add(copiaMolde("puesto"));
   const cart = etiqueta("KIOSCO"); cart.position.set(0, 2.95, 0); cart.scale.multiplyScalar(1.5); g.add(cart);
   const mon = icono("💰", 0.7); mon.position.set(0, 3.7, 0); g.add(mon);
   kiosquero = nene({ nombre: "Kiosquero", altura: 1.6 });

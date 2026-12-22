@@ -57,6 +57,8 @@ const LUZ = (() => {
   // --- color y brillo de cada zona
   const GRADO = {
     base: { sat: 1.1, t: [1.02, 1.0, 0.97], b: 0.32, u: 1.15 },
+    valle: { sat: 1.09, t: [1.06, 1.01, .96], b: .38, u: 1.1 },
+    torre: { sat: 1.12, t: [1.04, .98, 1.09], b: .54, u: 1.08 },
     bosque: { sat: 1.14, t: [0.93, 0.97, 1.1], b: 0.8, u: 1.05 },
     montes: { sat: 1.0, t: [0.97, 1.0, 1.05], b: 0.28, u: 1.12 },
     laguna: { sat: 1.15, t: [1.03, 0.98, 1.04], b: 0.45, u: 1.15 },
@@ -147,6 +149,7 @@ const LUZ = (() => {
   const colLuci = new THREE.Color(0xfff27a), BLANCO = new THREE.Color(1, 1, 1);
   const dia = AMB0.hemi * 0.45 + AMB0.sol * 0.55, ref = AMB0.solC.clone().lerp(BLANCO, 0.55);
   function render(real, t) {
+    LAGUNA.reflejar(camera);
     if ((reloj -= real) <= 0) { reloj = 3; buscar(); }
     tickChispas(real); tickEstela(real);
     // el pasto no usa las luces de la escena: se le pasa cuánta luz hay en el lugar
@@ -168,12 +171,21 @@ const LUZ = (() => {
   }
   // En pausa se conserva la iluminación de la región sin avanzar partículas ni relojes.
   function estatica(vista) {
+    LAGUNA.reflejar(vista);
     if (!activo) return renderer.render(scene, vista);
     const anterior=escena.camera;
     try { escena.camera=vista; composer.render(0); }
     finally { escena.camera=anterior; }
   }
+  // Deja listos los materiales sin trabar la pantalla (se hace atrás del menú).
+  function preparar() {
+    const antes = renderer.getRenderTarget(); let lista;
+    try { if (activo) renderer.setRenderTarget(composer.readBuffer); lista = renderer.compileAsync(scene, camera); }
+    catch (e) { console.warn("Materiales", e); }
+    finally { renderer.setRenderTarget(antes); }
+    return Promise.race([Promise.resolve(lista).catch(() => {}), new Promise((r) => setTimeout(r, 10000))]);
+  }
   function calidad(n) { if (n >= 2 && activo) prender(false); }
   prender(puede);
-  return { render, estatica, calidad, prender, tam, saltar, chispa, get activo() { return activo; }, get puede() { return puede; }, composer, bloom, grado, g };
+  return { render, estatica, preparar, calidad, prender, tam, saltar, chispa, get activo() { return activo; }, get puede() { return puede; }, composer, bloom, grado, g };
 })();

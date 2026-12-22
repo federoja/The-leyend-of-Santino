@@ -25,7 +25,8 @@ function bloqueAlto(x, z, pie) {
 }
 // el piso de la cueva vale solo cerca de la cueva: las casas terminan de cargar en segundo plano y, si Santino ya esta
 // adentro (Saltar o Continuar), se apoyaban ahi abajo y la pradera quedaba vacia
-const suelo = (x, z) => enCueva && Math.hypot(x - CUE.x, z - CUE.z) < 60 ? CUE.y : Math.max(hT(x, z) + ((z < 14 && z > -260 && Math.abs(x-pathX(z))<1.5) || (z < -12 && z > -245 && x>-182 && x<49 && enCamino(x,z,-.94)) ? .13 : 0), enPuente(x, z) ? PUENTE.y : -99, pisoEn(x, z), puenteEn(x, z));
+// Los caminos se dibujan 14 cm por encima del terreno: el piso sube igual en todo el mapa para que nadie se hunda.
+const suelo = (x, z) => enCueva && Math.hypot(x - CUE.x, z - CUE.z) < 60 ? CUE.y : Math.max(hT(x, z) + ((z < 14 && z > -260 && Math.abs(x-pathX(z))<1.5) || (z < -12 && z > -245 && x>-182 && x<240 && enCamino(x,z,-.8)) ? .13 : 0), enPuente(x, z) ? PUENTE.y : -99, pisoEn(x, z), puenteEn(x, z));
 // Las colisiones de la familia se instalan con los edificios.
 const J = { x: 0, z: 5, rumbo: Math.PI, alto: 0, vy: 0, vidas: 4, maxVidas: 5, energia: 1, cansado: false,
   estrellas: 0, inmune: 0, ataque: 0, pego: false, ex: 0, ez: 0, vel: 0, corre: false };

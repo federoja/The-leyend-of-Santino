@@ -78,7 +78,7 @@ function herir(dx, dz, d) {
 
 // --- clases de borrones: se reparten entre los que ya estaban en el mundo
 // cada clase tiene su modelo; el de coraza abajo es un borron comun, que aparece cuando se le rompe
-function cambiarCuerpo(b, clave) { const m = MOLDES[clave].clone(true); b.g.add(m); return m; }
+function cambiarCuerpo(b, clave) { const m = copiaMolde(clave); b.g.add(m); return m; }
 function ponerCoraza(b, si) { b.coraza = si; if (b.casco) { b.casco.visible = si; b.desnudo.visible = !si; } }
 const matBarra = [new THREE.MeshBasicMaterial({ color: 0x241c3a, depthTest: false, transparent: true }), new THREE.MeshBasicMaterial({ color: 0x7dff6a, depthTest: false, transparent: true })];
 const geoBarra = new THREE.PlaneGeometry(1, 1);

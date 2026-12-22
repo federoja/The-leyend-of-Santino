@@ -4,9 +4,7 @@ const RECREO=await (async()=>{
   const colores=["#d44740","#087c79","#335e94","#894587"];
   const [px,pz]=PATIO,Y=suelo(px,pz),[gx,gz]=VALLE.enA(150),a=Math.PI/6;
   const grupo=new THREE.Group();grupo.position.set(px,Y,pz);scene.add(grupo);
-  let piezas;
-  try{piezas=(await loader.loadAsync("recreo.glb")).scene;}
-  catch(e){console.warn("Recreo sin adornos",e)}
+  const piezas=piezasDe("recreo.glb",px,pz,230);
   const pintura=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x241723});
   acabado(pintura);
   function pieza(id,x,y,z,ang=0,padre=grupo){

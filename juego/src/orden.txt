@@ -6,10 +6,13 @@
 02-escena-cielo-terreno.js
 02b-lotes.js
 03-pasto-arboles-bloques.js
+03b-paisaje.js
 04-zonas-base.js
 05-pagina-y-estilos.js
 06-sonido-dialogos.js
+06b-videos.js
 07-estado.js
+07b-zonas.js
 08-personajes.js
 08b-kaykit.js
 09-controles.js
@@ -52,6 +55,13 @@
 27f-pradera.js
 27h-senderos.js
 27i-retratos.js
+27j-ambientes.js
+27k-interiores.js
+27k2-mesas.js
+27l-avion.js
+27m-trajes.js
+27n-letras.js
+27o-galeria.js
 28-huesos-y-bucle.js
 29-paseo.js
 99-pie.html

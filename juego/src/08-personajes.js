@@ -1,5 +1,5 @@
 // ---------- personajes ----------
-import {cargarInsignias, vestir, reposoNatural, duracionSaludo, adaptarSaludo, revisionPose} from "./elenco.js?v=poses4";
+import {cargarInsignias, vestir, reposoNatural, duracionSaludo, adaptarSaludo, revisionPose} from "./elenco.js?v=detalle6";
 const retratosVivos = new Map();
 const MODELOS = "../vista-previa/modelos/";
 const loader = new GLTFLoader();
@@ -8,12 +8,14 @@ loader.setMeshoptDecoder(MeshoptDecoder);
 // (las copias _m las arma herramientas/achicar_texturas.py) y calidad baja de arranque
 const LIVIANO = /[?&]liviano=1/.test(location.search) || (navigator.deviceMemory !== undefined && navigator.deviceMemory <= 4) ||
   ((/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) && devicePixelRatio < 3);
+// En cualquier celular alcanza con 1024: en esa pantalla no se nota y ocupa la cuarta parte.
+const CELU = LIVIANO || (matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600);
 const CON_LIVIANO = new Set(["kira_tripo", "lola_tripo", "bosque_a_j", "bosque_b_j"]);
 function texturaGLB(file) {
   const pose = file.endsWith("_r") && revisionPose(file.slice(0,-2));
   return MODELOS + file + ".glb?v=atlas2" + (pose ? "&pose="+pose : "");
 }
-const archivo = file => texturaGLB(file + (LIVIANO && CON_LIVIANO.has(file) ? "_m" : ""));
+const archivo = file => texturaGLB(file + (CELU && CON_LIVIANO.has(file) ? "_m" : ""));
 // En liviano reservamos más detalle para el protagonista y sus compañeras.
 // el iPhone 11 pinta de negro lo que ya no le entra en la memoria de video
 function achicarTex(t, max = 512) {
@@ -28,25 +30,34 @@ function achicarTex(t, max = 512) {
 }
 {
   const detalle = Math.min(LIVIANO ? 2 : 4, renderer.capabilities.getMaxAnisotropy());
-  const cargarGLTF = loader.loadAsync.bind(loader);
+  const cargarGLTF = loader.loadAsync.bind(loader), adelantos = new Map();
+  // lo que se necesita sí o sí se empieza a bajar junto, aunque después se use de a uno
+  loader.adelantar = (url) => { const p = cargarGLTF(url); p.catch(() => {}); adelantos.set(url, p); };
   loader.loadAsync = async (url, ...r) => {
-    const g = await cargarGLTF(url, ...r);
+    const antes = adelantos.get(url); adelantos.delete(url);
+    const g = await (antes || cargarGLTF(url, ...r));
     const limite = url === archivo("santino_r") ? 1024 :
       (url === archivo("kira_tripo") || url === archivo("lola_tripo")) ? 768 : 512;
     g.scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) for (const k of ["map", "emissiveMap"]) if (m[k]) {
       if (LIVIANO) achicarTex(m[k], limite);
+      else if (url.startsWith(MODELOS + "asset%20kaykit/")) achicarTex(m[k], 512); // son muestras de colores lisos
+      else if (CELU) achicarTex(m[k], 1024);
       if (m[k].isTexture && url.includes("?v=atlas2")) m[k].anisotropy = Math.max(1, detalle);
     } });
     return g;
   };
 }
+for (const n of ["quieto", "caminar", "correr", "espada"]) loader.adelantar(`${MODELOS}santino_${n}.glb`);
+for (const n of ["bosque_a_j", "bosque_b_j"]) loader.adelantar(archivo(n));
+loader.adelantar("aldea.glb");
+for (const p of ["CombatMelee", "MovementAdvanced", "MovementBasic", "General", "Simulation", "UAL"]) fuenteKay(loader, p).catch(() => {});
 const piezasElenco = cargarInsignias(loader);
 const gradSuave = new THREE.DataTexture(new Uint8Array([150, 215, 255]), 3, 1, THREE.RedFormat);
 gradSuave.minFilter = gradSuave.magFilter = THREE.NearestFilter; gradSuave.needsUpdate = true;
 
 // Devuelve un pivote: el pivote gira y se mueve, el modelo adentro queda mirando hacia +Z
-async function personaje(file, altura) {
-  const g = (await loader.loadAsync(archivo(file))).scene;
+async function personaje(file, altura, pivote = new THREE.Group()) {
+  const [{ scene: g }, piezas] = await Promise.all([loader.loadAsync(archivo(file)), piezasElenco]);
   const caja = new THREE.Box3().setFromObject(g);
   const escala = altura / (caja.max.y - caja.min.y);
   g.scale.setScalar(escala);
@@ -64,15 +75,13 @@ async function personaje(file, altura) {
       o.parent.add(b);
     } else o.add(new THREE.Mesh(o.geometry, borde));
   }
-  const pivote = new THREE.Group();
   pivote.rotation.order = "YXZ";
   pivote.add(g); pivote.userData.modelo = g;
-  scene.add(pivote);
+  if (!pivote.parent) scene.add(pivote);
   const id = file.replace(/_(r|tripo)$/, "");
   if (["santino","papa","mama","seno","abuela","abuelo","tio","kira","lola"].includes(id)) {
     try {
-      const actor = vestir(id,pivote,await piezasElenco);
-      retratosVivos.set(id,actor);
+      retratosVivos.set(id,enOrigen(pivote,()=>vestir(id,pivote,piezas)));
       // El contorno usa la misma geometría que el cuerpo.
       for(const o of mallas) if(o.morphTargetInfluences) {
         for(const b of o.parent.children) if(b!==o && b.geometry===o.geometry) b.morphTargetInfluences=o.morphTargetInfluences;
@@ -81,6 +90,14 @@ async function personaje(file, altura) {
   }
   return pivote;
 }
+// Las poses se calculan con el personaje derecho en el origen, aunque ya esté parado en su lugar.
+function enOrigen(p, fn) {
+  const padre = p.parent, pos = p.position.clone(), giro = p.quaternion.clone(), esc = p.scale.clone();
+  p.removeFromParent(); p.position.set(0, 0, 0); p.quaternion.identity(); p.updateMatrixWorld(true);
+  try { return fn(); }
+  finally { p.position.copy(pos); p.quaternion.copy(giro); p.scale.copy(esc); padre?.add(p); p.updateMatrixWorld(true); }
+}
+const AL_VESTIR = []; // retoques que se le hacen a cada familiar cuando llega
 // monstruos del usuario: se cargan una vez y despues se copian
 const MOLDES = {};
 // tinte: aclara a los muy oscuros, que con la luz del juego quedaban negros
@@ -90,9 +107,28 @@ async function molde(file, alto, th, giro = 0, tinte = null) {
   for (const o of mallas) { o.material = new THREE.MeshToonMaterial({ map: o.material.map, gradientMap: gradSuave }); if (tinte) o.material.color.setRGB(...tinte); o.castShadow = true; o.userData.cuerpo = true; o.add(new THREE.Mesh(o.geometry, borde)); }
   g.scale.setScalar(e); g.position.y = -caja.min.y * e; g.rotation.y = giro; p.add(g); return p;
 }
-const cargaMoldes = Promise.all([["borron", 0.95, 0.02], ["borron_grande", 1.0, 0.02], ["borron_ladron", 1.2, 0.02, -1.1], ["nube", 15, 0.2], ["golem", 3.2, 0.03],
+const DE_MOLDES = Object.fromEntries([["borron", 0.95, 0.02], ["borron_grande", 1.0, 0.02], ["borron_ladron", 1.2, 0.02, -1.1], ["nube", 15, 0.2], ["golem", 3.2, 0.03],
   ["borron_tinta", 0.95, 0.02, 0, [1.7, 2.1, 2.8]], ["borron_saltarin", 1.15, 0.02], ["borron_coraza", 1.05, 0.02, 0, [1.7, 1.65, 1.9]], ["borron_gigante", 1.3, 0.013, 0, [1.45, 1.4, 1.6]], ["garabato", 2.1, 0.022, 0, [1.3, 1.25, 1.35]], ["trompo", 3.0, 0.03], ["chispa", 2.3, 0.035], ["michi", 0.66, 0.008], ["puesto", 2.6, 0.02, -0.515]]
-  .map(async ([k, alto, th, giro, tinte]) => (MOLDES[k] = await molde(k + "_j", alto, th, giro, tinte))));
+  .map(([k, ...datos]) => [k, datos]));
+const cargarMolde = async (k) => (MOLDES[k] ??= await molde(k + "_j", ...DE_MOLDES[k]));
+// Copia de un monstruo. Si el molde todavía no llegó, devuelve un grupo vacío que se completa solo.
+const R_MOLDE = { nube: 400, golem: 999, puesto: 130, michi: 120, garabato: 170, borron_gigante: 170, trompo: 110 };
+const SI_MOLDE = { golem: () => P.fin1, garabato: () => P.fin1, borron_gigante: () => P.lapiz };
+const COPIAS = {};
+function copiaMolde(k, alLlegar) {
+  if (MOLDES[k]) { const m = MOLDES[k].clone(true); alLlegar?.(m); return m; }
+  const h = new THREE.Group();
+  if (!COPIAS[k]) {
+    COPIAS[k] = [];
+    PORLUGAR.agregar({ nombre: k, r: R_MOLDE[k] || 120, si: SI_MOLDE[k], lugares: () => COPIAS[k].map((c) => lugarDe(c.h)), cargar: async () => {
+      await cargarMolde(k);
+      for (const c of COPIAS[k].splice(0)) { c.h.add(...MOLDES[k].clone(true).children); c.alLlegar?.(c.h); }
+    } });
+  }
+  COPIAS[k].push({ h, alLlegar });
+  return h;
+}
+const cargaChispa = cargarMolde("chispa"); // Chispa acompaña siempre
 const [santino, kira, lola] = await Promise.all([
   personaje("santino_r", 1.17), personaje("kira_tripo", 0.46), personaje("lola_tripo", 0.34),
 ]);
@@ -182,6 +218,25 @@ try {
   window.__paquetesKay = paquetes;
 } catch (e) { console.warn("sin animaciones de KayKit", e); }
 let animActual = null;
+// Cada transición parte de los pesos visibles, incluso al frenar en mitad
+// del cambio de paso. Así nunca reaparece de golpe un clip que ya se iba.
+const mezclaSanti = { capas: [], tiempo: 0, duracion: 0 };
+function mezclarPosturas(dt) {
+  const m=mezclaSanti;
+  if(!m.capas.length)return;
+  m.tiempo+=dt;
+  const u=THREE.MathUtils.smoothstep(m.tiempo,0,m.duracion);
+  for(const {accion,desde,hasta} of m.capas){
+    accion.setEffectiveWeight(desde+(hasta-desde)*u);
+    // Mantener ambos pies sincronizados mientras cambia la velocidad.
+    if(m.paso && !hasta && (accion===acciones.caminar||accion===acciones.correr)){
+      const meta=acciones[animActual];
+      accion.timeScale=meta.timeScale*accion.getClip().duration/meta.getClip().duration;
+    }
+    if(u===1 && !hasta)accion.stop();
+  }
+  if(u===1)m.capas.length=0;
+}
 // de nuevo = true vuelve a empezar la animacion aunque ya este puesta (combo, otro golpe)
 function animar(nombre, deNuevo = false, fundido = 0.16) {
   if (!acciones[nombre]) nombre = acciones.caminar ? "caminar" : animActual;
@@ -190,11 +245,20 @@ function animar(nombre, deNuevo = false, fundido = 0.16) {
   if (nombre === animActual) { nueva.reset().play(); return; }
   const paso = n => n==="caminar" || n==="correr";
   const anterior = acciones[animActual];
-  const fase = anterior && paso(animActual) && paso(nombre)
-    ? anterior.time / anterior.getClip().duration : 0;
-  nueva.reset().fadeIn(fundido).play();
-  if (fase) nueva.time = fase * nueva.getClip().duration;
-  if (animActual) acciones[animActual].fadeOut(fundido);
+  // Ambos clips contienen dos zancadas. A mitad del apoyo izquierdo la
+  // caminata está en 0 y la carrera en 0.25 de su duración.
+  const enlazar=anterior&&paso(animActual)&&paso(nombre);
+  const fase=enlazar ? (anterior.time/anterior.getClip().duration+(nombre==="correr"?.25:.75))%1 : 0;
+  const m=mezclaSanti;
+  m.tiempo=0;m.duracion=Math.max(.001,fundido);m.capas.length=0;m.paso=enlazar;
+  const inicio=nueva.isScheduled()?nueva.getEffectiveWeight():0;
+  for(const accion of Object.values(acciones)){
+    if(accion!==nueva && accion.isScheduled())
+      m.capas.push({accion,desde:accion.getEffectiveWeight(),hasta:0});
+  }
+  nueva.reset().setEffectiveWeight(anterior?inicio:1).play();
+  if(enlazar)nueva.time=fase*nueva.getClip().duration;
+  if(anterior)m.capas.push({accion:nueva,desde:inicio,hasta:1});
   animActual = nombre;
 }
 // acomoda una animacion de una sola vez para que dure "seg" segundos
@@ -213,7 +277,8 @@ function andar(vel, dt) {
   const a = acciones[nombre];
   if (a) {
     const ritmo = Math.min(trota ? 3.65 : 3.2, Math.max(.65, vel / PASO_NATURAL[nombre]));
-    a.timeScale += (ritmo-a.timeScale)*(arranca?1:1-Math.exp(-16*dt));
+    const cambio=arranca||(mezclaSanti.paso&&mezclaSanti.tiempo===0);
+    a.timeScale += (ritmo-a.timeScale)*(cambio?1:1-Math.exp(-16*dt));
   }
 }
 function gesticular(nombre, seg = 1.4) { if (acciones[nombre]) { gesto = nombre; gestoT = seg; aTiempo(nombre, seg); animar(nombre, true, 0.2); } }
@@ -265,10 +330,8 @@ function ponerNPC(p, nombre) {
   const antes = p.userData.accAhora || "quieto"; if (antes === nombre) return;
   acc[nombre].reset().setEffectiveWeight(1).fadeIn(0.35).play(); acc[antes].fadeOut(0.35); p.userData.accAhora = nombre;
 }
-await Promise.all(FIJOS.map(async ([file, nombre, altura, x, z, clave]) => {
-  let p;
-  try { p = await personaje(file + "_r", altura); }
-  catch (e) { try { p = await personaje(file, altura); } catch (e2) { return; } }
+function vestirNPC(n) {
+  const { p, file } = n;
   // el saludo de KayKit se calcula con el personaje todavia derecho en el origen
   let ola = null; const suyas = {};
   if (window.__paquetesKay?.UAL && p.getObjectByName("Hip")) {
@@ -276,9 +339,6 @@ await Promise.all(FIJOS.map(async ([file, nombre, altura, x, z, clave]) => {
     for (const [k, clip] of [["charla", "Idle_Talking_Loop"], ["ocupado", OCUPADOS[file]], ["brazos", file === "tio" && "Idle_FoldArms_Loop"]]) if (clip) suyas[k] = reanimar(p.userData.modelo, window.__paquetesKay.UAL, clip, k);
   }
   if (window.__paquetesKay && p.getObjectByName("Hip")) { p.updateMatrixWorld(true); ola = reanimar(p.userData.modelo, window.__paquetesKay.Simulation, "Waving", "saludo"); }
-  p.position.set(x, suelo(x, z), z);
-  p.rotation.y = Math.atan2(pathX(z) - x, 3);
-  const cartelito = etiqueta(nombre); cartelito.position.y = altura + 0.3; p.add(cartelito);
   if (clipNPC && p.getObjectByName("Hip")) {
     const m = new THREE.AnimationMixer(p.userData.modelo);
     const a = m.clipAction(reposoNatural(p.userData.modelo,clipNPC.clone(),file)); a.time = Math.random() * 2; a.timeScale = 0.8 + Math.random() * 0.3; a.play();
@@ -287,9 +347,24 @@ await Promise.all(FIJOS.map(async ([file, nombre, altura, x, z, clave]) => {
     p.userData.acc = { quieto: a }; for (const k in suyas) if (suyas[k]) p.userData.acc[k] = m.clipAction(suyas[k]);
     if (ola) { p.userData.ola = m.clipAction(adaptarSaludo(file,ola,a.getClip())); p.userData.ola.setLoop(THREE.LoopOnce, 1); p.userData.ola.clampWhenFinished = true; }
   }
+  n.ola = p.userData.ola || null;
+}
+for (const [file, nombre, altura, x, z, clave] of FIJOS) {
+  const p = new THREE.Group(); p.rotation.order = "YXZ"; scene.add(p);
+  p.position.set(x, suelo(x, z), z);
+  p.rotation.y = Math.atan2(pathX(z) - x, 3);
+  const cartelito = etiqueta(nombre); cartelito.position.y = altura + 0.3;
   if (clave) p.visible = !!P[clave] || file === "papa";
-  NPC[file] = { p, nombre, x, z, altura, file, cartelito, clave, ola: p.userData.ola || null };
-}));
+  const n = NPC[file] = { p, nombre, x, z, altura, file, cartelito, clave, ola: null };
+  // Los que todavía no aparecieron llegan cuando Santino se acerca a su desafío.
+  PORLUGAR.agregar({ nombre: file, sala: file === "seno", lugares: () => file === "seno" ? [[J.x, J.z]] : [lugarDe(p)],
+    si: file === "seno" ? PORLUGAR.usaSala : null, r: () => P.llaveGrande || P.torre ? 999 : P[clave] || file === "papa" ? 140 : 60,
+    cargar: async () => {
+      await personaje(file + "_r", altura, p);
+      enOrigen(p, () => vestirNPC(n)); p.add(cartelito);
+      for (const fn of AL_VESTIR) fn(p);
+    } });
+}
 
 // ---------- chicos, Tobias y kiosquero: modelos con huesos (los arma herramientas/armar_personajes.py) ----------
 // quien usa que modelo. Los que repiten modelo cambian el color del pelo y de la remera, con la mascara de cada uno.
@@ -328,8 +403,11 @@ function separarBuzo(malla, tono = 0xb91b12) {
       `);
   };
 }
+// Mientras se juega, cada animación se prepara en un cuadro distinto para no trabar.
+const respiro = () => jugando ? new Promise((r) => setTimeout(r, 20)) : null;
 function moldeNene(k) {
-  return MOLDES_NENES[k] || (MOLDES_NENES[k] = (async () => {
+  if (MOLDES_NENES[k]) return MOLDES_NENES[k];
+  const carga = MOLDES_NENES[k] = (async () => {
     const g = (await loader.loadAsync(texturaGLB(k + "_r"))).scene, caja = new THREE.Box3().setFromObject(g), e = ALTO_NENE / (caja.max.y - caja.min.y), p = new THREE.Group();
     if (k === "chico_rubio") g.traverse(m => {
       if (!m.isMesh) return;
@@ -348,14 +426,16 @@ function moldeNene(k) {
     }
     const clips = {}, paq = window.__paquetesKay; p.updateMatrixWorld(true);
     if (clipNPC) clips.quieto = clipNPC;
-    if (paq) for (const [n, pq, c] of CLIPS_NENE) { const q = paq[pq] && reanimar(g, paq[pq], c, n); if (q) { if (n === "sentado") q.tracks = q.tracks.filter((t) => t.name.endsWith(".quaternion")); clips[n] = q; } }
+    if (paq) for (const [n, pq, c] of CLIPS_NENE) { await respiro(); const q = paq[pq] && reanimar(g, paq[pq], c, n); if (q) { if (n === "sentado") q.tracks = q.tracks.filter((t) => t.name.endsWith(".quaternion")); clips[n] = q; } }
     if (Object.values(MODELO_DE).includes(k)) {
       if (clipNPC) clips.quieto = reposoNatural(g,clipNPC.clone(),k);
       if (clips.saludo) clips.saludo = k === "neytan" ? clips.quieto?.clone() : adaptarSaludo(k,clips.saludo,clips.quieto);
     }
     adaptarCharla(clips.charla,clips.quieto,MANOS_OCUPADAS[k]);
     return { g, clips, escala: e, centro: new THREE.Vector3(0, (caja.min.y + caja.max.y) / 2, 0), radio: caja.max.y - caja.min.y };
-  })());
+  })();
+  carga.catch(() => { delete MOLDES_NENES[k]; }); // si se cortó la señal, se puede volver a pedir
+  return carga;
 }
 // copia la textura del modelo con otro color de pelo y de remera, respetando las sombras pintadas
 function ropa(k, mapa, pelo, remera) {
@@ -383,8 +463,8 @@ function nene(o) {
   const [modelo, pelo = null, remera = null] = [].concat(MODELO_DE[o.nombre] || (o.nena ? "chica_algodon" : "chico_buzo"));
   g.scale.setScalar((o.altura || 1) / ALTO_NENE);
   const u = g.userData = { cuerpo, cabeza: art(), brazos: [art(), art()], piernas: [art(), art()], codos: [art(), art()], salto: 0, mano: 0, nombre: o.nombre, altura: o.altura || 1, fijos: MANOS_OCUPADAS[modelo] || "", desfase: Math.random() * 3 };
-  u.listo = (async () => {
-    const M = await moldeNene(modelo), m = clonarConHuesos(M.g); let esq = null; u.bordes = [];
+  const vestirNene = async () => {
+    const [M, piezas] = await Promise.all([moldeNene(modelo), piezasElenco]), m = clonarConHuesos(M.g); let esq = null; u.bordes = [];
     const mallas = []; m.traverse((q) => q.isMesh && mallas.push(q));
     for (const q of mallas) {
       q.boundingSphere = new THREE.Sphere(M.centro.clone(), M.radio); // fija: asi no se recalcula con los huesos y no se dibuja lo que queda fuera de la pantalla
@@ -396,24 +476,25 @@ function nene(o) {
     cuerpo.add(m); g.userData.modelo = m;
     if (typeof MODELO_DE[o.nombre] === "string") {
       try {
-        u.rostro = vestir(modelo,g,await piezasElenco);
+        u.rostro = enOrigen(g, () => vestir(modelo,g,piezas));
         const pesos = mallas.find(q=>!q.userData.borde)?.morphTargetInfluences;
         if (pesos) for(const b of u.bordes) b.morphTargetInfluences = pesos;
       } catch(e) { console.warn("Detalles de",o.nombre,e); }
     }
     u.mix = new THREE.AnimationMixer(m); u.acc = {}; for (const n in M.clips) u.acc[n] = u.mix.clipAction(M.clips[n]);
     if (u.acc.quieto) { u.acc.quieto.time = u.desfase; u.acc.quieto.timeScale = 0.85 + Math.random() * 0.3; u.acc.quieto.play(); u.accAhora = "quieto"; }
-  })().catch((e) => console.warn("no se pudo cargar a", o.nombre, e));
+  };
   NENES.push(g); scene.add(g);
+  u.listo = PORLUGAR.agregar({ nombre: o.nombre, sala: o.sala, lugares: () => o.sala ? [[J.x, J.z]] : [lugarDe(g)], si: o.sala ? PORLUGAR.usaSala : null, r: () => DIST.nenes + 30, cargar: vestirNene });
   return g;
 }
 const sentar = (n) => n.userData.piernas.forEach((p) => (p.rotation.x = -Math.PI / 2));
 const AMIGOS = {
-  Martina: nene({ nombre: "Martina", piel: 0xf6cfae, pelo: 0x5a3320, remera: 0xff7fb0, pantalon: 0x7b5cc9, peinado: "colitas", nena: true, altura: 0.96 }),
-  Alena: nene({ nombre: "Alena", piel: 0xfad9bd, pelo: 0xe0b45a, remera: 0x8fd66a, pantalon: 0x3f7fd9, peinado: "largo", nena: true, ojos: 0x3f7fb0, altura: 0.95 }),
-  Ramiro: nene({ nombre: "Ramiro", piel: 0xe9b98f, pelo: 0x2e2018, remera: 0x4aa8ef, pantalon: 0x2d3a66, peinado: "corto", altura: 1.0 }),
-  Neytan: nene({ nombre: "Neytan", piel: 0xc98f62, pelo: 0x1e1612, remera: 0xf4c430, pantalon: 0x3a7a3f, peinado: "rulos", altura: 0.98 }),
-  Lennon: nene({ nombre: "Lennon", piel: 0xf3c9a5, pelo: 0x7a4a26, remera: 0xef5a4a, pantalon: 0x444a58, peinado: "gorra", gorra: 0x3f7fd9, altura: 0.97 }),
+  Martina: nene({ sala: true, nombre: "Martina", piel: 0xf6cfae, pelo: 0x5a3320, remera: 0xff7fb0, pantalon: 0x7b5cc9, peinado: "colitas", nena: true, altura: 0.96 }),
+  Alena: nene({ sala: true, nombre: "Alena", piel: 0xfad9bd, pelo: 0xe0b45a, remera: 0x8fd66a, pantalon: 0x3f7fd9, peinado: "largo", nena: true, ojos: 0x3f7fb0, altura: 0.95 }),
+  Ramiro: nene({ sala: true, nombre: "Ramiro", piel: 0xe9b98f, pelo: 0x2e2018, remera: 0x4aa8ef, pantalon: 0x2d3a66, peinado: "corto", altura: 1.0 }),
+  Neytan: nene({ sala: true, nombre: "Neytan", piel: 0xc98f62, pelo: 0x1e1612, remera: 0xf4c430, pantalon: 0x3a7a3f, peinado: "rulos", altura: 0.98 }),
+  Lennon: nene({ sala: true, nombre: "Lennon", piel: 0xf3c9a5, pelo: 0x7a4a26, remera: 0xef5a4a, pantalon: 0x444a58, peinado: "gorra", gorra: 0x3f7fd9, altura: 0.97 }),
 };
-await Promise.all(Object.values(AMIGOS).map((n) => n.userData.listo));
+
 

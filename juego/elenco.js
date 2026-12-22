@@ -74,12 +74,148 @@ function corregirManos(body,toPiv){
 
 // Coordenadas del rostro en la pose de enlace. La tinta se mueve con
 // la piel y conserva las costuras de textura sin agregar planos a la cara.
+// La trama se fija al cuerpo en reposo, así se pliega con las mangas y no
+// se desliza al saludar. Un único programa para la familia y los compañeros.
+// La ropa de los trajes se pinta en las coordenadas del cuerpo en reposo (piel): a y b son los colores de la campera,
+// c el del pantalón y modo el dibujo. Con modo 0 queda la ropa de siempre. Los elige 27m-trajes.js.
+const ROPA=`
+          if(modoRopa>.5){
+            float m=modoRopa, azul=smoothstep(.02,.055,tinta.b-tinta.r)*step(.2,piel.y); azul=max(azul,step(.375,piel.y)*step(piel.y,.7)*(1.-smoothstep(.012,.03,abs(tinta.b-tinta.r)))*(1.-smoothstep(.16,.26,tinta.r))*step(abs(piel.z),.2));
+            float corto=step(.2,piel.y)*(1.-step(.332,piel.y))*(1.-smoothstep(.1,.17,tinta.r))*(1.-azul)*step(abs(piel.x),.24);
+            float claro=dot(tinta,vec3(.3,.5,.2));
+            float manga=smoothstep(.15,.17,abs(piel.x)), h=mix(piel.y,abs(piel.x),manga), frenteR=step(.0,piel.z)*(1.-manga);
+            vec3 tela=ropaA;
+            float q=0.;
+            if(m<1.5) q=smoothstep(-.12,.12,sin(h*118.));                                      // pirata: rayas
+            else if(m<2.5) q=frenteR*(1.-smoothstep(.0095,.0125,length(vec2(abs(piel.x)-.05,mod(piel.y,.052)-.026))));  // cocinero: dos filas de botones
+            else if(m<3.5) q=frenteR*(1.-smoothstep(.003,.006,abs(abs(piel.x)-.062)))+manga*(1.-smoothstep(.006,.009,abs(abs(piel.x)-.2))); // campeón: vivos dorados
+            else if(m<4.5){ vec2 c=vec2(h,piel.z+piel.y*.0+piel.x*(1.-manga))*17.; vec2 i=floor(c), f=fract(c)-.5; float a=fract(sin(dot(i,vec2(12.9,78.2)))*43758.5);
+              vec2 e=abs(f+(a-.5)*.3); q=step(.35,a)*(1.-smoothstep(.0,.05,sqrt(e.x)+sqrt(e.y)-.42)); }              // mago: estrellas
+            else if(m<5.5){ q=frenteR*(1.-smoothstep(.078,.086,length(vec2(piel.x,(piel.y-.43)*.62)))); q*=.82+.18*step(.0,sin(piel.y*150.)); } // dinosaurio: panza
+            else if(m<6.5) q=manga*(1.-smoothstep(.009,.012,abs(abs(piel.x)-.215)))+(1.-manga)*(1.-smoothstep(.007,.01,abs(piel.y-.405)));    // astronauta: franjas
+            else if(m<7.5) q=frenteR*max(1.-smoothstep(.007,.0095,length(vec2(piel.x-.022,mod(piel.y,.06)-.03))),(1.-smoothstep(.0,.002,abs(piel.x)-.0012))*.8);     // guardapolvo: botones
+            else q=frenteR*(1.-smoothstep(.008,.012,abs(piel.y-.5+abs(piel.x)*.75)))+manga*(1.-smoothstep(.007,.01,abs(abs(piel.x)-.21)));   // leyenda: escudo
+            tela=mix(tela,ropaB,clamp(q,0.,1.));
+            tinta=mix(tinta,tela*clamp(claro/.088,.5,1.18),azul);
+            tinta=mix(tinta,ropaC*clamp(claro/.05,.62,1.15),corto);
+            if(m>5.5&&m<6.5&&piel.y<.2){float bota=(1.-smoothstep(.3,.42,tinta.r));tinta=mix(tinta,mix(vec3(.75,.79,.88),vec3(.75,.08,.05),step(piel.y,.034)),bota*step(.0,.2-piel.y)*.92);}
+          }`;
+function acabadoPersonaje(id,body){
+  const [izq,der,ojos,boca,centro,fondo,rx,ry]=caras[id];
+  const mat=body.material, anterior=mat.onBeforeCompile, clave=mat.customProgramCacheKey();
+  const prota=id==="santino";
+  const ropa=prota?body.userData.ropa={a:{value:new T.Color(0)},b:{value:new T.Color(0)},c:{value:new T.Color(0)},modo:{value:0}}:null;
+  mat.customProgramCacheKey=()=>clave+"|cuento6";
+  mat.onBeforeCompile=function(sh,motor){
+    anterior.call(this,sh,motor);
+    sh.uniforms.ojosDibujo={value:new T.Vector4(izq,der,ojos,boca)};
+    sh.uniforms.formaDibujo={value:new T.Vector4(centro,fondo,rx,ry)};
+    if(ropa)Object.assign(sh.uniforms,{ropaA:ropa.a,ropaB:ropa.b,ropaC:ropa.c,modoRopa:ropa.modo});
+    // Santino ya usa esta coordenada para las expresiones de la boca.
+    if(!prota){
+      sh.vertexShader="attribute vec3 sitio; varying vec3 piel;\n"+sh.vertexShader.replace(
+        "#include <begin_vertex>","#include <begin_vertex>\npiel=sitio*.0001;");
+      sh.fragmentShader="varying vec3 piel;\n"+sh.fragmentShader;
+    }
+    sh.fragmentShader="uniform vec4 ojosDibujo,formaDibujo;\n"+(prota?"uniform vec3 ropaA,ropaB,ropaC;uniform float modoRopa;\n":"")+sh.fragmentShader.replace(
+      "#include <color_fragment>",`#include <color_fragment>
+      {
+        vec3 tinta=diffuseColor.rgb;
+        float alto=ojosDibujo.w;
+        float y=piel.y/alto;
+        float frente=smoothstep(formaDibujo.y,formaDibujo.y+.035,piel.z);
+        float x=piel.x-formaDibujo.x;
+        float tam=max(fwidth(piel.y),fwidth(piel.x));
+        float cerca=1.-smoothstep(.006,.021,tam);
+        // Las luces del iris siguen el parpadeo. La máscara de color excluye
+        // el blanco del ojo, las cejas y la piel.
+        if(frente>0. && piel.y>alto && piel.y<ojosDibujo.z+.079){
+          float eje=x<0.?ojosDibujo.x:ojosDibujo.y;
+          vec2 ojo=(piel.xy-vec2(eje,ojosDibujo.z))/formaDibujo.zw;
+          float iris=(1.-smoothstep(.48,.81,length(ojo)))*(1.-smoothstep(.054,.16,tinta.g))*frente;
+          float halo=1.-smoothstep(.09,.21,abs(length(ojo)-.46));
+          tinta+=vec3(.17,.068,.017)*iris*halo*(1.-smoothstep(-.21,.23,ojo.y));
+          float punto=length(ojo-vec2(-.18,.24));
+          float borde=clamp(.5*fwidth(punto),.025,.22);
+          float luz=1.-smoothstep(.115-borde,.115+borde,punto);
+          luz+=.53*(1.-smoothstep(.03,.123,length(ojo-vec2(.19,-.23))));
+          tinta=mix(tinta,vec3(1.,.99,.92),luz*iris*cerca);
+          ${prota?"":`
+          float rubor=length((vec2(abs(x),piel.y-alto)-vec2(.112,.049))/vec2(.056,.03));
+          tinta=mix(tinta,vec3(.97,.18,.118),.19*frente*smoothstep(.4,.7,tinta.r)*(1.-smoothstep(.1,1.,rubor)));
+          `}
+        }
+        // Los reflejos del pelo siguen las curvas de la cabeza.
+        if(y>1.03){
+          float pelo=1.-smoothstep(.37,.64,tinta.r);
+          float cabello=max(smoothstep(ojosDibujo.z+.046,ojosDibujo.z+.098,piel.y)*pelo,1.-frente);
+          float mechon=piel.y+piel.x*piel.x*.88+piel.z*.22+.023*sin(24.*piel.x);
+          float brillo=1.-smoothstep(.003,.038,abs(mechon-ojosDibujo.z-.226));
+          float hebra=sin(214.*mechon+sin(51.*piel.x))*cerca;
+          tinta*=1.+cabello*(.068*hebra+.17*brillo);
+          tinta+=cabello*brillo*vec3(.039,.019,.006);
+        }
+        if(y<.93){
+          // Trama de sarga. Desaparece cuando la cámara ya no puede resolverla.
+          vec2 hilo=vec2(piel.x+.69*piel.z,piel.y);
+          float u=hilo.y-.52*hilo.x;
+          float tejido=1.-smoothstep(.002,.008,fwidth(u));
+          float tela=1.-smoothstep(.16,.35,tinta.r-tinta.b);
+          tinta*=1.+tela*smoothstep(.18,.23,piel.y)*(.095*cos(u*600.)*tejido+.045*sin(88.*u)*cerca);
+          ${prota?`
+          float lado=abs(piel.x);
+          // Pespunte junto al cierre y borde dorado en el pantalón.
+          float camisa=smoothstep(.012,.06,tinta.b-tinta.r)*smoothstep(.04,.092,piel.z);
+          float linea=1.-smoothstep(.001,.003+tam*.5,abs(lado-.027));
+          float punto=1.-smoothstep(.0015,.0035+tam*.38,abs(mod(piel.y,.013)-.0065));
+          float costura=linea*punto*camisa*smoothstep(.435,.46,piel.y)*(1.-smoothstep(.54,.57,piel.y));
+          tinta=mix(tinta,vec3(.96,.68,.23),costura*cerca*.85);
+          float bajo=abs(piel.y-.241-.028*lado);
+          float dobladillo=(1.-smoothstep(.003,.005+tam,bajo))*tela;
+          tinta=mix(tinta,vec3(.77,.399,.12),dobladillo*.62*cerca);
+          // Cuero, suela, ribete y cordones en coordenadas de cada bota.
+          if(piel.y<.195){
+            float cuero=1.-smoothstep(.24,.50,tinta.r);
+            float suela=1.-smoothstep(.022,.031,piel.y);
+            float ribete=1.-smoothstep(.002,.004+tam*.5,abs(piel.y-.148));
+            float puntera=smoothstep(.125,.19,piel.z)*(1.-smoothstep(.051,.087,piel.y));
+            vec3 bota=tinta*vec3(1.11,.89,.81)+puntera*vec3(.09,.042,.018);
+            bota=mix(bota,vec3(.072,.031,.029),suela*.9);
+            bota=mix(bota,vec3(.81,.38,.084),ribete*.8);
+            float dx=abs(lado-.156);
+            float cordon=abs(piel.y-.101+.24*dx);
+            float lazo=min(cordon,abs(piel.y-.123+.24*dx));
+            float tramo=(1.-smoothstep(.039,.046,dx))*smoothstep(.081,.112,piel.z);
+            bota=mix(bota,vec3(.96,.59,.243),tramo*(1.-smoothstep(.002,.004+tam*.44,lazo))*cerca);
+            tinta=mix(tinta,bota,cuero);
+          }
+          ${ROPA}
+          `:""}
+        }
+        diffuseColor.rgb=tinta;
+      }`);
+  };
+}
+
+// Los mechones del protagonista son piezas aparte, sin mapa UV.
+function brilloRemolino(mat){
+  mat.onBeforeCompile=sh=>{
+    sh.fragmentShader=sh.fragmentShader.replace("#include <normal_fragment_begin>",`
+      #include <normal_fragment_begin>
+      float banda=1.-smoothstep(.035,.21,abs(normal.y-.41+normal.x*.24));
+      float reflejo=banda*smoothstep(.05,.6,normal.z);
+      diffuseColor.rgb*=.94+.17*normal.y+.24*reflejo;
+      diffuseColor.rgb+=vec3(.063,.032,.008)*reflejo;
+    `);
+  };
+}
+
 function expresiones(material,uniforme){
   material.customProgramCacheKey=()=>"rostroSantino1";
   material.onBeforeCompile=shader=>{
     shader.uniforms.afecto=uniforme;
     shader.vertexShader="attribute vec3 sitio; varying vec3 piel;\n"+shader.vertexShader.replace(
-      "#include <begin_vertex>", "#include <begin_vertex>\npiel=sitio;");
+      "#include <begin_vertex>", "#include <begin_vertex>\npiel=sitio*.0001;");
     shader.fragmentShader="varying vec3 piel;uniform vec4 afecto;\n"+shader.fragmentShader.replace("#include <map_fragment>",`
       #include <map_fragment>
       if(piel.z>.174 && piel.y<.823 && piel.y>.65){
@@ -89,7 +225,7 @@ function expresiones(material,uniforme){
         float boca=max(max(afecto.x,afecto.y),max(afecto.z,afecto.w));
         if(boca>.01 && abs(cara.x)<.087 && abs(cara.y)<.06){
           // Atenuar la sonrisa pintada cuando los labios cambian de forma.
-          float curva=pow(cara.x/.06,2.);
+          float curva=(cara.x/.06)*(cara.x/.06);
           float tinta=(1.-smoothstep(.009,.021,abs(cara.y-.018*curva)))*(1.-smoothstep(.056,.076,abs(cara.x)));
           float sombra=1.-smoothstep(.18,.42,diffuseColor.g);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.94,.493,.237),tinta*sombra*boca);
@@ -129,7 +265,8 @@ function prepararCara(id,p,body) {
     .multiply(sk.boneInverses[iHead]).multiply(body.bindMatrix);
   const inv=new T.Matrix3().setFromMatrix4(rest).invert();
   const protagonista=id==='santino';
-  const sitio=protagonista?new Float32Array(count*3):null;
+  // Tres enteros cortos por vértice, en diezmilésimas de metro.
+  const sitio=new Int16Array(count*3);
   if(protagonista)corregirManos(body,toPiv);
   // El pelo largo y la mochila no deben subir con los brazos.
   const cuello=sk.bones.findIndex(b=>b.name==="Spine02");
@@ -148,7 +285,9 @@ function prepararCara(id,p,body) {
       for(let j=0;j<4;j++)if(pesos.getComponent(i,j)>0&&brazo[indices.getComponent(i,j)])
         indices.setComponent(i,j,cuello);
     }
-    if(sitio)q.toArray(sitio,i*3);
+    sitio[i*3]=Math.round(q.x*10000);
+    sitio[i*3+1]=Math.round(q.y*10000);
+    sitio[i*3+2]=Math.round(q.z*10000);
     if(q.z<z0 || q.y<mouth-.139 || q.y>eye+.108)continue;
     const side=q.x<x0?left:right;
     const ex=(q.x-side)/rx, ey=(q.y-eye)/ry, dx=q.x-x0, dy=q.y-mouth;
@@ -183,12 +322,13 @@ function prepararCara(id,p,body) {
     }
   }
   if(separar)indices.needsUpdate=true;
-  if(sitio){
-    geo.setAttribute("sitio",new T.BufferAttribute(sitio,3));
+  geo.setAttribute("sitio",new T.BufferAttribute(sitio,3));
+  if(protagonista){
     const uniforme={value:new T.Vector4(0,0,0,0)};
     body.userData.afecto=uniforme.value;
     expresiones(body.material,uniforme);
   }
+  acabadoPersonaje(id,body);
   geo.userData.caraElenco=id;
   geo.morphTargetsRelative=true;
   geo.morphAttributes.position=formas.map(a=>new T.BufferAttribute(a,3));
@@ -199,6 +339,7 @@ function prepararCara(id,p,body) {
 export function vestir(id,p,piezas) {
   const g=p.userData.modelo;
   let body;
+  const equipo={}; // la correa y el morral que regala mamá
   g.traverse(o=>{if(o.isMesh && !body && !o.material.isShaderMaterial) body=o});
   p.updateWorldMatrix(true,true);
   // SkinnedMesh actualiza bindMatrixInverse en updateMatrixWorld.
@@ -213,30 +354,36 @@ export function vestir(id,p,piezas) {
     pin.frustumCulled=false;
   }
   if(caras[id]){
-    const detalles=id==='santino'?[['Remolino','Head'],['Equipo','Spine02']]:
+    const detalles=id==='santino'?[['Remolino','Head'],['Equipo','Spine02'],['Correa','Spine02'],['Morral','Spine02']]:
       ['Head','Spine02','Hip'].map(h=>[id+'_'+h,h]);
     for(const [nombre,hueso] of detalles){
       const pieza=piezas.get(nombre)?.clone(),joint=g.getObjectByName(hueso);
       if(pieza&&joint){
-        if(nombre==='Remolino')pieza.material=new T.MeshToonMaterial({vertexColors:true,gradientMap:body.material.gradientMap});
+        if(nombre==='Remolino'){
+          pieza.material=new T.MeshToonMaterial({vertexColors:true,gradientMap:body.material.gradientMap});
+          brilloRemolino(pieza.material);
+        }
+        if(nombre==='Morral'){pieza.position.set(-.172,.452,-.012);pieza.rotation.y=-1.72;}
+        equipo[nombre.toLowerCase()]=pieza;
         p.add(pieza);joint.attach(pieza);pieza.frustumCulled=false;
         pieza.castShadow=nombre==='Remolino';
       }
     }
   }
-  if(!pesos)return {pin};
+  if(!pesos)return {pin,...equipo};
   const acento=movimientoPersonal(id,p);
   let momento=.9+Math.random()*2.7, boca=0;
   const emociones=['alegría','sorpresa','miedo','tristeza'];
-  return {pin,antes:acento?.restaurar,tick(t,dt,voz=0,animo='',mirada=0,saluda=false,habla=false){
-    acento?.aplicar(t,dt,animo,saluda,habla);
+  return {pin,...equipo,antes:acento?.restaurar,tick(t,dt,voz=0,animo='',mirada=0,saluda=false,habla=false){
+    acento?.aplicar(t,dt,animo,saluda,habla,voz);
     if(pesos.length>2){
       for(let i=0;i<4;i++)pesos[i+2]+=((animo===emociones[i]?1:0)-pesos[i+2])*(1-Math.exp(-dt*10));
       pesos[6]+=(T.MathUtils.clamp(mirada,-1,1)-pesos[6])*(1-Math.exp(-dt*17));
     }
     if(t>momento+.22) momento=t+2.5+Math.random()*3.4;
-    const k=(t-momento)/.203;
-    pesos[0]=k>0 && k<1 ? Math.sin(Math.PI*k)**1.45 : 0;
+    const k=t-momento;
+    // Cierre rápido, contacto breve y apertura más lenta.
+    pesos[0]=T.MathUtils.smoothstep(k,0,.067)*(1-T.MathUtils.smoothstep(k,.083,.206));
     boca+=(voz-boca)*(1-Math.exp(-dt*(voz>boca?25:16)));
     if(body.userData.afecto)body.userData.afecto.set(pesos[2],pesos[3],pesos[4],Math.min(.95,boca));
     pesos[1]=boca<.005 ? 0 : boca*(1-.55*((pesos[3]||0)+(pesos[4]||0)));
@@ -292,23 +439,32 @@ function movimientoPersonal(id,p){
   const codo=p.userData.modelo.getObjectByName('R_Forearm');
   const mano=p.userData.modelo.getObjectByName('R_Hand');
   const reposo=new T.Quaternion(),desde=new T.Vector3(),hasta=new T.Vector3();
+  const baseMano=new T.Quaternion();
   let aplicado=false,inicio=-1,saludando=false,voz=0,inclina=0,flexion=false;
+  let acento=0,pausa=0,hablando=false,frase=0;
   return {
     restaurar(){
       if(aplicado){h.quaternion.copy(original);aplicado=false;}
-      if(flexion){codo.quaternion.copy(reposo);flexion=false;}
+      if(flexion){codo.quaternion.copy(reposo);mano.quaternion.copy(baseMano);flexion=false;}
     },
-    aplicar(t,dt,animo,saluda,habla){
+    aplicar(t,dt,animo,saluda,habla,nivel){
       if(saluda&&!saludando)inicio=t;
       saludando=saluda;
       const k=inicio<0?1:Math.min(1,Math.max(0,(t-inicio)/dur));
-      const fuerza=Math.sin(k*Math.PI)**2;
+      const fuerza=saluda?Math.sin(k*Math.PI)**2:0;
       const amort=1-Math.exp(-dt*8);
       voz+=(Number(habla)-voz)*amort;
+      // El énfasis sigue la voz. Al terminar una frase se aquieta el gesto.
+      if(habla&&!hablando)frase=0;
+      hablando=habla;frase+=dt;
+      acento+=((habla?nivel:0)-acento)*(1-Math.exp(-dt*12));
+      pausa+=(acento-pausa)*(1-Math.exp(-dt*3));
       inclina+=((animo==='sorpresa'?-.115:animo==='tristeza'?.128:animo==='miedo'?-.064:0)-inclina)*amort;
       if(fuerza+voz+Math.abs(inclina)<.001)return;
       const asentir=prof*fuerza*(.47-.53*Math.cos(veces*k*2*Math.PI));
-      e.set(inclina+asentir+voz*.044*Math.sin(t*5.2),giro*fuerza*Math.sin(2*Math.PI*k),lado*(fuerza+voz*.28));
+      const entrada=voz*prof*.57*Math.sin(Math.PI*Math.min(1,frase/.58))**2;
+      e.set(inclina+asentir+entrada+.135*(acento-pausa),
+        giro*(fuerza*Math.sin(2*Math.PI*k)+voz*.31*Math.sin(frase*2.8)),lado*(fuerza+voz*.28));
       original.copy(h.quaternion);
       // Trasladar los ejes del personaje al sistema del padre del hueso.
       h.parent.getWorldQuaternion(base).invert().multiply(p.getWorldQuaternion(q));
@@ -325,6 +481,12 @@ function movimientoPersonal(id,p){
         hasta.set(-.23+abanico*.43,1,.30).normalize().applyQuaternion(base);
         q.setFromUnitVectors(desde,hasta).multiply(reposo);
         codo.quaternion.slerp(q,u);flexion=true;
+        // La muñeca responde un poco después de que el codo cambia de dirección.
+        baseMano.copy(mano.quaternion);
+        mano.parent.getWorldQuaternion(base).invert().multiply(p.getWorldQuaternion(q));
+        const giroMano=-.24*u*Math.sin((veces+1)*2*Math.PI*k-.68);
+        q.setFromEuler(e.set(.08*u,0,giroMano)).premultiply(base).multiply(base.invert());
+        mano.quaternion.premultiply(q);
       }
     }
   };

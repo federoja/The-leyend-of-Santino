@@ -1,38 +1,31 @@
 // --- paso 4: jefes de zona. El Garabato en un claro del Bosque y el Borrón Gigante en las Montañas
 Object.assign(VOCES, { Trompo: [1.3, 1.25], Garabato: [0.7, 1.15], "Borrón Gigante": [0.4, 0.85], "Gólem Contador": [0.5, 0.85] });
 Object.assign(PREMIOS, { jefeBosque: [["sig_medalla"], "¡Venciste al Garabato!"], jefeMontana: [["sig_medalla"], "¡Venciste al Borrón Gigante!"], jefeValle: [["sig_medalla"], "¡Paraste al Trompo Loco!"] });
-// al ganarle al Garabato: el lapiz magico vuelve y dibuja el camino a las Montañas de los Numeros
+// al ganarle al Garabato: el lapiz magico vuelve y dibuja el puente a las Montañas de los Numeros.
+// La cámara muestra dónde quedan; Santino sigue en el bosque y va caminando.
 async function premioLapiz() {
   await esperar(2600);
-  P.lapiz = true; prepararLlegada(); guardar(); aplicarActos2(); mostrarPremio("lapiz"); sonido.fiesta();
+  P.lapiz = true; guardar(); aplicarActos2(); mostrarPremio("lapiz"); sonido.fiesta();
   await LLEGADA.rodar(async({arco,paso,esperarPlano})=>{
     const py=suelo(J.x,J.z);
     toma(B0,[J.x+2.2,py+1.6,J.z+3],[J.x,py+1.2,J.z]);
-    await paso(hablar([["Santino","¡El lápiz mágico de Martina!"],["Chispa","¡Dibujó un puente! Agarrate fuerte, Santi."]]));
+    await paso(hablar([["Santino","¡El lápiz mágico de Martina!"],["Chispa","¡Dibujó un puente! Mirá adónde llega, Santi."]]));
     fundido.style.opacity=1;await esperarPlano(.48);
-    aterrizarMontes();
-    fundido.style.opacity=0;sonido.magia();RUTA.titulo(RUTA.indice("montes"),2400);
-    await vueloMontes(arco);
-    await paso(hablar([["Chispa","¡Llegamos a las Montañas de los Números! Alena te espera junto al refugio."]]));
+    const [ax,az]=PASARELA.a,[bx,bz]=PASARELA.b,y=PASARELA.ya;
+    toma(B0,[ax-9,y+7,az+12],[ax,y+2,az]);await esperarPlano(.1);
+    fundido.style.opacity=0;sonido.magia();
+    await arco(4.6,[[ax-9,y+7,az+12],[ax-13,y+11,az-4],[ax-6,y+15,az-18],[bx-16,COTA+13,bz+20]],
+      [[ax,y+2,az],[ax+8,y+3,az-18],[bx-4,COTA+1,bz+8],[148,COTA+1,-181]]);
+    await paso(hablar([["Chispa","Allá están las Montañas de los Números. ¡Alena te espera arriba!"],
+      ["Chispa","Cruzá el puente de lápices y seguí las estrellas."]]));
+    fundido.style.opacity=1;await esperarPlano(.4);
   });
-  aterrizarMontes();guardar();pintarEstrellas();SENDEROS.mostrar();
+  CAMS.ok=false;cam.libre=0;
+  guardar();pintarEstrellas();SENDEROS.mostrar();
 }
 function vueloMontes(arco){
   return arco(5.2,[[119,17,-141],[122,34,-188],[143,12,-194],[142.8,7.22,-176.5]],
     [[137,9,-179],[130,11,-208],[151,11,-184],[148,COTA+1.1,-181]]);
-}
-function prepararLlegada(){
-  const yaw=Math.atan2(137-148,-173+181);
-  P.descanso={x:137,z:-173,yaw,rumbo:yaw+Math.PI};
-}
-function aterrizarMontes(){
-  if(!P.zonas.includes("montes"))P.zonas.push("montes");
-  prepararLlegada();
-  Object.assign(J,{x:P.descanso.x,z:P.descanso.z,alto:0,vy:0,ex:0,ez:0,rueda:0,doble:false});
-  PK.x=136;PK.z=-172.6;PL.x=137.2;PL.z=-171.9;
-  cam.yaw=P.descanso.yaw;cam.pitch=.24;J.rumbo=P.descanso.rumbo;
-  CAMS.ok=false;PASO2.seguro=[J.x,J.z];
-  camera.position.set(J.x+Math.sin(cam.yaw)*5,COTA+2.8,J.z+Math.cos(cam.yaw)*5);
 }
 const JEFE = (() => {
   document.head.insertAdjacentHTML("beforeend", `<style>
@@ -56,12 +49,12 @@ const JEFE = (() => {
   const geoEstre = sph(0.11), matEstre = new THREE.MeshBasicMaterial({ color: 0xffe14a });
   const mareo = (alto) => { const m = new THREE.Group(); for (let i = 0; i < 5; i++) { const e = new THREE.Mesh(geoEstre, matEstre); e.position.set(Math.cos(i * 1.257) * 0.8, 0, Math.sin(i * 1.257) * 0.8); m.add(e); } m.position.y = alto; m.visible = false; return m; };
   function armarGarabato() {
-    const g = new THREE.Group(), cuerpo = new THREE.Group(); g.add(cuerpo); cuerpo.add(MOLDES.garabato.clone(true));
+    const g = new THREE.Group(), cuerpo = new THREE.Group(); g.add(cuerpo); cuerpo.add(copiaMolde("garabato", () => g.userData.llego?.()));
     const mr = mareo(2.35); g.add(mr); g.scale.setScalar(1.35); return { g, cuerpo, mareo: mr };
   }
   function armarTrompo() {
     const g = new THREE.Group(), cuerpo = new THREE.Group(); g.add(cuerpo);
-    cuerpo.add(MOLDES.trompo.clone(true));
+    cuerpo.add(copiaMolde("trompo", () => g.userData.llego?.()));
     // la soga del trompo (para el juego de saltar la soga)
     const soga = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1, 8), toon(0xfff4dc)); soga.add(new THREE.Mesh(soga.geometry, OUT));
     soga.rotation.z = Math.PI / 2; const brazo = new THREE.Group(); brazo.add(soga); brazo.visible = false; g.add(brazo);
@@ -69,7 +62,7 @@ const JEFE = (() => {
   }
   function armarBorron() {
     const g = new THREE.Group(), cuerpo = new THREE.Group(); g.add(cuerpo);
-    cuerpo.add(MOLDES.borron_gigante.clone(true)); cuerpo.scale.setScalar(2.3);
+    cuerpo.add(copiaMolde("borron_gigante", () => g.userData.llego?.())); cuerpo.scale.setScalar(2.3);
     const escudo = new THREE.Mesh(sph(2.3), new THREE.MeshBasicMaterial({ color: 0x9be3ff, transparent: true, opacity: 0.22, depthWrite: false }));
     escudo.position.y = 1.7; g.add(escudo);
     const mr = mareo(3.6); g.add(mr); return { g, cuerpo, mareo: mr, escudo };
@@ -98,6 +91,18 @@ const JEFE = (() => {
   ];
   for (const b of lista) {
     b.x = b.c[0]; b.z = b.c[1]; b.g.position.set(b.x, suelo(b.x, b.z), b.z); scene.add(b.g); lejano(b.g, b.x, b.z);
+    // Medidas y materiales para volverlo transparente cuando tapa a Santino.
+    b.vela = { r: 1.4, h: 3, k: 1, mats: new Set(), bordes: [] };
+    b.g.userData.llego = () => {
+    b.g.updateMatrixWorld(true);
+    const caja = new THREE.Box3().setFromObject(b.cuerpo), ancho = caja.getSize(new THREE.Vector3());
+    b.vela.r = Math.max(ancho.x, ancho.z) * 0.46; b.vela.h = ancho.y;
+    b.cuerpo.traverse((m) => {
+      if (!m.isMesh) return;
+      if (m.material.isShaderMaterial) { b.vela.bordes.push(m); return; }
+      for (const q of [].concat(m.material)) { q.transparent = true; q.needsUpdate = true; b.vela.mats.add(q); }
+    });
+    };
     b.faro = faro(b.x, b.z, 0.7, 20); if(b.id==="jefeMontana")b.faro.position.y=COTA+10; b.faro.material = b.faro.material.clone(); b.faro.material.color = new THREE.Color(0xff6a5a);
   }
   let a = null; // jefe en pelea
@@ -219,6 +224,9 @@ const JEFE = (() => {
     cineOn(); const y = alPiso(b), dx = J.x - b.x, dz = J.z - b.z, d = Math.hypot(dx, dz) || 1;
     b.g.rotation.y = Math.atan2(dx, dz);
     toma(B0, [b.x + dx / d * 7 + 2, y + 3, b.z + dz / d * 7], [b.x, y + 1.8, b.z]); sonido.mal(); FX.sacudir(0.25);
+    // el video de presentación se ve una sola vez por partida
+    const clip = { jefeBosque: "garabato", jefeMontana: "borron", jefeValle: "trompo" }[b.id];
+    if (clip) await VIDEO.historia(clip);
     await hablar(b.intro); cineOff();
     elRet.style.backgroundImage = `url(${b.ret})`; elNom.textContent = b.nombre; elJ.classList.add("ver"); document.body.classList.add("conjefe"); mostrarVida();
     decir(b.ayuda); b.est = "camina"; b.t = 2.2;
@@ -410,6 +418,21 @@ const JEFE = (() => {
     b.cuerpo.scale.set(s * (2 - sq) ** 0.5, s * sq, s * (2 - sq) ** 0.5); b.cuerpo.rotation.x += (inclina - b.cuerpo.rotation.x) * Math.min(1, dt * 8);
     b.g.position.set(b.x + tiemble, alPiso(b) + hop, b.z);
   }
-  return { tick, espadazo, lista, cubos, balas, ondas, gotas, get activo() { return a; }, pelear: (id) => { const b = lista.find((q) => q.id === id); if (b && !a) empezar(b); } };
+  // La cámara no choca con los jefes: el que queda en el medio se ve como un fantasma hasta que se corre.
+  function despejar(dt) {
+    for (const b of lista) {
+      const v = b.vela; let tapa = false;
+      if (b === a && !cine.activa && b.g.visible) {
+        const c = camera.position, hx = c.x - J.x, hz = c.z - J.z, L = Math.hypot(hx, hz) || 1, bx = b.g.position.x - J.x, bz = b.g.position.z - J.z;
+        const proy = (bx * hx + bz * hz) / L, s = Math.max(0, Math.min(L, proy)), pecho = santino.position.y + 0.8;
+        tapa = proy > 0.35 && Math.hypot(bx - hx / L * s, bz - hz / L * s) < v.r && pecho + (c.y - pecho) * s / L < b.g.position.y + v.h + 0.3;
+      }
+      const meta = tapa ? 0.16 : 1; if (v.k === meta) continue;
+      v.k += (meta - v.k) * (1 - Math.exp(-14 * dt)); if (Math.abs(v.k - meta) < 0.01) v.k = meta;
+      for (const m of v.mats) { m.opacity = v.k; m.depthWrite = v.k > 0.98; }
+      for (const m of v.bordes) m.visible = v.k > 0.98;
+    }
+  }
+  return { tick, despejar, espadazo, lista, cubos, balas, ondas, gotas, get activo() { return a; }, pelear: (id) => { const b = lista.find((q) => q.id === id); if (b && !a) empezar(b); } };
 })();
 

@@ -99,7 +99,7 @@ poste(pathX(-42) - 3.5, -40, "🏫"); poste(pathX(-58) + 3.5, -60, "🌈");
 const pueblo = (async () => {
   const [cx,cz]=PC;
   // arboles y arbustos alrededor
-  const [arbA, arbB, arbC, arbusto, piedra] = await Promise.all(["Tree_1_A_Color1", "Tree_2_A_Color1", "Tree_3_A_Color1", "Bush_1_A_Color1", "Rock_1_A_Color1"].map((n) => kk(KKR.bosque + n + ".gltf")));
+  const arbusto=await kk(KKR.bosque+"Bush_1_A_Color1.gltf");
   const az = mulberry32(91), arboles = [[], [], []], arbustos = [], piedras = [];
   for (let i = 0; i < 140; i++) {
     const a = az() * 6.283, r = 46 + az() * 46, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
@@ -110,7 +110,13 @@ const pueblo = (async () => {
     else if (k < 0.85) arbustos.push([x, z, 1.5 + az(), az() * 6.3]);
     else { const s = 1 + az() * 1.5; piedras.push([x, z, s, az() * 6.3]); colisiones.push({ x, z, r: 0.6 * s, tipo: "roca", s }); }
   }
-  sembrarKK(arbA, arboles[0]); sembrarKK(arbB, arboles[1]); sembrarKK(arbC, arboles[2]); sembrarKK(arbusto, arbustos); sembrarKK(piedra, piedras);
+  arboles.forEach((lista,i)=>plantarArboleda(scene,lista.map(([x,z,s,a])=>[x,hT(x,z)-.18,z,a,s*3]),[0,1,4][i]));
+  sembrarKK(arbusto, arbustos);
+  for(const [x,z,s,a] of piedras){
+    const roca=new THREE.Mesh(KIT.piedras[Math.floor(a)%3],matPiedra);
+    roca.position.set(x,hT(x,z)-.08,z);roca.scale.set(.72*s,.46*s,.62*s);roca.rotation.y=a;
+    roca.castShadow=roca.receiveShadow=true;scene.add(roca);lejano(roca,x,z);
+  }
 })();
 
 // los chicos del pueblo, de guardapolvo: cuentan como es la primaria
@@ -176,6 +182,8 @@ const aguaEn = (x, z) => Math.hypot(x - LC[0], z - LC[1]) < 33 && hT(x, z) < AGU
 const hemi = scene.children.find((o) => o.isHemisphereLight);
 const AMB0 = { hor: HORIZON.clone(), top: sky.material.uniforms.top.value.clone(), mid: sky.material.uniforms.mid.value.clone(), hemi: hemi.intensity, sol: sun.intensity, solC: sun.color.clone() };
 const AMBIENTES = [
+  { id: "valle", c: PATIO, r: 60, hor: 0xffdfa4, top: 0x578ce1, mid: 0xffc6ad, hemi: 1.68, sol: 2.19, solC: 0xffdfb2, part: "petalos" },
+  { id: "torre", c: TORRE, r: 80, hor: 0xe89687, top: 0x33235e, mid: 0x704d99, hemi: 1.39, sol: 1.87, solC: 0xffd4a4, part: "luciernagas" },
   { id: "bosque", c: [-160, -230], r: 90, hor: 0x46548f, top: 0x0b1238, mid: 0x27386e, hemi: 1.04, sol: 1.07, solC: 0xb6caff, part: "luciernagas" },
   { id: "montes", c: [148, -205], r: 70, hor: 0xd7e3f3, top: 0x5f8fcc, mid: 0xb4cde9, hemi: 1.5, sol: 1.9, solC: 0xeef3ff, part: "nieve" },
   { id: "laguna", c: LC, r: 100, hor: 0xffe3f2, top: 0x58a6f0, mid: 0xb6dcff, hemi: 1.8, sol: 2.5, solC: 0xfff0f6, part: "burbujas" },

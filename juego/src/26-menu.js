@@ -6,6 +6,8 @@ async function arrancar() {
   const m = document.getElementById("inicio"); m.classList.add("sale"); setTimeout(() => m.remove(), 650);
   hud.style.visibility = "visible";
   sonido.fiesta();
+  // Continuar: se espera lo que rodea al lugar donde quedó Santino.
+  if (P.intro && P.tut) await PORLUGAR.tapar(PORLUGAR.cerca(P.enTorre || P.torre && !P.final ? [TORRE] : [P.descanso ? [P.descanso.x, P.descanso.z] : [J.x, J.z]], 55));
   if (!P.intro) {
     await cinematica();
     P.intro = true; guardar();
@@ -31,6 +33,7 @@ const MENU = (() => {
   const NOMBRES = { musica: ["MÚSICA", "Música"], voz: ["VOCES", "Voces"], sonidos: ["SONIDOS", "Sonidos"] };
   let ahora = "principal", sel = 0;
   document.getElementById("m-continuar").disabled = !P.intro;
+  if (P.intro) { const b = document.getElementById("m-jugar"); b.className = "tabla"; b.innerHTML = "NUEVA<small>DESDE EL PRINCIPIO</small>"; b.dataset.voz = "Empezar una aventura nueva"; }
   const botones = () => [...document.getElementById(pantallas[ahora]).querySelectorAll(".tabla")].filter((b) => !b.disabled);
   const despertar = () => { if (!audio) try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} if (audio && audio.state === "suspended") audio.resume(); };
   function pintarOpciones() {
@@ -45,9 +48,20 @@ const MENU = (() => {
   function marcar(i, decirlo = true) {
     const bs = botones(); if (!bs.length) return;
     sel = (i + bs.length) % bs.length;
-    document.querySelectorAll("#inicio .tabla.sel").forEach((b) => b.classList.remove("sel"));
+    document.querySelectorAll("#inicio .sel").forEach((b) => b.classList.remove("sel"));
     bs[sel].classList.add("sel");
     if (decirlo) { tocarSon("ui_toque") || bip(660, 0.06, "triangle", 0.08); if (bs[sel].dataset.voz) voz(bs[sel].dataset.voz); }
+  }
+  // flechas, cruz y palanca: a la tabla más cercana para ese lado; arriba y abajo dan la vuelta
+  function mover(dx, dy) {
+    const bs = botones(), a = bs[sel]?.getBoundingClientRect(); if (!a) return marcar(0);
+    let mejor = -1, menos = 1e9;
+    bs.forEach((b, i) => {
+      if (i === sel) return; const r = b.getBoundingClientRect(), x = r.x + r.width / 2 - a.x - a.width / 2, y = r.y + r.height / 2 - a.y - a.height / 2, va = dx ? x * dx : y * dy, lado = Math.abs(dx ? y : x);
+      if (va < 8 || (dy && lado > a.width * 0.6) || (dx && lado > va)) return;
+      if (va + lado * 2 < menos) { menos = va + lado * 2; mejor = i; }
+    });
+    if (mejor >= 0) marcar(mejor); else if (dy) marcar(sel + dy);
   }
   function mostrar(nombre, texto = "") {
     ahora = nombre;
@@ -57,11 +71,13 @@ const MENU = (() => {
     document.getElementById("m-pie").style.display = nombre === "principal" ? "" : "none";
     document.getElementById(pantallas[nombre]).style.top = lugar || "";
     if (nombre === "opciones") pintarOpciones();
-    marcar(nombre === "principal" ? (P.intro ? 1 : 0) : 0, false);
+    marcar(0, false);
   }
   function activar(b) {
     if (!b || iniciado) return;
+    if (b.id === "ver-galeria") { GALERIA.abrir(); return; }
     bip(880, 0.08, "triangle", 0.12); bip(1320, 0.12, "triangle", 0.1, 0.06);
+    if (b.href) { location.href = b.href; return; }
     const acc = b.dataset.accion;
     if (b.dataset.cal) { const orden = ["auto", 0, 1, 2]; elegirCalidad(orden[(orden.indexOf(OP.calidad) + 1) % 4]); pintarOpciones(); marcar(sel, false); voz(b.dataset.voz); return; }
     if (b.dataset.dif) { OP.dif = (dificultad() + 1) % 3; guardarOP(); pintarOpciones(); marcar(sel, false); voz(b.dataset.voz); return; }
@@ -72,13 +88,15 @@ const MENU = (() => {
       else { voz("¡A jugar!"); arrancar(); }
     }
     else if (acc === "si" && !VISITA) { try { localStorage.removeItem(GUARDADO); location.reload(); } catch { avisoDatos(false); } }
-    else if (acc === "no" || acc === "volver") { mostrar("principal"); marcar(sel, true); }
+    else if (acc === "no" || acc === "volver") volver();
     else if (acc === "opciones") { mostrar("opciones"); marcar(0, true); }
     else if (acc === "creditos") {
       mostrar("creditos", "Una aventura hecha para Santino<br><small>Idea, dibujos y menú: el tío · Programación: Claude<br>Mundo low poly: KayKit (Kay Lousberg) · Personajes: Tripo</small>");
       voz("Una aventura hecha para Santino, con mucho cariño.");
     }
   }
+  function volver() { const de = ahora; mostrar(de === "creditos" ? "opciones" : "principal"); marcar(botones().findIndex((b) => b.dataset.accion === { creditos: "creditos", opciones: "opciones", confirmar: "jugar" }[de]), true); }
+  raiz.addEventListener("focusin", (e) => { const i = botones().indexOf(e.target.closest(".tabla")); if (i >= 0 && i !== sel) marcar(i, false); });
   // dedo y mouse: pasar por encima ilumina, tocar elige
   raiz.addEventListener("pointerover", (e) => { const b = e.target.closest(".tabla"); if (b && !b.disabled && e.pointerType === "mouse") { const i = botones().indexOf(b); if (i >= 0 && i !== sel) marcar(i); } });
   raiz.addEventListener("pointerdown", despertar);
@@ -89,33 +107,36 @@ const MENU = (() => {
   });
   // teclado
   addEventListener("keydown", (e) => {
-    if (iniciado || e.target.id === "album-elenco") return; despertar();
-    if (e.code === "ArrowDown" || e.code === "KeyS") marcar(sel + 1);
-    else if (e.code === "ArrowUp" || e.code === "KeyW") marcar(sel - 1);
+    if (iniciado) return; despertar();
+    if (e.code === "ArrowDown" || e.code === "KeyS") mover(0, 1);
+    else if (e.code === "ArrowUp" || e.code === "KeyW") mover(0, -1);
+    else if (e.code === "ArrowRight" || e.code === "KeyD") mover(1, 0);
+    else if (e.code === "ArrowLeft" || e.code === "KeyA") mover(-1, 0);
     else if (e.code === "Enter" || e.code === "Space" || e.code === "KeyJ") { e.preventDefault(); activar(botones()[sel]); }
-    else if (e.code === "Escape" || e.code === "Backspace") { if (ahora !== "principal") { mostrar("principal"); marcar(sel, true); } }
+    else if (e.code === "Escape" || e.code === "Backspace") { if (ahora !== "principal") volver(); }
   });
   // control: cruz o palanca para moverse, A o Start para elegir, B para volver
-  let antes = [], ejeY = 0;
+  let antes = [], ejeY = 0, ejeX = 0;
   (function mirarControl() {
     if (iniciado) return;
     const gp = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find((g) => g && g.connected);
     if (gp) {
-      const b = gp.buttons.map((x) => x.pressed), ay = gp.axes[1] || 0, lado = ay > 0.6 ? 1 : ay < -0.6 ? -1 : 0;
-      const recien = (i) => b[i] && !antes[i];
-      if (recien(13) || (lado === 1 && ejeY !== 1)) marcar(sel + 1);
-      if (recien(12) || (lado === -1 && ejeY !== -1)) marcar(sel - 1);
+      const libre = !VIDEO.activo && !window.__GALERIA?.abierta, b = gp.buttons.map((x) => x.pressed), eje = (v, viejo) => !libre ? viejo : v > 0.6 ? 1 : v < -0.6 ? -1 : 0, lado = eje(gp.axes[1] || 0, ejeY), costado = eje(gp.axes[0] || 0, ejeX);
+      const recien = (i) => libre && b[i] && !antes[i];
+      if (recien(13) || (lado === 1 && ejeY !== 1)) mover(0, 1);
+      if (recien(12) || (lado === -1 && ejeY !== -1)) mover(0, -1);
+      if (recien(15) || (costado === 1 && ejeX !== 1)) mover(1, 0);
+      if (recien(14) || (costado === -1 && ejeX !== -1)) mover(-1, 0);
       if (recien(0) || recien(9)) activar(botones()[sel]);
-      if (recien(1) && ahora !== "principal") { mostrar("principal"); marcar(sel, true); }
+      if (recien(1) && ahora !== "principal") volver();
       if (b.some((x) => x)) despertar();
-      antes = b; ejeY = lado;
+      antes = b; ejeY = lado; ejeX = costado;
     }
     requestAnimationFrame(mirarControl);
   })();
   mostrar("principal");
   return { marcar, activar, mostrar, botones, despertar };
 })();
-{ const c = document.getElementById("carga"); if (c) { c.classList.add("sale"); setTimeout(() => c.remove(), 700); } }
 // si venimos de saltar la escena inicial, seguimos jugando sin mostrar el menu
 try {
   if (!PASEO && !VISITA && sessionStorage.getItem("santino-directo")) {
@@ -124,6 +145,7 @@ try {
     for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, MENU.despertar, { once: true });
   }
 } catch (e) {}
+if (!iniciado) VIDEO.portada();
 
 addEventListener("resize", () => {
   renderer.setSize(innerWidth, innerHeight);
@@ -152,11 +174,12 @@ function actualizar(dt, t) {
     sinPulsos(); e = quieto;
   } else if (pausa) {
     if(PLAZA.boton&&(pulso.salto||pulso.ataque))PLAZA.boton.click();
+    AVION.mando=e.mx;
     sinPulsos(); e = quieto;
   }
   else if (KER.juego) e = KER.entrada(e, dt, quieto);
   const libre = !dlg.abierto && !pausa && !tienda.abierta;
-  const cerca = libre ? npcCerca() : null;
+  const cerca = libre ? npcCerca() || AVION.cerca() : null;
   const dibujo = cerca === "kiosco" ? "kiosco" : cerca ? "hablar" : "espada";
   if (elAtaque.dataset.m !== dibujo) { elAtaque.dataset.m = dibujo; elAtaque.textContent = ""; }
   elAtaque.classList.toggle("apagado", !cerca && !P.espada);
@@ -250,6 +273,7 @@ function actualizar(dt, t) {
   // boton rojo: hablar, comprar o dar un espadazo
   if (pulso.ataque && libre && !enCueva) {
     if (cerca === "kiosco") { if (!P.figuMision && P.espada) MAS.ofrecerAlbum(); else abrirTienda(); }
+    else if (cerca === "avion") AVION.volar();
     else if (cerca) conversar(cerca);
     else if (!P.espada) { if (performance.now() > cartelHasta) decir(enCueva ? "Todavía no tenés espada." : "Todavía no tenés espada. Papá te la va a armar."); }
     else if (J.rueda <= 0 && J.giro <= 0) { if (J.ataque <= 0) empezarGolpe(); else J.cola = true; }
@@ -301,6 +325,7 @@ function actualizar(dt, t) {
   else if (conKay && J.rueda > 0) { if (animActual !== "rodar") { aTiempo("rodar", 0.45); animar("rodar", true, 0.06); } }
   else if (J.ataque > 0) { if (!conKay) animar(acciones.espada ? "espada" : "correr"); }
   else if (conKay && J.inmune > 1.3) { if (animActual !== "dolor") { aTiempo("dolor", 0.3); animar("dolor", true, 0.05); } }
+  else if (AVION.volando) animar("quieto", false, 0.25);
   else if (conKay && J.alto > 0.25) { if (J.vy > 0 && animActual !== "saltar") { if (animActual !== "subir") { aTiempo("subir", 0.25); animar("subir", true, 0.08); } } else animar("saltar", false, 0.2); }
   else if (conKay && J.carga > 0.2) animar("cargar", false, 0.12);
   else if (enCueva && cueva.empuja > 0 && acciones.empujar) {

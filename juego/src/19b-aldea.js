@@ -124,6 +124,6 @@ const ALDEA = await (async()=>{
     bocas.visible=i>0;bocas.count=i;
     if(i)bocas.instanceMatrix.needsUpdate=true;
   }
-  return {ok:true,tick};
+  return {ok:true,tick,sitios};
 })();
 

@@ -66,7 +66,7 @@ const acto3 = { meseta: new THREE.Group(), alena: null, golem: new THREE.Group()
   acto3.alena = chico({ nombre: "Alena", piel: 0xfad9bd, pelo: 0xe0b45a, remera: 0x8fd66a, pantalon: 0x3f7fd9, peinado: "largo", nena: true, ojos: 0x3f7fb0, altura: 0.95 }, 148, -181);
   acto3.faro = faro(148, -181);
   const g = acto3.golem, gx = 140, gz = -181;
-  const mg = MOLDES.golem.clone(true); g.add(mg); g.userData.modelo = mg; g.userData.ojos = []; g.userData.dormido = [];
+  const mg = copiaMolde("golem"); g.add(mg); g.userData.modelo = mg; g.userData.ojos = []; g.userData.dormido = [];
   const c = etiqueta("Gólem Contador"); c.position.y = 3.5; g.add(c);
   g.scale.setScalar(1.7); // grande, para que se vea de lejos
   for (let i = 0; i < 3; i++) { const zz = icono("💤", 0.55 + i * 0.12); zz.position.set(0.5 + i * 0.25, 3.0 + i * 0.4, 0.3); g.add(zz); g.userData.dormido.push(zz); }
@@ -128,6 +128,7 @@ async function finNumeros() {
   await tw(0.7, (k) => acto3.nums.forEach((o, i) => { o.m.position.lerpVectors(ini[i], centro, k); o.m.scale.setScalar(1 - k * 0.9); }));
   acto3.nums.forEach((o) => { o.m.visible = false; o.m.scale.setScalar(1); });
   P.regla = true; P.monedas += 30; guardar(); aplicarActos2(); FX.sacudir(0.35); sonido.magia(); FX.brillo(u.x, y + 4, u.z, 0xffe14a);
+  await VIDEO.historia("golem"); // abre los ojos
   await hablar([
     ["Gólem Contador", "¡Uuuno, dooos, tres... hasta diez! ¡Me desperté! ¡Gracias, Santino!"],
     ["Gólem Contador", "Tomá mi regla y esta llave: abre el portón del Valle del Recreo."],
@@ -403,6 +404,8 @@ async function victoria() {
   toma(B0,[vx,6.4,vz],[alto.x,7.48,alto.z]);
   await tw(1.2, (k) => nube.scale.setScalar(0.35 - 0.05 * k));
   await hablar([["Nube de los Nervios", "¡Ay! Me quedé sin borrones... La verdad es que estaba nerviosa. ¡Es que todo es tan nuevo!"]]);
+  VIDEO.encontrar("nube");
+  await VIDEO.ver("nube", { tapado: () => caraNube(true) });
   caraNube(true); sonido.magia(); elTormenta.className = ""; FX.brillo(alto.x, alto.y, alto.z, 0xffffff);
   const destinoAmiga=PLAZA.punto(-3.65,20.24);
   viaje(B0,[vx,4.15,vz],[PLAZA.cx,3,PLAZA.cz],1.5);
@@ -461,6 +464,7 @@ async function victoria() {
   });
   for(const c of acto4.chicos){c.x=c.g.position.x;c.z=c.g.position.z}
   escenaMusica = "";
+  const recien = !P.final;
   if (!P.final) {
     P.final = true;
     P.monedas += 50;
@@ -468,6 +472,7 @@ async function victoria() {
     guardar(true);
   }
   aplicarActos2();cineOff();CAMS.ok=false;
+  if (recien) await GALERIA.estreno(); // la película completa, de premio
   decir("¡Ganaste! Podés seguir paseando, juntar estrellas y visitar a todos.");
 }
 // epílogo: Santino vuelve a la salita y después llega el primer día de primaria
@@ -478,6 +483,7 @@ async function epilogo() {
   for(const [obj] of equipo)obj.visible=false;
   const ver = { k: kira.visible, l: lola.visible }; kira.visible = lola.visible = false;
   cine.lugar = "sala"; clase.dibujan = false; dib.hasta(1); escenaMusica = "salita";
+  await PORLUGAR.sala();
   for (const k in AMIGOS) { AMIGOS[k].userData.mano = 0; AMIGOS[k].userData.charla = false; }
   santino.position.set(SAL.x - 0.45, SAL.y - 0.06, SAL.z + 1.62); santino.rotation.set(0.35, Math.PI, 0, "XYZ");
   const profe=NPC.seno?.p;
@@ -525,10 +531,14 @@ async function epilogo() {
     ["Seño", "¡Bienvenidos a primer grado! Hoy empieza una aventura nueva."],
     ["Santino", "¡Ya sé! ¡Y la vamos a vivir todos juntos!"],
   ]);
+  // la despedida: entran juntos a la escuela. El video termina en luz y de ahí se pasa al FIN
+  let enLuz = false;
+  if (await VIDEO.ver("escuela", { tapado: (visto) => { if (!visto) return; fundido.style.transition = "none"; fundido.style.opacity = 1; enLuz = true; } }) && enLuz) await blanco(0, 1);
   sonido.fiesta(); rotulo("FIN · ¡Gracias por jugar, Santino!");
   const fuegos = setInterval(() => FX.brillo(SAL.x + (Math.random() - 0.5) * 6, SAL.y + 1.5 + Math.random() * 2, SAL.z + (Math.random() - 0.5) * 4, [0xffe14a, 0xff7fb0, 0x4aa8ef, 0x8fd66a][Math.floor(Math.random() * 4)]), 200);
   await esperar(4500); clearInterval(fuegos);
   await blanco(1, 1.2); rotulo("");
+  await VIDEO.historia("fiesta"); // la fiesta con todos, después del FIN
   for (const k in AMIGOS) AMIGOS[k].userData.mano = 0;
   if(profe)profe.visible=anterior;
   for(const [obj,antes] of equipo)obj.visible=antes;

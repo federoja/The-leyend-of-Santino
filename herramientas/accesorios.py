@@ -53,19 +53,7 @@ def flor(x,h,z,r,col):
     el(x-.06*r,h+.08*r,z+.32*r,.16*r,luz,.08*r,n=8)
 def corazon(x,h,z,r,col,d):
     relieve(x,h,z,[(r*a,r*b) for a,b in [(0,-1),(.90,-.08),(1,.42),(.76,.82),(.32,.86),(0,.55),(-.32,.86),(-.76,.82),(-1,.42),(-.90,-.08)]],col,d)
-# Santino. Brújula a juego con el broche y los tiradores.
-for i,(r,col) in enumerate([(.077,vino),(.071,oro),(.061,lapis),(.054,pino)]):
-    el(-.035,.495,-.237-i*.006,r,col,.016,n=24,frente=-1)
-for j in range(8):
-    a=pi/4*j
-    el(-.035+.047*cos(a),.495+.047*sin(a),-.258,.0038,luz,.007,n=6,frente=-1)
-estrella(-.035,.495,-.260,.056,luz,4,.008,-1)
-estrella(-.035,.495,-.264,.040,oro,4,.007,-1)
-el(-.035,.495,-.269,.014,turq,.009,n=8,frente=-1)
-# Remaches y pasador
-for sign in [-1,1]:
-    el(-.035+sign*.101,.474,-.232,.011,oro,.014,n=8,frente=-1)
-    bar(.009+.036*sign,.524,.133,.012,.05,oro,sign*.07,.012)
+# Santino. Broche. La brújula grande está en el morral (dibujante.py).
 pin(-.106,.56,.122,.032)
 estrella(-.106,.56,.135,.022,luz,4,.007)
 hornear('santino')

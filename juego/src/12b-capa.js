@@ -3,8 +3,8 @@
 // Va colgada del pivote de Santino, a la altura del cuello y por la espalda (en el pivote, adelante es +Z).
 const CAPA = (() => {
   const COL = 16, FIL = [0,.12,.22,.34,.44,.54,.64,.73,.82,.91,1];
-  // va por arriba de la mochila: de costado es angosta y para atras se abre rapido
-  const CX = 0, CY = 0.665, CZ = -0.02, LARGO = 0.33, R0 = 0.13, R1 = 0.215, A0 = 0.11, A1 = 0.29, ABRE = 1.25, GROSOR = 0.012;
+  // cae pegada a la espalda (Santino ya no lleva mochila) y se abre hacia abajo
+  const CX = 0, CY = 0.665, CZ = -0.02, LARGO = 0.33, R0 = 0.13, R1 = 0.215, A0 = 0.11, A1 = 0.18, ABRE = 1.25, GROSOR = 0.012;
   const nF = FIL.length, porCapa = (COL + 1) * nF, pos = new Float32Array(porCapa * 2 * 3), col = new Float32Array(porCapa * 2 * 3);
   // El dibujo se estira y se pliega con la tela. El forro tiene otro color.
   const uv = new Float32Array(porCapa * 4);
@@ -64,7 +64,7 @@ const CAPA = (() => {
     for (let f = 0; f < nF; f++) {
       const u = FIL[f], radio = R0 + (R1 - R0) * Math.pow(u, 0.8), fondo = A0 + (A1 - A0) * Math.sin(Math.min(1, u / 0.5) * Math.PI / 2);
       for (let c = 0; c <= COL; c++) {
-        const fi = (c / COL - 0.5) * 2 * ABRE, cuad = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.62), lado = cuad(Math.sin(fi)), atras = cuad(Math.cos(fi)); // medio cuadrada, como la mochila
+        const fi = (c / COL - 0.5) * 2 * ABRE, cuad = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.62), lado = cuad(Math.sin(fi)), atras = cuad(Math.cos(fi)); // medio cuadrada
         const ang = R.ang * Math.pow(u, 1.2) + Math.sin(t * 11 - u * 4 + fi * 2) * 0.2 * flamea * u;
         const baja = LARGO * u, x = CX + lado * radio, zBase = CZ - atras * fondo;
         const y = CY - baja * Math.cos(ang), z = zBase - baja * Math.sin(ang) * (0.35 + 0.65 * atras);
@@ -78,7 +78,7 @@ const CAPA = (() => {
   }
   armar(0, 0);
   function tick(real, t, vel, aire) {
-    malla.visible = !!P.capa;
+    malla.visible = !!P.capa && !window.__TRAJES?.sin("capa");
     if (!malla.visible) return;
     const rapido = Math.min(1, vel / 6.4);
     const quiere = 0.12 + rapido * 0.95 + (J.planea ? 1.15 : 0) + (aire > 0.5 && J.vy < 0 ? 0.45 : 0);
@@ -87,4 +87,19 @@ const CAPA = (() => {
     armar(t, Math.min(1, rapido * 1.3 + (J.planea ? 1 : 0)));
   }
   return { tick, malla };
+})();
+// ---------- el morral de mamá: cuelga cruzado, al costado, y se hamaca al andar ----------
+const MORRAL = (() => {
+  const { correa, morral } = retratosVivos.get("santino") || {}, base = morral?.quaternion.clone(), q = new THREE.Quaternion(), eje = new THREE.Vector3(0, 0, 1);
+  const R = { ang: 0, v: 0, antes: 0 };
+  const ver = () => { if (morral) morral.visible = correa.visible = !!P.mochila && cine.lugar !== "sala"; };
+  if (morral) morral.visible = correa.visible = !!P.mochila; // cine todavía no existe acá
+  CAPA.malla.visible = !!P.capa; // en la introducción no corre tick: sin esto se le veía la capa antes de ganarla
+  function tick(real, t, vel) {
+    ver(); if (!morral?.visible) return;
+    const paso = Math.min(real, .05), empuje = (R.antes - vel) * .09; R.antes = vel; // se va para atrás al arrancar y para adelante al frenar
+    R.v += (Math.sin(t * 11) * Math.min(1, vel / 6) * 9 - R.ang * 70 - R.v * 7) * paso + empuje; R.ang = Math.max(-.35, Math.min(.35, R.ang + R.v * paso));
+    morral.quaternion.copy(base).multiply(q.setFromAxisAngle(eje, R.ang));
+  }
+  return { tick, ver, morral, correa };
 })();

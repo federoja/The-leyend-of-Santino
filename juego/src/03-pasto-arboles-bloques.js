@@ -73,7 +73,7 @@ const grassMat = new THREE.ShaderMaterial({
     }`,
 });
 {
-  const blade = new THREE.PlaneGeometry(0.16, 0.62, 1, 3);
+  const blade = new THREE.PlaneGeometry(0.16, 0.62, 1, 2); // 4 triángulos por hoja: son 190.000 hojas
   blade.translate(0, 0.31, 0);
   const bp = blade.attributes.position;
   for (let i = 0; i < bp.count; i++) { const t = bp.getY(i) / 0.62; bp.setX(i, bp.getX(i) * (1 - t * 0.920)); }

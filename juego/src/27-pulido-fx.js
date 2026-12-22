@@ -289,6 +289,7 @@ const FX = (() => {
   const conBorde = (raiz) => raiz && raiz.traverse((o) => { if (o.isMesh && o.material && o.material.isMeshToonMaterial && o.material.map) { const previo = o.material.onBeforeCompile; o.material.onBeforeCompile = (sh, r) => { previo.call(o.material, sh, r); borde(sh); }; o.material.needsUpdate = true; } });
   [santino, kira, lola].forEach(conBorde);
   for (const k in NPC) conBorde(NPC[k] && NPC[k].p);
+  AL_VESTIR.push(conBorde);
 }
 
 // los borrones con cara de traviesos y una mancha de tinta debajo

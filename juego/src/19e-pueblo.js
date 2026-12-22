@@ -15,9 +15,7 @@ const PUEBLO=await (async()=>{
   ];
   mapa[3].splice(1,0,[-29,20]);
   const calles=mapa.map(tramo=>tramo.map(([x,z])=>[cx+x,cz+z]));
-  let piezas;
-  try{piezas=(await loader.loadAsync("pueblo.glb")).scene;}
-  catch(e){console.warn("Pueblo sin edificios",e)}
+  const piezas=piezasDe("pueblo.glb",cx,cz,212);
   const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x201529});
   acabado(mat);
   function pieza(id,x,z,giro=0,h=0){
@@ -79,7 +77,8 @@ const PUEBLO=await (async()=>{
   for(const [x,z,s] of [[31,5,0],[27,-4,0],[15,-18,1],[-24,3,0],[-24,-4,2],[18,24,0],[-8,24,0],[5,24,0]])faroles.push([x,z,s]);
   for(const [x,z] of arboles)col(x,z,.55);
   for(const [x,z] of faroles)col(x,z,.19);
-  lote("jacaranda",arboles);lote("banco",bancos);lote("farol",faroles);
+  plantarArboleda(raiz,arboles.map(([x,z,a,s])=>[x,0,z,a,s*6.55]),4);
+  lote("banco",bancos);lote("farol",faroles);
   // Una textura para veredas, baldosas, rosetón de la plaza y cruces peatonales.
   const c=document.createElement("canvas");c.width=c.height=LIVIANO?1536:2048;
   const g=c.getContext("2d");g.translate(c.width/2,c.height/2);g.scale(c.width/96,c.height/96);
@@ -248,6 +247,6 @@ const PUEBLO=await (async()=>{
     }
     return true;
   }
-  return {tick,via,L,minimapa,paseoTren,calles,tren,escuela,fuente,pelota,pista};
+  return {tick,via,L,minimapa,paseoTren,calles,tren,escuela,fuente,pelota,pista,casas,locales};
 })();
 

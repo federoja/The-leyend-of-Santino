@@ -99,7 +99,7 @@ estrellas.forEach((s, i) => { s.tomada = 1; s.m.visible = false; s.fijo = true; 
 // La victoria ya quedó grabada. La recompensa solo se completa una vez.
 if (!PRUEBA && P.tut) {
   let reparada = false;
-  if(P.jefeBosque && !P.lapiz) { prepararLlegada(); P.lapiz=true; reparada=true; }
+  if(P.jefeBosque && !P.lapiz) { P.lapiz=true; reparada=true; }
   if (P.jefeValle && !P.campana) {
     P.campana = true; P.monedas += 30; reparada = true;
     // Los puentes ya se construyeron con el estado anterior a la entrega de Tobías.

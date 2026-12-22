@@ -1,31 +1,7 @@
 // Entrada al mundo del dibujo. Una malla por conjunto de piezas de colores.
 const CUENTO = (() => {
   const r=mulberry32(1954), azar=(a,b)=>a+(b-a)*r(), forma=new THREE.Object3D(), tono=new THREE.Color();
-  function lote() {
-    const vertices=[], colores=[], normales=[];
-    function pieza(geo,col,x,y,z,sx=1,sy=1,sz=1,ax=0,ay=0,az=0) {
-      forma.position.set(x,y,z); forma.scale.set(sx,sy,sz); forma.rotation.set(ax,ay,az);
-      forma.updateMatrix(); tono.set(col);
-      const n=new THREE.Matrix3().getNormalMatrix(forma.matrix), p=new THREE.Vector3();
-      for(let i=0;i<(geo.index?geo.index.count:geo.attributes.position.count);i++) {
-        const j=geo.index?geo.index.getX(i):i;
-        p.fromBufferAttribute(geo.attributes.position,j).applyMatrix4(forma.matrix);
-        vertices.push(p.x,p.y,p.z);
-        p.fromBufferAttribute(geo.attributes.normal,j).applyNormalMatrix(n);
-        normales.push(p.x,p.y,p.z); colores.push(tono.r,tono.g,tono.b);
-      }
-    }
-    function armar(padre, sombra=true) {
-      const geo=new THREE.BufferGeometry();
-      for(const [nombre,datos] of [["position",vertices],["color",colores],["normal",normales]])
-        geo.setAttribute(nombre,new THREE.Float32BufferAttribute(datos,3));
-      const o=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
-      acabado(o.material);
-      o.receiveShadow=true; o.castShadow=sombra; padre.add(o);
-      return o;
-    }
-    return {pieza,armar};
-  }
+  const lote=lotePaisaje;
   const campo=new THREE.Group(), cubo=new THREE.BoxGeometry(), bola=new THREE.IcosahedronGeometry(1,0);
   const cilindro=new THREE.CylinderGeometry(1,1,1,10), punta=new THREE.ConeGeometry(1,1,10);
   const gama=[0xdb524d,0xffbd34,0x57bdb5,0x4894ce,0x996bc0,0xf48640];

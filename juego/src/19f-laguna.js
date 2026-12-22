@@ -2,7 +2,7 @@
 const LAGUNA=await (async()=>{
   const [X,Z]=LC, raiz=new THREE.Group(), az=mulberry32(186);
   raiz.position.set(X,AGUA,Z);scene.add(raiz);
-  const modelos=(await loader.loadAsync("laguna.glb")).scene;
+  const modelos=piezasDe("laguna.glb",X,Z,215);
   const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x1c1520});
   const veta=acabado(mat.clone(),"madera");
   acabado(mat);
@@ -13,7 +13,7 @@ const LAGUNA=await (async()=>{
   function lote(id,datos){
     const m=new THREE.InstancedMesh(modelos.getObjectByName(id).geometry,mat,datos.length),o=new THREE.Object3D();
     datos.forEach(([x,y,z,a,s],i)=>{o.position.set(x,y,z);o.rotation.y=a;o.scale.setScalar(s);o.updateMatrix();m.setMatrixAt(i,o.matrix)});
-    m.castShadow=m.receiveShadow=true;raiz.add(m);
+    m.castShadow=m.receiveShadow=true;raiz.add(m);return m;
   }
   function etiqueta(txt,w,h,color){
     const c=document.createElement("canvas");c.width=w>3?768:192;c.height=192;const g=c.getContext("2d");
@@ -27,10 +27,10 @@ const LAGUNA=await (async()=>{
     raiz.add(m);return m;
   }
   const aguaMat=new THREE.ShaderMaterial({
-    uniforms:{tiempo:{value:0},ondas:{value:muestras("mancha")}},
-    vertexShader:"varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    uniforms:{tiempo:{value:0},ondas:{value:muestras("mancha")},espejo:{value:null}},
+    vertexShader:"varying vec2 p;varying vec4 plano;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);plano=gl_Position;}",
     fragmentShader:`
-    varying vec2 p; uniform float tiempo; uniform sampler2D ondas;
+    varying vec2 p; varying vec4 plano; uniform float tiempo; uniform sampler2D ondas,espejo;
     void main(){
       float t=tiempo,r=length(p);
       vec2 q=p+vec2(sin(p.y*.85+t),cos(p.x*.63+t*.81))*.33;
@@ -44,6 +44,15 @@ const LAGUNA=await (async()=>{
       float chispa=sin(q.x*2.8+t)*cos(q.y*5.8-t)*sin(q.y*3.+q.x*.47+t*.6);
       float k=.67*smoothstep(.76,.96,chispa)+orilla*(.63*smoothstep(.79,.99,espuma)+.22);
       vec3 reflejo=texture2D(ondas,q.yx/9.+vec2(.017,-.032)*t).rgb;
+      vec2 uv=.5+.5*plano.xy/plano.w;
+      vec2 vibracion=vec2(sin(q.x*6.+t)+sin(q.y*9.-t),cos(q.x*4.+t*1.3));
+      vec4 paisaje=texture2D(espejo,uv+vibracion*.004+(reflejo.rg-.5)*.018);
+      agua=mix(agua,paisaje.rgb*vec3(.73,.85,.97),.48*paisaje.a);
+      // Dos frentes de espuma cortados por las pequeñas olas de la orilla.
+      float ola=abs(sin(3.3*d-t*1.4+reflejo.g*.67));
+      k+=orilla*.76*(1.-smoothstep(.07,.29,ola))*smoothstep(.32,.64,reflejo.r);
+      float salto=length((q-vec2(16.,18.))*vec2(1.,.93));
+      k+=(1.-smoothstep(3.,6.,salto))*(.24+.65*reflejo.r);
       k+=reflejo.b*(.48+.23*sin(t+p.x))+.13*max(0.,reflejo.g-.5);
       gl_FragColor=vec4(mix(agua,vec3(.93,1.,1.),min(k,1.)),1.);
       #include <colorspace_fragment>
@@ -100,10 +109,34 @@ const LAGUNA=await (async()=>{
     juncos.push([x,Math.max(-.23,hT(X+x,Z+z)-AGUA-.09),z,az()*6,.69+az()*.75]);
   }
   juncos.push([3.35,.58,-2.48,.8,.85],[-.67,.58,3.99,2,.73],[1.17,.58,3.61,3,.89]);
-  lote("palma",palmas);lote("junco",juncos);
+  const palmeras=lote("palma",palmas);lote("junco",juncos);
   // Cascada. Tres cortinas curvadas y gotas sobre la espuma.
   const salto=new THREE.Group();salto.position.set(19,0,-21);salto.rotation.y=-.75;raiz.add(salto);
-  pieza("rocas",0,0,0,0,1,salto);
+  const rocas=pieza("rocas",0,0,0,0,1,salto);
+  // Reflejar sólo las siluetas principales. El mundo y el agua quedan fuera
+  // de esta pasada pequeña y las copias reutilizan la geometría original.
+  const espejo=new THREE.Scene(),invertido=new THREE.Group();
+  invertido.position.set(X,AGUA,Z);invertido.scale.y=-1;espejo.add(invertido);
+  const tinta=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
+  for(const o of [faro,muelle,palmeras,rocas]){
+    const copia=o.clone(false);copia.material=tinta;copia.castShadow=false;
+    if(o===rocas){salto.updateMatrix();copia.applyMatrix4(salto.matrix);}
+    invertido.add(copia);
+  }
+  modelos.alLlegar(medir=>medir(espejo));
+  let reflejos;
+  function reflejar(vista){
+    if(!raiz.visible||Math.hypot(vista.position.x-X,vista.position.z-Z)>105)return;
+    if(!reflejos){
+      reflejos=new THREE.WebGLRenderTarget(LIVIANO?192:384,LIVIANO?96:192);
+      aguaMat.uniforms.espejo.value=reflejos.texture;
+    }
+    const destino=renderer.getRenderTarget(),alfa=renderer.getClearAlpha();
+    try{
+      renderer.setRenderTarget(reflejos);renderer.setClearAlpha(0);
+      renderer.render(espejo,vista);
+    }finally{renderer.setRenderTarget(destino);renderer.setClearAlpha(alfa);}
+  }
   const chorros=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),color(0xd3ffff),50);salto.add(chorros);chorros.frustumCulled=false;
   const cintas=[];
   for(let i=0;i<12;i++){
@@ -170,11 +203,18 @@ const LAGUNA=await (async()=>{
     if(!zona()||viaje||P.llaveLaguna||J.alto||J.rueda>0)return false;
     const i=hoja(J.x,J.z);
     if(i===-1&&(J.x<X-35||J.x>X-30.54||Math.abs(J.z-Z)>1.73))return false;
+    if(i===-1&&VIDEO.falta("laguna")){antesDelSalto();return true;}
     const p=hojas[i+1]||{x:X-3.53,z:Z-.48,y:AGUA+.6};
     const x=J.x,z=J.z,y=suelo(x,z),dur=.71+.043*Math.max(0,p.x-x-4.5);
     viaje={x,z,y,p,dur,t:0,i:i+1};
     J.rumbo=Math.atan2(p.x-x,p.z-z);J.ex=J.ez=0;J.saltoPendiente=0;sonido.salto();
     return true;
+  }
+  // antes del primer salto se ve el video; al terminar, salta solo
+  async function antesDelSalto(){
+    pausa=true;J.ex=J.ez=0;J.vel=0;J.saltoPendiente=0;
+    await VIDEO.historia("laguna");
+    pausa=false;iniciar();
   }
   function volar(dt){
     if(!viaje)return;
@@ -285,5 +325,5 @@ const LAGUNA=await (async()=>{
       SENDEROS.mostrar();
     }finally{armando=pausa=false;camino.count=49;tapa.rotation.x=-1.57;}
   }
-  return {tick,minimapa,hoja,hojas,peces,faro,entrada,camino,baul,tapa,pista,destinoLocal,iniciar,volar,abrir,get saltando(){return !!viaje}};
+  return {tick,reflejar,minimapa,hoja,hojas,peces,faro,entrada,camino,baul,tapa,pista,destinoLocal,iniciar,volar,abrir,get saltando(){return !!viaje}};
 })();
