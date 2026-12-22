@@ -18,6 +18,7 @@ const ALDEA = await (async()=>{
     return {ok:false,tick(){}};
   }
   const material=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  acabado(material);
   const casitas=[], reloj=[], nubes=[];
   const puerta=new THREE.Group();puerta.position.copy(CUE);scene.add(puerta);
   colocar("umbral",puerta,0,0,CZ.fin+.42,false);

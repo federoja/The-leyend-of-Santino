@@ -148,20 +148,22 @@ for (let i = 0; i < 16; i++) {
   geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
   geo.computeVertexNormals();
   const ground = new THREE.Mesh(geo, new THREE.MeshToonMaterial({ vertexColors: true, gradientMap }));
+  acabado(ground.material,"pasto");
   ground.receiveShadow = true;
   scene.add(ground);
 
   // Bandas turquesas en el mar. Solo cambia un uniforme y no se renderiza la escena dos veces.
   const mar = new THREE.ShaderMaterial({
-    transparent:true, depthWrite:false, uniforms:{reloj:{value:0}, cielo:{value:HORIZON}},
+    transparent:true, depthWrite:false, uniforms:{reloj:{value:0}, cielo:{value:HORIZON}, ondas:{value:muestras("mancha")}},
     vertexShader:`varying vec3 mundo;
       void main(){vec4 p=modelMatrix*vec4(position,1.); mundo=p.xyz; gl_Position=projectionMatrix*viewMatrix*p;}`,
-    fragmentShader:`varying vec3 mundo;uniform float reloj;uniform vec3 cielo;
+    fragmentShader:`varying vec3 mundo;uniform float reloj;uniform vec3 cielo;uniform sampler2D ondas;
       void main(){
         vec2 p=mundo.xz;float d=length(cameraPosition-mundo);
         float r=sin(p.y*.61 + 1.7*sin(p.x*.22+reloj*.66)+reloj*.71);
         float s=sin(p.x*.7+sin(p.y*.54-reloj*.92)+reloj*.48);
         float brillo=smoothstep(1.6,1.91,r+s);
+        brillo+=texture2D(ondas,(p+vec2(r,s)*.55)/13.+reloj*vec2(.021,.027)).b*.78;
         vec3 tinta=mix(vec3(.028,.31,.59),vec3(.062,.56,.67),.53+.3*s+.17*r);
         tinta+=vec3(.33,.36,.28)*brillo*(1.-smoothstep(25.,124.,d));
         gl_FragColor=vec4(mix(tinta,cielo,smoothstep(86.,540.,d)),.92);

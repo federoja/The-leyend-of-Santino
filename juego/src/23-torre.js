@@ -48,8 +48,9 @@ const DUN = await (async () => {
   // El punto de apoyo de cada rueda no rota. Los dientes y las agujas sí.
   const modelos=(await loader.loadAsync("relojeria.glb")).scene;
   const esmalte=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x191226});
+  const mamposteria=acabado(esmalte.clone());
   function pieza(id,padre,x,y,z,s=1){
-    const m=new THREE.Mesh(modelos.getObjectByName(id).geometry,esmalte);
+    const m=new THREE.Mesh(modelos.getObjectByName(id).geometry,id==="fachada"?mamposteria:esmalte);
     m.scale.setScalar(s);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;padre.add(m);return m;
   }
   const relojes=[],ruedas=[],campanas=[];

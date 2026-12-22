@@ -4,6 +4,7 @@ const BOSQUE=await (async()=>{
   const cerca=new THREE.Group();scene.add(cerca);
   const azar=mulberry32(172), puntos=[], senales=[], coronas=[];
   const color=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x29182e});
+  acabado(color);
   const viva=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x1c1520,emissiveIntensity:.8});
   // Algo de luz propia, del mismo color que cada vértice, conserva las
   // ilustraciones legibles a la sombra sin aplanar sus volúmenes.

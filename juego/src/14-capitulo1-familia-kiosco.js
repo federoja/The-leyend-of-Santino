@@ -171,7 +171,7 @@ for (const hoja of ["bosque_a_j", "bosque_b_j"]) {
   let mat = null;
   g.traverse((o) => {
     if (!o.isMesh) return;
-    mat = mat || new THREE.MeshToonMaterial({ map: o.material.map, gradientMap: gradSuave });
+    mat = mat || acabado(new THREE.MeshToonMaterial({ map: o.material.map, gradientMap: gradSuave }));
     const geo = o.geometry.clone().applyMatrix4(o.matrixWorld); geo.computeBoundingBox();
     const b = geo.boundingBox, h = b.max.y - b.min.y;
     geo.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); geo.scale(1 / h, 1 / h, 1 / h);

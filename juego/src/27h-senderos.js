@@ -7,6 +7,7 @@ const SENDEROS=(()=>{
     pueblo:[-173,-39,1.72], laguna:[221,-44,-1.35], torre:[acto5.A[0]+3.2,acto5.A[1]+.5,-.55]
   };
   const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  acabado(mat);
   loader.loadAsync("hitos.glb").then(({scene:modelos})=>{
     for(const [id,[x,z,angulo]] of Object.entries(posiciones)) {
       const g=modelos.getObjectByName(id); if(!g)continue;

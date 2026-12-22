@@ -4,8 +4,10 @@ const LAGUNA=await (async()=>{
   raiz.position.set(X,AGUA,Z);scene.add(raiz);
   const modelos=(await loader.loadAsync("laguna.glb")).scene;
   const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x1c1520});
+  const veta=acabado(mat.clone(),"madera");
+  acabado(mat);
   function pieza(id,x,h,z,a=0,k=1,padre=raiz){
-    const m=new THREE.Mesh(modelos.getObjectByName(id).geometry,mat);
+    const m=new THREE.Mesh(modelos.getObjectByName(id).geometry,id==="muelle"||id==="baul"||id==="tapa"?veta:mat);
     m.position.set(x,h,z);m.rotation.y=a;m.scale.setScalar(k);m.castShadow=m.receiveShadow=true;padre.add(m);return m;
   }
   function lote(id,datos){
@@ -25,10 +27,10 @@ const LAGUNA=await (async()=>{
     raiz.add(m);return m;
   }
   const aguaMat=new THREE.ShaderMaterial({
-    uniforms:{tiempo:{value:0}},
+    uniforms:{tiempo:{value:0},ondas:{value:muestras("mancha")}},
     vertexShader:"varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
     fragmentShader:`
-    varying vec2 p; uniform float tiempo;
+    varying vec2 p; uniform float tiempo; uniform sampler2D ondas;
     void main(){
       float t=tiempo,r=length(p);
       vec2 q=p+vec2(sin(p.y*.85+t),cos(p.x*.63+t*.81))*.33;
@@ -41,6 +43,8 @@ const LAGUNA=await (async()=>{
       float espuma=sin(d*5.-t*1.85+.6*sin(p.x+t));
       float chispa=sin(q.x*2.8+t)*cos(q.y*5.8-t)*sin(q.y*3.+q.x*.47+t*.6);
       float k=.67*smoothstep(.76,.96,chispa)+orilla*(.63*smoothstep(.79,.99,espuma)+.22);
+      vec3 reflejo=texture2D(ondas,q.yx/9.+vec2(.017,-.032)*t).rgb;
+      k+=reflejo.b*(.48+.23*sin(t+p.x))+.13*max(0.,reflejo.g-.5);
       gl_FragColor=vec4(mix(agua,vec3(.93,1.,1.),min(k,1.)),1.);
       #include <colorspace_fragment>
     }`

@@ -19,6 +19,7 @@ const PUEBLO=await (async()=>{
   try{piezas=(await loader.loadAsync("pueblo.glb")).scene;}
   catch(e){console.warn("Pueblo sin edificios",e)}
   const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x201529});
+  acabado(mat);
   function pieza(id,x,z,giro=0,h=0){
     const geo=piezas?.getObjectByName(id)?.geometry;
     if(!geo)return;
@@ -80,8 +81,8 @@ const PUEBLO=await (async()=>{
   for(const [x,z] of faroles)col(x,z,.19);
   lote("jacaranda",arboles);lote("banco",bancos);lote("farol",faroles);
   // Una textura para veredas, baldosas, rosetón de la plaza y cruces peatonales.
-  const c=document.createElement("canvas");c.width=c.height=1536;
-  const g=c.getContext("2d");g.translate(768,768);g.scale(16,16);
+  const c=document.createElement("canvas");c.width=c.height=LIVIANO?1536:2048;
+  const g=c.getContext("2d");g.translate(c.width/2,c.height/2);g.scale(c.width/96,c.height/96);
   function punto(x,z,r,color){g.fillStyle=color;g.beginPath();g.arc(x,z,r,0,Math.PI*2);g.fill()}
   function pintar(ps,w,color){
     const curva=new THREE.CatmullRomCurve3(ps.map(([x,z])=>new THREE.Vector3(x,0,z)));
@@ -116,6 +117,7 @@ const PUEBLO=await (async()=>{
   }
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
   const piso=new THREE.Mesh(new THREE.PlaneGeometry(96,96),new THREE.MeshLambertMaterial({map:tex,alphaTest:.38}));
+  acabado(piso.material,"calle");
   piso.rotation.x=-Math.PI/2;piso.position.y=.033;piso.receiveShadow=true;raiz.add(piso);
 
   // El tren recorre dos rectas y dos curvas de radio constante. Los vagones conservan su distancia.

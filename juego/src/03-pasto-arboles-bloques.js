@@ -48,8 +48,8 @@ const grassMat = new THREE.ShaderMaterial({
     base: { value: new THREE.Color(0x358447) }, tip: { value: new THREE.Color(0xbadf6c) },
     fogColor: { value: HORIZON }, fogNear: { value: 70 }, fogFar: { value: 560 }, luz: { value: new THREE.Color(1, 1, 1) },
   },
-  vertexShader: `uniform float time; uniform vec2 caminante; uniform float limite; attribute float aRand; varying float vT; varying float vR; varying float vDepth; varying vec2 vW;
-    void main(){ vT = uv.y; vR = aRand;
+  vertexShader: `uniform float time; uniform vec2 caminante; uniform float limite; attribute float aRand; varying float vT; varying float vR; varying float vDepth; varying vec2 vW; varying float vAncho;
+    void main(){ vT = uv.y; vR = aRand; vAncho=uv.x;
       vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
       float w = sin(time * 1.600 + wp.x * 0.350 + wp.z * 0.300) * 0.5 + sin(time * 2.700 + wp.x * 0.900 + aRand * 6.0) * 0.2;
       wp.x += w * vT * vT * 0.280; wp.z += w * vT * vT * 0.140;
@@ -60,8 +60,10 @@ const grassMat = new THREE.ShaderMaterial({
       wp.y -= vT * 1.1 * smoothstep(limite * 0.65, limite, distance(cameraPosition.xz,wp.xz));
       vW = wp.xz; vec4 mv = viewMatrix * wp; vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`,
   fragmentShader: `uniform vec3 base; uniform vec3 tip; uniform vec3 luz; uniform vec3 fogColor; uniform float fogNear; uniform float fogFar;
-    varying float vT; varying float vR; varying float vDepth; varying vec2 vW;
+    varying float vT; varying float vR; varying float vDepth; varying vec2 vW; varying float vAncho;
     void main(){ vec3 c = mix(base, tip, vT * vT);
+      float nervio=1.-smoothstep(.01,.15,abs(vAncho-.47));
+      c*=1.+(.22*nervio+.18*(vAncho-.5))*(1.-smoothstep(3.,12.,vDepth));
       float zona = 0.5 + 0.5 * sin(vW.x * 0.160 + sin(vW.y * 0.130) * 2.0);
       float brisa = sin(vW.x * 0.51 + vW.y * 0.15 + sin(vW.y * 0.44));
       c *= mix(vec3(0.76,0.94,1.14),vec3(1.19,1.03,0.82),zona) * (0.85 + 0.21*vR + 0.074*brisa) * luz; // luz: sigue al clima del lugar (de noche se apaga)
@@ -165,6 +167,8 @@ matPintado.onBeforeCompile = (sh) => {
   sh.vertexShader = "uniform float viento;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n" + MECER);
 };
 const matPiedra = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap });
+acabado(matPintado,"hojas");
+acabado(matPiedra,"piedra");
 function bordeMecido(th) {
   const m = outlineMat(th); m.uniforms.viento = VIENTO;
   m.vertexShader = "uniform float viento;\n" + m.vertexShader.replace("vec3 transformed = position + normalize(normal) * th;", "vec3 transformed = position + normalize(normal) * th;\n" + MECER);

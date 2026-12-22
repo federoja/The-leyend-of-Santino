@@ -8,6 +8,7 @@ const RECREO=await (async()=>{
   try{piezas=(await loader.loadAsync("recreo.glb")).scene;}
   catch(e){console.warn("Recreo sin adornos",e)}
   const pintura=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x241723});
+  acabado(pintura);
   function pieza(id,x,y,z,ang=0,padre=grupo){
     const geo=piezas?.getObjectByName(id)?.geometry;if(!geo)return;
     const m=new THREE.Mesh(geo,pintura);m.rotation.y=ang;m.position.set(x,y,z);
@@ -85,6 +86,7 @@ const RECREO=await (async()=>{
   g.restore();
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
   const sueloPintado=new THREE.Mesh(new THREE.CircleGeometry(19.94,96),new THREE.MeshLambertMaterial({map:tex}));
+  acabado(sueloPintado.material,"pista");
   sueloPintado.rotation.x=-Math.PI/2;sueloPintado.receiveShadow=true;grupo.add(sueloPintado);
   const guias=acto4.chicos.map(c=>{
     const m=new THREE.Mesh(new THREE.RingGeometry(.57,.74,32),new THREE.MeshBasicMaterial({color:[0x1a67c7,0xffc020,0xfa4630][c.i]}));

@@ -278,6 +278,9 @@ const FX = (() => {
 // brillo de borde en los personajes: los despega del fondo
 {
   const borde = (shader) => {
+    // Reducir apenas el desenfoque de los detalles sin desactivar los mipmaps.
+    const dibujo = THREE.ShaderChunk.map_fragment.replace("texture2D( map, vMapUv )","texture2D( map, vMapUv, -0.32 )");
+    shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", dibujo);
     shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>",
       `float bordeLuz = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
        outgoingLight += diffuseColor.rgb * smoothstep(0.6, 0.68, bordeLuz) * 0.3;
@@ -318,6 +321,7 @@ const cuevaViva = { halos: [], rayos: [] };
   for (let i = 0; i < 5; i++) x.strokeRect(aX(-3.4), aZ(1.6 - i * 0.9), 30, 28);
   const tPiso = new THREE.CanvasTexture(c); tPiso.colorSpace = THREE.SRGBColorSpace; tPiso.anisotropy = 4;
   const piso = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 36), new THREE.MeshToonMaterial({ map: tPiso, gradientMap }));
+  acabado(piso.material,"piedra");
   piso.rotation.x = -Math.PI / 2; piso.position.set(0, 0.012, -11); piso.receiveShadow = true; g.add(piso);
   // racimos de cristales con halo
   const texHalo = (() => { const k = document.createElement("canvas"); k.width = k.height = 64; const y = k.getContext("2d"); const gr = y.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,.9)"); gr.addColorStop(0.35, "rgba(255,255,255,.35)"); gr.addColorStop(1, "rgba(255,255,255,0)"); y.fillStyle = gr; y.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(k); })();

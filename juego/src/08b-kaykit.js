@@ -23,7 +23,7 @@ function kk(ruta) {
         else if (kkTex.get(kt) !== m.map) { const sobra = m.map; m.map = kkTex.get(kt); if (sobra.image && sobra.image.close) sobra.image.close(); sobra.dispose(); }
       }
       const clave = m.map ? m.map.uuid : m.color.getHexString();
-      if (!kkMat.has(clave)) kkMat.set(clave, new THREE.MeshToonMaterial({ map: m.map || null, color: m.map ? 0xffffff : m.color, gradientMap: gradSuave }));
+      if (!kkMat.has(clave)) kkMat.set(clave, acabado(new THREE.MeshToonMaterial({ map: m.map || null, color: m.map ? 0xffffff : m.color, gradientMap: gradSuave })));
       o.material = kkMat.get(clave); o.castShadow = true; o.receiveShadow = true;
     });
     return s;

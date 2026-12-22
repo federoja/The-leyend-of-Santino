@@ -20,6 +20,7 @@ const CUENTO = (() => {
       for(const [nombre,datos] of [["position",vertices],["color",colores],["normal",normales]])
         geo.setAttribute(nombre,new THREE.Float32BufferAttribute(datos,3));
       const o=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
+      acabado(o.material);
       o.receiveShadow=true; o.castShadow=sombra; padre.add(o);
       return o;
     }

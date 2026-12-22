@@ -14,7 +14,7 @@ function texturaGLB(file) {
   return MODELOS + file + ".glb?v=atlas2" + (pose ? "&pose="+pose : "");
 }
 const archivo = file => texturaGLB(file + (LIVIANO && CON_LIVIANO.has(file) ? "_m" : ""));
-// en modo liviano toda textura de modelo se achica a 512 al cargarla (KayKit, personajes, monstruos):
+// En liviano reservamos más detalle para el protagonista y sus compañeras.
 // el iPhone 11 pinta de negro lo que ya no le entra en la memoria de video
 function achicarTex(t, max = 512) {
   const im = t && t.image;
@@ -31,8 +31,10 @@ function achicarTex(t, max = 512) {
   const cargarGLTF = loader.loadAsync.bind(loader);
   loader.loadAsync = async (url, ...r) => {
     const g = await cargarGLTF(url, ...r);
+    const limite = url === archivo("santino_r") ? 1024 :
+      (url === archivo("kira_tripo") || url === archivo("lola_tripo")) ? 768 : 512;
     g.scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) for (const k of ["map", "emissiveMap"]) if (m[k]) {
-      if (LIVIANO) achicarTex(m[k]);
+      if (LIVIANO) achicarTex(m[k], limite);
       if (m[k].isTexture && url.includes("?v=atlas2")) m[k].anisotropy = Math.max(1, detalle);
     } });
     return g;

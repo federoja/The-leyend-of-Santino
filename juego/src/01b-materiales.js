@@ -9,7 +9,7 @@ function pintura(w,h,semilla,dibujar) {
   dibujar(ctx,r,mancha);
   const mapa=new THREE.CanvasTexture(c); mapa.colorSpace=THREE.SRGBColorSpace;
   mapa.wrapS=mapa.wrapT=THREE.RepeatWrapping;
-  mapa.anisotropy=2;
+  mapa.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   return mapa;
 }
 function tablones() {
@@ -26,7 +26,8 @@ function tablones() {
   });
 }
 function caminoPintado() {
-  return pintura(384,1024,486,(c,r,oval)=>{
+  return pintura(576,1536,486,(c,r,oval)=>{
+    c.scale(1.5,1.5);
     const g=c.createLinearGradient(0,0,384,0);
     for(const [f,col] of [[0,"#9fa253"],[.085,"#c29152"],[.23,"#e2b671"],[.45,"#efc586"],[.77,"#e8b773"],[.92,"#c39655"],[1,"#a7ac61"]])g.addColorStop(f,col);
     c.fillStyle=g; c.fillRect(0,0,384,1024);
@@ -34,15 +35,26 @@ function caminoPintado() {
       const x=r(0,384),y=r(0,1024);
       oval(x,y,r(3,26),r(1,9),i%2?"#91493510":"#ffefba2e",r(-.35,.35));
     }
+    for(let i=0;i<2400;i++){
+      const x=r(12,372),y=r(3,1021);
+      oval(x,y,r(.45,3.2),r(.35,1.6),i%3?"#8e44252c":"#fff3bf82",r(-.7,.7));
+    }
     // Piedritas con sombra en un borde y luz en el otro.
     for(let i=0;i<245;i++) {
       const a=r(0,1), x=i%2?384-a*a*188:a*a*188, y=r(8,1016),s=r(.9,6.4);
       oval(x,y+1.4,s*1.4,s*.81,"#75422b6f");
       oval(x,y,s*1.35,s*.78,["#fbda9f","#c18854","#da9c63","#ffdfa1"][i%4]);
+      oval(x-.35*s,y-.44*s,s*.75,s*.18,"#ffe9b6af",-.13);
     }
     for(let i=0;i<390;i++) {
       const x=r(-6,24), y=r(0,1024);
       oval(i%2?384-x:x,y,r(3,12),r(2,8),["#8eb045","#799e3c","#b0c655","#bbab54"][i%4],r(-1,1));
+    }
+    for(let i=0;i<82;i++){
+      const x=i%2?r(10,39):r(345,374), y=r(18,1006);
+      oval(x,y+2,8,4,"#85522471");
+      for(let j=-1;j<=1;j++)oval(x+j*5,y-4,2.9,7,["#718d38","#92b93f","#bed45e"][j+1],j*.85);
+      if(i%6===0)oval(x,y-4,2.5,2.5,"#fff09f");
     }
   });
 }

@@ -23,6 +23,7 @@ const MONTES=await (async()=>{
   try{piezas=(await loader.loadAsync("montes.glb")).scene;}
   catch(e){console.warn("Montañas con puente simple",e)}
   const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x1a1424});
+  acabado(mat,"montes");
   function pieza(id,x,y,z,a=0,padre=grupo){
     const geo=piezas?.getObjectByName(id)?.geometry;
     if(!geo)return;
@@ -77,6 +78,7 @@ const MONTES=await (async()=>{
   }
   const tex=new THREE.CanvasTexture(lienzo);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
   const pista=new THREE.Mesh(new THREE.CircleGeometry(24,96),new THREE.MeshLambertMaterial({map:tex}));
+  acabado(pista.material,"pista");
   pista.rotation.x=-Math.PI/2;pista.position.set(142,COTA+.021,-192);pista.receiveShadow=true;grupo.add(pista);
   const rio=new THREE.Group();rio.position.set(127,COTA,-208);rio.rotation.y=.71;grupo.add(rio);
   pieza("salto",0,0,0,0,rio);

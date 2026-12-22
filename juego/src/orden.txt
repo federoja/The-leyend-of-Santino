@@ -2,6 +2,7 @@
 00-cabeza.html
 01-base.js
 01b-materiales.js
+01c-texturas.js
 02-escena-cielo-terreno.js
 02b-lotes.js
 03-pasto-arboles-bloques.js

@@ -225,7 +225,7 @@ function pintura(w,h,semilla,dibujar) {
   dibujar(ctx,r,mancha);
   const mapa=new THREE.CanvasTexture(c); mapa.colorSpace=THREE.SRGBColorSpace;
   mapa.wrapS=mapa.wrapT=THREE.RepeatWrapping;
-  mapa.anisotropy=2;
+  mapa.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   return mapa;
 }
 function tablones() {
@@ -242,7 +242,8 @@ function tablones() {
   });
 }
 function caminoPintado() {
-  return pintura(384,1024,486,(c,r,oval)=>{
+  return pintura(576,1536,486,(c,r,oval)=>{
+    c.scale(1.5,1.5);
     const g=c.createLinearGradient(0,0,384,0);
     for(const [f,col] of [[0,"#9fa253"],[.085,"#c29152"],[.23,"#e2b671"],[.45,"#efc586"],[.77,"#e8b773"],[.92,"#c39655"],[1,"#a7ac61"]])g.addColorStop(f,col);
     c.fillStyle=g; c.fillRect(0,0,384,1024);
@@ -250,15 +251,26 @@ function caminoPintado() {
       const x=r(0,384),y=r(0,1024);
       oval(x,y,r(3,26),r(1,9),i%2?"#91493510":"#ffefba2e",r(-.35,.35));
     }
+    for(let i=0;i<2400;i++){
+      const x=r(12,372),y=r(3,1021);
+      oval(x,y,r(.45,3.2),r(.35,1.6),i%3?"#8e44252c":"#fff3bf82",r(-.7,.7));
+    }
     // Piedritas con sombra en un borde y luz en el otro.
     for(let i=0;i<245;i++) {
       const a=r(0,1), x=i%2?384-a*a*188:a*a*188, y=r(8,1016),s=r(.9,6.4);
       oval(x,y+1.4,s*1.4,s*.81,"#75422b6f");
       oval(x,y,s*1.35,s*.78,["#fbda9f","#c18854","#da9c63","#ffdfa1"][i%4]);
+      oval(x-.35*s,y-.44*s,s*.75,s*.18,"#ffe9b6af",-.13);
     }
     for(let i=0;i<390;i++) {
       const x=r(-6,24), y=r(0,1024);
       oval(i%2?384-x:x,y,r(3,12),r(2,8),["#8eb045","#799e3c","#b0c655","#bbab54"][i%4],r(-1,1));
+    }
+    for(let i=0;i<82;i++){
+      const x=i%2?r(10,39):r(345,374), y=r(18,1006);
+      oval(x,y+2,8,4,"#85522471");
+      for(let j=-1;j<=1;j++)oval(x+j*5,y-4,2.9,7,["#718d38","#92b93f","#bed45e"][j+1],j*.85);
+      if(i%6===0)oval(x,y-4,2.5,2.5,"#fff09f");
     }
   });
 }
@@ -285,6 +297,190 @@ function paredCueva() {
       for(let k=0;k<6;k++)oval(x+r(14,108),y+r(11,49),r(2,8),r(2,5),"#4b356328");
     }
   });
+}
+// Cada canal guarda un dibujo independiente. Se comparten dos texturas de 512
+// entre todas las regiones, incluso en mallas sin coordenadas UV.
+const pinceles = new Map();
+function muestras(tipo) {
+  if (pinceles.has(tipo)) return pinceles.get(tipo);
+  const N=512, lienzo=document.createElement("canvas");
+  lienzo.width=lienzo.height=N;
+  const c=lienzo.getContext("2d",{willReadFrequently:true}), datos=c.createImageData(N,N);
+  const azar=mulberry32(8507), r=(a,b)=>a+(b-a)*azar();
+  const gris=v=>"rgb("+Math.round(v)+" "+Math.round(v)+" "+Math.round(v)+")";
+  function canal(i,fondo,dibujo){
+    c.fillStyle=gris(fondo);c.fillRect(0,0,N,N);
+    dibujo();
+    const pixels=c.getImageData(0,0,N,N).data;
+    for(let j=0;j<pixels.length;j+=4){datos.data[j+i]=pixels[j];datos.data[j+3]=255;}
+  }
+  // Repetir sólo las pinceladas que cruzan el borde, sin volver a sortearlas.
+  function repetir(x,y,w,h,dibujar){
+    for(let u=x+w>N?-N:0;u<=(x-w<0?N:0);u+=N)
+      for(let v=y+h>N?-N:0;v<=(y-h<0?N:0);v+=N)dibujar(x+u,y+v);
+  }
+  function oval(x,y,w,h,v,a=0){
+    c.fillStyle=gris(v);c.beginPath();c.ellipse(x,y,w,h,a,0,Math.PI*2);c.fill();
+  }
+  function motas(n,ancho,alto,contraste){
+    for(let j=0;j<n;j++){
+      const w=r(.4,ancho),h=r(.4,alto),v=r(128-contraste,128+contraste),a=r(-.38,.38);
+      repetir(r(0,N),r(0,N),w+h,w+h,(x,y)=>oval(x,y,w,h,v,a));
+    }
+  }
+  if(tipo==="relieve"){
+    canal(0,36,()=>{ // adoquines con canto iluminado y junta hundida
+      for(let j=0;j<10;j++){
+        let x=j%2*51;
+        for(let i=0;i<5;i++){
+          const fin=i===4?N+j%2*51:(i+1)*N/5+j%2*51+r(-14,14);
+          const w=fin-x-3,h=N/10-3,v=r(104,162),radio=r(5,13);
+          repetir(x+1.5,j*N/10+1,w,h,(a,b)=>{
+            function bloque(d,alto,color){
+              c.fillStyle=gris(color);c.beginPath();c.roundRect(a,b+d,w,alto,radio);c.fill();
+            }
+            bloque(0,h,v-54);bloque(0,h-4,v+60);bloque(3,h-7,v);
+            oval(a+w*.3,b+6,w*.15,1.5,v+36);
+            oval(a+w*.79,b+h-10,3,1.9,v-24);
+          });
+          x=fin;
+        }
+      }
+    });
+    canal(1,128,()=>{ // vetas y ojos de la madera
+      for(let i=0;i<84;i++){
+        const a=r(0,N),b=r(0,N),w=r(.7,5.7),l=r(41,244),g=r(-14,14),v=r(49,193);
+        repetir(a,b,24,l,(x,y)=>{
+          for(const d of [2,0]){
+            c.fillStyle=gris(d?179:v);c.beginPath();c.moveTo(x+d,y);
+            c.bezierCurveTo(x+g+w+d,y+l*.35,x-g+w+d,y+l*.61,x+d,y+l);
+            c.bezierCurveTo(x-g-w+d,y+l*.58,x+g-w+d,y+l*.35,x+d,y);c.fill();
+          }
+        });
+      }
+      for(let j=0;j<7;j++){
+        const w=r(6,13),h=w*r(2,3);
+        repetir(r(0,N),r(0,N),w+2,h,(x,y)=>{
+          for(const s of [1,.81,.53,.34])oval(x,y,w*s,h*s,s===1||s===.53?66:175,.08);
+        });
+      }
+    });
+    canal(2,112,()=>{ // ramilletes, con una cara clara y otra a la sombra
+      for(let i=0;i<156;i++){
+        const a=r(0,6.28),v=r(78,165),s=r(.55,1.25);
+        repetir(r(0,N),r(0,N),60,60,(x,y)=>{
+          for(const giro of [a,a+1.47,a+3.38]){
+            c.save();c.translate(x,y);c.rotate(giro);c.scale(s,s);
+            oval(15,3,19,11,v-41);oval(16,0,18,11,v+9);
+            c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(15,-23,36,0);
+            c.fillStyle=gris(v+53);c.fill();oval(10,0,12,1,v-15);c.restore();
+          }
+        });
+      }
+    });
+  }else{
+    canal(0,126,()=>{ // pasto corto, tréboles y flores pequeñas
+      motas(380,30,12,29);
+      for(let i=0;i<245;i++){
+        const s=r(.48,1.18),v=r(62,108);
+        repetir(r(0,N),r(0,N),30,30,(x,y)=>{
+          oval(x,y,13*s,4*s,v);
+          for(const j of [-1,0,1])oval(x+j*7*s,y-6*s,3*s,(j?8:11)*s,v+65+j*31,j*.79);
+          if(i%11===0){
+            for(let k=0;k<5;k++)oval(x+5*Math.cos(k*1.257),y-12+5*Math.sin(k*1.257),3,3,254);
+            oval(x,y-12,3,3,166);
+          }
+        });
+      }
+    });
+    canal(1,128,()=>{ // granulado de la piedra, la nieve y la pintura
+      motas(280,34,16,26);motas(1250,9,4,45);motas(5600,2.1,1.5,69);
+    });
+    canal(2,0,()=>{ // reflejos que se mueven en el agua
+      for(let i=0;i<92;i++){
+        const w=r(5,32),v=r(85,255);
+        repetir(r(0,N),r(0,N),w+13,10,(x,y)=>{
+          oval(x,y,w,2.1,v,.06);oval(x+9,y+6,w*.41,1.2,v*.75,-.04);
+        });
+      }
+    });
+  }
+  c.putImageData(datos,0,0);
+  const t=new THREE.CanvasTexture(lienzo);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  pinceles.set(tipo,t);
+  return t;
+}
+
+// Proyección local: la veta acompaña al tren y las hojas siguen a las ramas.
+// Se mezclan las proyecciones en las curvas para que no se corte el dibujo.
+function acabado(mat,tipo="pueblo"){
+  const anterior=mat.onBeforeCompile, clave=mat.customProgramCacheKey();
+  const plano=["calle","pasto","pista","piedra"].includes(tipo);
+  const relieve=!plano||tipo==="calle";
+  mat.customProgramCacheKey=()=>clave+"|acabado2:"+tipo;
+  mat.onBeforeCompile=function(sh,motor){
+    anterior.call(this,sh,motor);
+    sh.uniforms.tMancha={value:muestras("mancha")};
+    if(relieve)sh.uniforms.tRelieve={value:muestras("relieve")};
+    const vars="varying vec3 vPincel;"+(plano?"":"varying vec3 vCara;")+"\n";
+    sh.vertexShader=vars+sh.vertexShader.replace("#include <begin_vertex>",
+      "#include <begin_vertex>\nvPincel=position;"+(plano?"":"vCara=normal;")+"\n");
+    let dibujo;
+    if(plano){
+      dibujo=`
+        vec2 sitio=vPincel.${tipo==="pasto"?"xz":"xy"};
+        vec3 golpe=texture2D(tMancha,sitio/5.2).rgb;
+        float tiza=golpe.g-.502;
+        float luzTinta=tiza*.49;
+      `;
+      if(tipo==="calle"||tipo==="pasto")dibujo+=`
+        float verde=smoothstep(.015,.14,base.g-base.r);
+        float mancha=texture2D(tMancha,sitio.yx/14.7).g-.502;
+        luzTinta+=mancha*.48+verde*(golpe.r-.495)*1.14;
+        base+=verde*smoothstep(.82,.98,golpe.r)*vec3(.49,.32,.25);
+        ${tipo==="calle"?`
+        float calle=(1.-verde)*(1.-smoothstep(.56,.79,base.g));
+        luzTinta+=calle*(texture2D(tRelieve,sitio/3.7).r-.49)*.91;
+        `:""}
+      `;
+      if(tipo==="piedra")dibujo+="luzTinta+=texture2D(tMancha,sitio.yx/9.3).g-.502;";
+    }else{
+      dibujo=`
+        vec3 n=abs(vCara);
+        n*=n;n*=n;
+        n/=max(dot(n,vec3(1.)),.0001);
+        vec3 p=vPincel/3.8;
+        vec3 patron=texture2D(tRelieve,p.zy).rgb*n.x+
+                    texture2D(tRelieve,p.zx).rgb*n.y+
+                    texture2D(tRelieve,p.xy).rgb*n.z;
+        float tiza=texture2D(tMancha,p.xy+p.z*vec2(.68,-.56)).g-.502;
+        float luzTinta=tiza*.64;
+        float hojas=max(smoothstep(.0,.08,base.g-max(base.r,base.b)),
+                        smoothstep(.04,.18,base.b-base.g)*smoothstep(.01,.15,base.r-base.g));
+        float madera=smoothstep(.005,.085,base.r-base.g)*(1.-smoothstep(.12,.44,base.g));
+        // Las molduras doradas y la nieve comparten malla con las paredes.
+        float muro=smoothstep(.13,.52,base.g)*smoothstep(.04,.12,base.b)
+                  *(1.-smoothstep(-.04,.04,base.b-base.r));
+        ${tipo==="montes"?"muro*=1.-smoothstep(.37,.48,base.b);":""}
+        float ornamento=mix((patron.r-.49)*muro*.54,(patron.g-.5)*.91,madera);
+        ${tipo==="madera"?"ornamento=(patron.g-.50)*.92;hojas=0.;":""}
+        ${tipo==="hojas"?"hojas=1.;":""}
+        luzTinta+=mix(ornamento,(patron.b-.47)*mix(1.12,.72,smoothstep(.15,.5,base.b)),hojas);
+        base+=vec3(.06,.073,.026)*max(0.,patron.b-.64)*hojas;
+      `;
+    }
+    sh.fragmentShader=vars+"uniform sampler2D tMancha;uniform sampler2D tRelieve;\n"+
+      sh.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
+      {
+        vec3 base=diffuseColor.rgb;
+        ${dibujo}
+        diffuseColor.rgb=base*max(vec3(.46),1.+luzTinta*vec3(1.08,1.,.87));
+      }
+      `);
+  };
+  return mat;
 }
 // ---------- escena ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -436,20 +632,22 @@ for (let i = 0; i < 16; i++) {
   geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
   geo.computeVertexNormals();
   const ground = new THREE.Mesh(geo, new THREE.MeshToonMaterial({ vertexColors: true, gradientMap }));
+  acabado(ground.material,"pasto");
   ground.receiveShadow = true;
   scene.add(ground);
 
   // Bandas turquesas en el mar. Solo cambia un uniforme y no se renderiza la escena dos veces.
   const mar = new THREE.ShaderMaterial({
-    transparent:true, depthWrite:false, uniforms:{reloj:{value:0}, cielo:{value:HORIZON}},
+    transparent:true, depthWrite:false, uniforms:{reloj:{value:0}, cielo:{value:HORIZON}, ondas:{value:muestras("mancha")}},
     vertexShader:`varying vec3 mundo;
       void main(){vec4 p=modelMatrix*vec4(position,1.); mundo=p.xyz; gl_Position=projectionMatrix*viewMatrix*p;}`,
-    fragmentShader:`varying vec3 mundo;uniform float reloj;uniform vec3 cielo;
+    fragmentShader:`varying vec3 mundo;uniform float reloj;uniform vec3 cielo;uniform sampler2D ondas;
       void main(){
         vec2 p=mundo.xz;float d=length(cameraPosition-mundo);
         float r=sin(p.y*.61 + 1.7*sin(p.x*.22+reloj*.66)+reloj*.71);
         float s=sin(p.x*.7+sin(p.y*.54-reloj*.92)+reloj*.48);
         float brillo=smoothstep(1.6,1.91,r+s);
+        brillo+=texture2D(ondas,(p+vec2(r,s)*.55)/13.+reloj*vec2(.021,.027)).b*.78;
         vec3 tinta=mix(vec3(.028,.31,.59),vec3(.062,.56,.67),.53+.3*s+.17*r);
         tinta+=vec3(.33,.36,.28)*brillo*(1.-smoothstep(25.,124.,d));
         gl_FragColor=vec4(mix(tinta,cielo,smoothstep(86.,540.,d)),.92);
@@ -556,8 +754,8 @@ const grassMat = new THREE.ShaderMaterial({
     base: { value: new THREE.Color(0x358447) }, tip: { value: new THREE.Color(0xbadf6c) },
     fogColor: { value: HORIZON }, fogNear: { value: 70 }, fogFar: { value: 560 }, luz: { value: new THREE.Color(1, 1, 1) },
   },
-  vertexShader: `uniform float time; uniform vec2 caminante; uniform float limite; attribute float aRand; varying float vT; varying float vR; varying float vDepth; varying vec2 vW;
-    void main(){ vT = uv.y; vR = aRand;
+  vertexShader: `uniform float time; uniform vec2 caminante; uniform float limite; attribute float aRand; varying float vT; varying float vR; varying float vDepth; varying vec2 vW; varying float vAncho;
+    void main(){ vT = uv.y; vR = aRand; vAncho=uv.x;
       vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
       float w = sin(time * 1.600 + wp.x * 0.350 + wp.z * 0.300) * 0.5 + sin(time * 2.700 + wp.x * 0.900 + aRand * 6.0) * 0.2;
       wp.x += w * vT * vT * 0.280; wp.z += w * vT * vT * 0.140;
@@ -568,8 +766,10 @@ const grassMat = new THREE.ShaderMaterial({
       wp.y -= vT * 1.1 * smoothstep(limite * 0.65, limite, distance(cameraPosition.xz,wp.xz));
       vW = wp.xz; vec4 mv = viewMatrix * wp; vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`,
   fragmentShader: `uniform vec3 base; uniform vec3 tip; uniform vec3 luz; uniform vec3 fogColor; uniform float fogNear; uniform float fogFar;
-    varying float vT; varying float vR; varying float vDepth; varying vec2 vW;
+    varying float vT; varying float vR; varying float vDepth; varying vec2 vW; varying float vAncho;
     void main(){ vec3 c = mix(base, tip, vT * vT);
+      float nervio=1.-smoothstep(.01,.15,abs(vAncho-.47));
+      c*=1.+(.22*nervio+.18*(vAncho-.5))*(1.-smoothstep(3.,12.,vDepth));
       float zona = 0.5 + 0.5 * sin(vW.x * 0.160 + sin(vW.y * 0.130) * 2.0);
       float brisa = sin(vW.x * 0.51 + vW.y * 0.15 + sin(vW.y * 0.44));
       c *= mix(vec3(0.76,0.94,1.14),vec3(1.19,1.03,0.82),zona) * (0.85 + 0.21*vR + 0.074*brisa) * luz; // luz: sigue al clima del lugar (de noche se apaga)
@@ -673,6 +873,8 @@ matPintado.onBeforeCompile = (sh) => {
   sh.vertexShader = "uniform float viento;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n" + MECER);
 };
 const matPiedra = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap });
+acabado(matPintado,"hojas");
+acabado(matPiedra,"piedra");
 function bordeMecido(th) {
   const m = outlineMat(th); m.uniforms.viento = VIENTO;
   m.vertexShader = "uniform float viento;\n" + m.vertexShader.replace("vec3 transformed = position + normalize(normal) * th;", "vec3 transformed = position + normalize(normal) * th;\n" + MECER);
@@ -1343,7 +1545,7 @@ function texturaGLB(file) {
   return MODELOS + file + ".glb?v=atlas2" + (pose ? "&pose="+pose : "");
 }
 const archivo = file => texturaGLB(file + (LIVIANO && CON_LIVIANO.has(file) ? "_m" : ""));
-// en modo liviano toda textura de modelo se achica a 512 al cargarla (KayKit, personajes, monstruos):
+// En liviano reservamos más detalle para el protagonista y sus compañeras.
 // el iPhone 11 pinta de negro lo que ya no le entra en la memoria de video
 function achicarTex(t, max = 512) {
   const im = t && t.image;
@@ -1360,8 +1562,10 @@ function achicarTex(t, max = 512) {
   const cargarGLTF = loader.loadAsync.bind(loader);
   loader.loadAsync = async (url, ...r) => {
     const g = await cargarGLTF(url, ...r);
+    const limite = url === archivo("santino_r") ? 1024 :
+      (url === archivo("kira_tripo") || url === archivo("lola_tripo")) ? 768 : 512;
     g.scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) for (const k of ["map", "emissiveMap"]) if (m[k]) {
-      if (LIVIANO) achicarTex(m[k]);
+      if (LIVIANO) achicarTex(m[k], limite);
       if (m[k].isTexture && url.includes("?v=atlas2")) m[k].anisotropy = Math.max(1, detalle);
     } });
     return g;
@@ -1769,7 +1973,7 @@ function kk(ruta) {
         else if (kkTex.get(kt) !== m.map) { const sobra = m.map; m.map = kkTex.get(kt); if (sobra.image && sobra.image.close) sobra.image.close(); sobra.dispose(); }
       }
       const clave = m.map ? m.map.uuid : m.color.getHexString();
-      if (!kkMat.has(clave)) kkMat.set(clave, new THREE.MeshToonMaterial({ map: m.map || null, color: m.map ? 0xffffff : m.color, gradientMap: gradSuave }));
+      if (!kkMat.has(clave)) kkMat.set(clave, acabado(new THREE.MeshToonMaterial({ map: m.map || null, color: m.map ? 0xffffff : m.color, gradientMap: gradSuave })));
       o.material = kkMat.get(clave); o.castShadow = true; o.receiveShadow = true;
     });
     return s;
@@ -3842,7 +4046,7 @@ for (const hoja of ["bosque_a_j", "bosque_b_j"]) {
   let mat = null;
   g.traverse((o) => {
     if (!o.isMesh) return;
-    mat = mat || new THREE.MeshToonMaterial({ map: o.material.map, gradientMap: gradSuave });
+    mat = mat || acabado(new THREE.MeshToonMaterial({ map: o.material.map, gradientMap: gradSuave }));
     const geo = o.geometry.clone().applyMatrix4(o.matrixWorld); geo.computeBoundingBox();
     const b = geo.boundingBox, h = b.max.y - b.min.y;
     geo.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); geo.scale(1 / h, 1 / h, 1 / h);
@@ -5824,6 +6028,7 @@ const ALDEA = await (async()=>{
     return {ok:false,tick(){}};
   }
   const material=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  acabado(material);
   const casitas=[], reloj=[], nubes=[];
   const puerta=new THREE.Group();puerta.position.copy(CUE);scene.add(puerta);
   colocar("umbral",puerta,0,0,CZ.fin+.42,false);
@@ -5938,6 +6143,7 @@ const BOSQUE=await (async()=>{
   const cerca=new THREE.Group();scene.add(cerca);
   const azar=mulberry32(172), puntos=[], senales=[], coronas=[];
   const color=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x29182e});
+  acabado(color);
   const viva=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x1c1520,emissiveIntensity:.8});
   // Algo de luz propia, del mismo color que cada vértice, conserva las
   // ilustraciones legibles a la sombra sin aplanar sus volúmenes.
@@ -6093,6 +6299,7 @@ const MONTES=await (async()=>{
   try{piezas=(await loader.loadAsync("montes.glb")).scene;}
   catch(e){console.warn("Montañas con puente simple",e)}
   const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x1a1424});
+  acabado(mat,"montes");
   function pieza(id,x,y,z,a=0,padre=grupo){
     const geo=piezas?.getObjectByName(id)?.geometry;
     if(!geo)return;
@@ -6147,6 +6354,7 @@ const MONTES=await (async()=>{
   }
   const tex=new THREE.CanvasTexture(lienzo);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
   const pista=new THREE.Mesh(new THREE.CircleGeometry(24,96),new THREE.MeshLambertMaterial({map:tex}));
+  acabado(pista.material,"pista");
   pista.rotation.x=-Math.PI/2;pista.position.set(142,COTA+.021,-192);pista.receiveShadow=true;grupo.add(pista);
   const rio=new THREE.Group();rio.position.set(127,COTA,-208);rio.rotation.y=.71;grupo.add(rio);
   pieza("salto",0,0,0,0,rio);
@@ -6292,6 +6500,7 @@ const PUEBLO=await (async()=>{
   try{piezas=(await loader.loadAsync("pueblo.glb")).scene;}
   catch(e){console.warn("Pueblo sin edificios",e)}
   const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x201529});
+  acabado(mat);
   function pieza(id,x,z,giro=0,h=0){
     const geo=piezas?.getObjectByName(id)?.geometry;
     if(!geo)return;
@@ -6353,8 +6562,8 @@ const PUEBLO=await (async()=>{
   for(const [x,z] of faroles)col(x,z,.19);
   lote("jacaranda",arboles);lote("banco",bancos);lote("farol",faroles);
   // Una textura para veredas, baldosas, rosetón de la plaza y cruces peatonales.
-  const c=document.createElement("canvas");c.width=c.height=1536;
-  const g=c.getContext("2d");g.translate(768,768);g.scale(16,16);
+  const c=document.createElement("canvas");c.width=c.height=LIVIANO?1536:2048;
+  const g=c.getContext("2d");g.translate(c.width/2,c.height/2);g.scale(c.width/96,c.height/96);
   function punto(x,z,r,color){g.fillStyle=color;g.beginPath();g.arc(x,z,r,0,Math.PI*2);g.fill()}
   function pintar(ps,w,color){
     const curva=new THREE.CatmullRomCurve3(ps.map(([x,z])=>new THREE.Vector3(x,0,z)));
@@ -6389,6 +6598,7 @@ const PUEBLO=await (async()=>{
   }
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
   const piso=new THREE.Mesh(new THREE.PlaneGeometry(96,96),new THREE.MeshLambertMaterial({map:tex,alphaTest:.38}));
+  acabado(piso.material,"calle");
   piso.rotation.x=-Math.PI/2;piso.position.y=.033;piso.receiveShadow=true;raiz.add(piso);
 
   // El tren recorre dos rectas y dos curvas de radio constante. Los vagones conservan su distancia.
@@ -6528,8 +6738,10 @@ const LAGUNA=await (async()=>{
   raiz.position.set(X,AGUA,Z);scene.add(raiz);
   const modelos=(await loader.loadAsync("laguna.glb")).scene;
   const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x1c1520});
+  const veta=acabado(mat.clone(),"madera");
+  acabado(mat);
   function pieza(id,x,h,z,a=0,k=1,padre=raiz){
-    const m=new THREE.Mesh(modelos.getObjectByName(id).geometry,mat);
+    const m=new THREE.Mesh(modelos.getObjectByName(id).geometry,id==="muelle"||id==="baul"||id==="tapa"?veta:mat);
     m.position.set(x,h,z);m.rotation.y=a;m.scale.setScalar(k);m.castShadow=m.receiveShadow=true;padre.add(m);return m;
   }
   function lote(id,datos){
@@ -6549,10 +6761,10 @@ const LAGUNA=await (async()=>{
     raiz.add(m);return m;
   }
   const aguaMat=new THREE.ShaderMaterial({
-    uniforms:{tiempo:{value:0}},
+    uniforms:{tiempo:{value:0},ondas:{value:muestras("mancha")}},
     vertexShader:"varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
     fragmentShader:`
-    varying vec2 p; uniform float tiempo;
+    varying vec2 p; uniform float tiempo; uniform sampler2D ondas;
     void main(){
       float t=tiempo,r=length(p);
       vec2 q=p+vec2(sin(p.y*.85+t),cos(p.x*.63+t*.81))*.33;
@@ -6565,6 +6777,8 @@ const LAGUNA=await (async()=>{
       float espuma=sin(d*5.-t*1.85+.6*sin(p.x+t));
       float chispa=sin(q.x*2.8+t)*cos(q.y*5.8-t)*sin(q.y*3.+q.x*.47+t*.6);
       float k=.67*smoothstep(.76,.96,chispa)+orilla*(.63*smoothstep(.79,.99,espuma)+.22);
+      vec3 reflejo=texture2D(ondas,q.yx/9.+vec2(.017,-.032)*t).rgb;
+      k+=reflejo.b*(.48+.23*sin(t+p.x))+.13*max(0.,reflejo.g-.5);
       gl_FragColor=vec4(mix(agua,vec3(.93,1.,1.),min(k,1.)),1.);
       #include <colorspace_fragment>
     }`
@@ -7604,6 +7818,7 @@ const RECREO=await (async()=>{
   try{piezas=(await loader.loadAsync("recreo.glb")).scene;}
   catch(e){console.warn("Recreo sin adornos",e)}
   const pintura=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x241723});
+  acabado(pintura);
   function pieza(id,x,y,z,ang=0,padre=grupo){
     const geo=piezas?.getObjectByName(id)?.geometry;if(!geo)return;
     const m=new THREE.Mesh(geo,pintura);m.rotation.y=ang;m.position.set(x,y,z);
@@ -7681,6 +7896,7 @@ const RECREO=await (async()=>{
   g.restore();
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
   const sueloPintado=new THREE.Mesh(new THREE.CircleGeometry(19.94,96),new THREE.MeshLambertMaterial({map:tex}));
+  acabado(sueloPintado.material,"pista");
   sueloPintado.rotation.x=-Math.PI/2;sueloPintado.receiveShadow=true;grupo.add(sueloPintado);
   const guias=acto4.chicos.map(c=>{
     const m=new THREE.Mesh(new THREE.RingGeometry(.57,.74,32),new THREE.MeshBasicMaterial({color:[0x1a67c7,0xffc020,0xfa4630][c.i]}));
@@ -8332,8 +8548,9 @@ const DUN = await (async () => {
   // El punto de apoyo de cada rueda no rota. Los dientes y las agujas sí.
   const modelos=(await loader.loadAsync("relojeria.glb")).scene;
   const esmalte=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x191226});
+  const mamposteria=acabado(esmalte.clone());
   function pieza(id,padre,x,y,z,s=1){
-    const m=new THREE.Mesh(modelos.getObjectByName(id).geometry,esmalte);
+    const m=new THREE.Mesh(modelos.getObjectByName(id).geometry,id==="fachada"?mamposteria:esmalte);
     m.scale.setScalar(s);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;padre.add(m);return m;
   }
   const relojes=[],ruedas=[],campanas=[];
@@ -10423,6 +10640,9 @@ const FX = (() => {
 // brillo de borde en los personajes: los despega del fondo
 {
   const borde = (shader) => {
+    // Reducir apenas el desenfoque de los detalles sin desactivar los mipmaps.
+    const dibujo = THREE.ShaderChunk.map_fragment.replace("texture2D( map, vMapUv )","texture2D( map, vMapUv, -0.32 )");
+    shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", dibujo);
     shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>",
       `float bordeLuz = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
        outgoingLight += diffuseColor.rgb * smoothstep(0.6, 0.68, bordeLuz) * 0.3;
@@ -10463,6 +10683,7 @@ const cuevaViva = { halos: [], rayos: [] };
   for (let i = 0; i < 5; i++) x.strokeRect(aX(-3.4), aZ(1.6 - i * 0.9), 30, 28);
   const tPiso = new THREE.CanvasTexture(c); tPiso.colorSpace = THREE.SRGBColorSpace; tPiso.anisotropy = 4;
   const piso = new THREE.Mesh(new THREE.PlaneGeometry(11.4, 36), new THREE.MeshToonMaterial({ map: tPiso, gradientMap }));
+  acabado(piso.material,"piedra");
   piso.rotation.x = -Math.PI / 2; piso.position.set(0, 0.012, -11); piso.receiveShadow = true; g.add(piso);
   // racimos de cristales con halo
   const texHalo = (() => { const k = document.createElement("canvas"); k.width = k.height = 64; const y = k.getContext("2d"); const gr = y.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,.9)"); gr.addColorStop(0.35, "rgba(255,255,255,.35)"); gr.addColorStop(1, "rgba(255,255,255,0)"); y.fillStyle = gr; y.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(k); })();
@@ -11642,6 +11863,7 @@ const CUENTO = (() => {
       for(const [nombre,datos] of [["position",vertices],["color",colores],["normal",normales]])
         geo.setAttribute(nombre,new THREE.Float32BufferAttribute(datos,3));
       const o=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
+      acabado(o.material);
       o.receiveShadow=true; o.castShadow=sombra; padre.add(o);
       return o;
     }
@@ -11845,6 +12067,7 @@ const SENDEROS=(()=>{
     pueblo:[-173,-39,1.72], laguna:[221,-44,-1.35], torre:[acto5.A[0]+3.2,acto5.A[1]+.5,-.55]
   };
   const mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+  acabado(mat);
   loader.loadAsync("hitos.glb").then(({scene:modelos})=>{
     for(const [id,[x,z,angulo]] of Object.entries(posiciones)) {
       const g=modelos.getObjectByName(id); if(!g)continue;
