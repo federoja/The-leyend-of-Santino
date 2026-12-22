@@ -103,6 +103,14 @@ async function correr() {
     const x0 = J.x, z0 = J.z; g.teclas.add("KeyW"); await esperar(1300); g.teclas.delete("KeyW"); await esperar(200);
     const d = Math.hypot(J.x - x0, J.z - z0); return [d > 2, `${d.toFixed(1)} m`];
   });
+  await paso("Camina, corre y rueda con su animación", async () => {
+    await ir(0, 5, 0, -20, 600); J.inmune = 0; await esperar(100); g.teclas.add("KeyW"); await esperar(700); const camina = g.anim();
+    g.teclas.add("ShiftLeft"); await esperar(500); const corre = g.anim();
+    g.teclas.delete("ShiftLeft"); g.teclas.delete("KeyW"); await esperar(500); const quieto = g.anim();
+    J.rueda = 0.45; let vuelta = 0; for (let i = 0; i < 12; i++) { await esperar(30); vuelta = Math.max(vuelta, Math.abs(g.santino.rotation.x)); }
+    await esperar(700); const queda = Math.abs(g.santino.rotation.x);
+    return [camina === "caminar" && corre === "correr" && quieto === "quieto" && vuelta > 1.5 && queda < 0.2, `${camina}, ${corre}, ${quieto}, giró ${vuelta.toFixed(1)}, quedó en ${queda.toFixed(2)}`];
+  });
   await paso("Salta", async () => {
     await ir(0, 5, 0, -20, 600); let alto = 0; g.pulso.salto = true;
     for (let i = 0; i < 20; i++) { await esperar(40); alto = Math.max(alto, J.alto); }
@@ -186,7 +194,7 @@ async function correr() {
     const [a, b] = A.paradas; J.x = a.x - 1.5; J.z = a.z; J.alto = J.vy = J.ex = J.ez = 0; await esperar(300);
     let mal = A.cerca() ? "" : "no ofrece subir", alto = 0;
     A.volar(); const t = performance.now(); await esperar(300);
-    while (A.volando && performance.now() - t < 30000) { alto = Math.max(alto, J.alto); await esperar(100); }
+    while (A.volando && performance.now() - t < 30000) { alto = Math.max(alto, J.alto); if (g.PERRAS_AYUDAN.tranquilo()) mal = "Kira y Lola avisan cosas del piso en pleno vuelo"; await esperar(100); }
     if (!mal && (Math.hypot(J.x - b.x, J.z - b.z) > 4.5 || J.alto > 0.1 || alto < 15 || document.body.classList.contains("volando"))) mal = `quedó en ${J.x.toFixed(0)}, ${J.z.toFixed(0)}, subió ${alto.toFixed(0)}`;
     if (!mal && A.cerca()) mal = "ofrece volver sin haberse alejado";
     claves.forEach((k, i) => (P[k] = antes[i])); P.monedas = mon; J.x = x; J.z = z; J.alto = 0; await esperar(300);
@@ -569,6 +577,46 @@ async function correr() {
     [P.monedas,P.mesas]=antes;
     return [!mal.length&&otraVez&&todos,mal.join(", ")||vistos.size+" juegos en "+CASAS.puertas.length+" casas"];
   });
+  await paso("El botón rojo se vuelve puerta, juega en la mesa y deja salir",async()=>{
+    const {CASAS,MESAS,palanca}=g.bosqueTest,b=document.getElementById("b-ataque"),J=g.J,mal=[];
+    const casa=CASAS.puertas.find(c=>/Pap/.test(c.nombre)),tocar=async()=>{g.pulso.ataque=true;await esperar(350);};
+    await ir(casa.x+.6,casa.z+.9,casa.x,casa.z,60);await esperar(300);
+    if(b.dataset.m!=="puerta")mal.push("afuera dice "+b.dataset.m);
+    if([...document.querySelectorAll("#hud button")].some(x=>/Entrar|Jugar|Salir\s*\[/.test(x.textContent)))mal.push("volvió un botón viejo");
+    await tocar();if(!CASAS.activa)return [false,"no entró; "+mal.join(", ")];
+    const hasta=async(x,y,m,t)=>{Object.assign(palanca,{id:99,x,y});for(let i=0;i<t&&b.dataset.m!==m;i++)await esperar(50);Object.assign(palanca,{id:null,x:0,y:0});await esperar(80);return b.dataset.m===m;};
+    await hasta(0,-1,"nunca",16);
+    if(!await hasta(1,0,"jugar",60))mal.push("sin botón de jugar");
+    else{await tocar();if(!MESAS.activa)mal.push("no abrió la mesa");document.getElementById("visitar").click();await esperar(200);if(MESAS.activa)mal.push("no la dejó");}
+    await hasta(-1,.1,"nunca",16);
+    if(!await hasta(0,1,"salir",60))mal.push("sin botón de salir");else await tocar();
+    if(CASAS.activa){mal.push("no salió");g.pulso.atras=true;await esperar(200);}
+    return [!mal.length,mal.join(", ")||casa.nombre];
+  });
+  await paso("El botón de correr prende y apaga la carrera",async()=>{
+    const {CORRER,palanca}=g.bosqueTest,J=g.J,b=CORRER.el,v=[];
+    const toque=()=>{b.dispatchEvent(new PointerEvent("pointerdown",{pointerId:7,cancelable:true}));b.dispatchEvent(new PointerEvent("pointerup",{pointerId:7}));};
+    CORRER.poner(false);await ir(0,5,0,-20,600);J.energia=1;J.cansado=false;
+    for(let i=0;i<3;i++){Object.assign(palanca,{id:99,x:0,y:-1});await esperar(200);v.push(J.corre);Object.assign(palanca,{id:null,x:0,y:0});toque();}
+    CORRER.poner(false);
+    return [!v[0]&&v[1]&&!v[2],v.join(", ")];
+  });
+  await paso("Los pompones de un borrón se van solos",async()=>{
+    const {flor,flores}=g.bosqueTest;for(let i=0;i<14;i++)flor(g.J.x+3,g.J.z);
+    const hay=flores.length,grupos=flores.map(f=>f.g);await esperar(5200);
+    return [hay===10&&!flores.length&&grupos.every(x=>!x.parent),hay+" → "+flores.length];
+  });
+  await paso("Las imágenes y las voces no se comen la memoria del celular",async()=>{
+    const {imagenFirme,HABLA,cargarVoz,PANTALLA}=g.bosqueTest,mal=[];
+    const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");x.fillStyle="#d04020";x.fillRect(0,0,256,256);
+    const t={source:{data:await createImageBitmap(c)}};imagenFirme(t,false);await esperar(700);
+    const im=t.source.data;
+    if(!(im instanceof HTMLImageElement))mal.push("la imagen sigue siendo frágil");
+    else{x.clearRect(0,0,256,256);x.drawImage(im,0,0);if(x.getImageData(99,99,1,1).data[0]<180)mal.push("la imagen quedó negra");}
+    if(g.audio||HABLA.bufs.size){const l=[...new Set(Object.values(HABLA.mapa))].slice(0,30);for(const a of l)await cargarVoz(a);if(HABLA.bufs.size>24)mal.push(HABLA.bufs.size+" voces abiertas");}
+    if(PANTALLA.perdidas)mal.push("se perdió la pantalla "+PANTALLA.perdidas+" veces");
+    return [!mal.length,mal.join(", ")];
+  });
   await paso("Todas las zonas llegaron completas",async()=>{
     const faltan=g.PORLUGAR.cola.map(e=>e.nombre), sin=g.companeros.filter(n=>!n.userData.modelo).map(n=>n.userData.nombre);
     const jefes=g.JEFE.lista.filter(b=>!b.vela.mats.size).map(b=>b.id);
@@ -747,6 +795,10 @@ async function correr() {
     if(!await esperarT(boton))return [false,"Campana"];
     boton().click();
     return await esperarT(()=>g.estado().dlg&&g.estado().quien==="Martina")&&!boton();
+  });
+  await paso("El adelanto no baja nada de más", async () => {
+    const sobra = Object.entries(window.__ADELANTO).flatMap(([c, l]) => l.split(" ").filter((n) => !window.__PEDIDOS.has(new URL((c ? c + "/" : "") + n, location.href).href)));
+    return [!sobra.length && window.__PEDIDOS.size > 20, sobra.length ? "no se usan: " + sobra.join(", ") : ""];
   });
   await paso("La partida de Santino quedó igual", async () => [localStorage.getItem("santino-aventura-v3") === deSantino && !!localStorage.getItem("santino-prueba"), ""]);
   await paso("Sin errores en toda la prueba", async () => [errores.length === 0, errores.slice(0, 2).join(" | ")]);

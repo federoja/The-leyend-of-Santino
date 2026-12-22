@@ -6,8 +6,7 @@ const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 // celulares con poca memoria (iPhone 11 y anteriores, o ?liviano=1): texturas a 1024 en vez de 2048
 // (las copias _m las arma herramientas/achicar_texturas.py) y calidad baja de arranque
-const LIVIANO = /[?&]liviano=1/.test(location.search) || (navigator.deviceMemory !== undefined && navigator.deviceMemory <= 4) ||
-  ((/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) && devicePixelRatio < 3);
+const LIVIANO = window.__LIVIANO; // se decide en 00-cabeza.html, que ya adelanta los modelos de cada modo
 // En cualquier celular alcanza con 1024: en esa pantalla no se nota y ocupa la cuarta parte.
 const CELU = LIVIANO || (matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600);
 const CON_LIVIANO = new Set(["kira_tripo", "lola_tripo", "bosque_a_j", "bosque_b_j"]);
@@ -28,6 +27,27 @@ function achicarTex(t, max = 512) {
   if (im.close) im.close();
   t.image = c; t.userData.achicada = true; t.needsUpdate = true;
 }
+// Las imágenes de los modelos llegan como ImageBitmap, que vive en la memoria de video: si el teléfono la vacía,
+// se pierden y al volver a subirlas quedan negras (le pasaba a Santino en el iPhone 11). Se guardan como una foto
+// comprimida, que se puede volver a dibujar siempre y ocupa mucho menos.
+const FIRMES = { hechas: new WeakSet(), van: 0, fallas: 0 };
+function imagenFirme(t, alfa) {
+  const fuente = t.source, im = fuente.data;
+  if (!im || !im.width || im.width * im.height < 128 * 128 || im instanceof HTMLImageElement || FIRMES.hechas.has(fuente)) return;
+  FIRMES.hechas.add(fuente); FIRMES.van++;
+  let c = im;
+  if (!(im instanceof HTMLCanvasElement)) {
+    c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+    c.getContext("2d").drawImage(im, 0, 0);
+  }
+  c.toBlob((b) => {
+    if (!b) { FIRMES.van--; FIRMES.fallas++; return; }
+    const foto = new Image();
+    foto.onload = () => { if (fuente.data === im) fuente.data = foto; im.close?.(); c.width = c.height = 0; FIRMES.van--; };
+    foto.onerror = () => { FIRMES.van--; FIRMES.fallas++; };
+    foto.src = URL.createObjectURL(b);
+  }, alfa ? "image/png" : "image/jpeg", 0.93);
+}
 {
   const detalle = Math.min(LIVIANO ? 2 : 4, renderer.capabilities.getMaxAnisotropy());
   const cargarGLTF = loader.loadAsync.bind(loader), adelantos = new Map();
@@ -42,12 +62,13 @@ function achicarTex(t, max = 512) {
       if (LIVIANO) achicarTex(m[k], limite);
       else if (url.startsWith(MODELOS + "asset%20kaykit/")) achicarTex(m[k], 512); // son muestras de colores lisos
       else if (CELU) achicarTex(m[k], 1024);
+      if (CELU) imagenFirme(m[k], m.transparent || m.alphaTest > 0);
       if (m[k].isTexture && url.includes("?v=atlas2")) m[k].anisotropy = Math.max(1, detalle);
     } });
     return g;
   };
 }
-for (const n of ["quieto", "caminar", "correr", "espada"]) loader.adelantar(`${MODELOS}santino_${n}.glb`);
+loader.adelantar(`${MODELOS}santino_quieto.glb`);
 for (const n of ["bosque_a_j", "bosque_b_j"]) loader.adelantar(archivo(n));
 loader.adelantar("aldea.glb");
 for (const p of ["CombatMelee", "MovementAdvanced", "MovementBasic", "General", "Simulation", "UAL"]) fuenteKay(loader, p).catch(() => {});
@@ -163,12 +184,13 @@ function icono(emoji, tam = 0.9) {
 // ---------- animaciones de Santino ----------
 const mixer = new THREE.AnimationMixer(santino.userData.modelo);
 const acciones = {};
+let propias; // clips hechos para este modelo: "quieto" siempre; caminar, correr y espada solo si faltan los de KayKit
 {
   const cadera0 = santino.getObjectByName("Hip");
   const reposo = cadera0.position.clone();
   santino.updateWorldMatrix(true, true);
   const arriba = new THREE.Vector3(0, 1, 0).applyQuaternion(cadera0.parent.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize();
-  for (const nombre of ["quieto", "caminar", "correr", "espada"]) {
+  propias = async (...nombres) => { for (const nombre of nombres) {
     let clip;
     try { clip = (await loader.loadAsync(`${MODELOS}santino_${nombre}.glb`)).animations[0]; } catch (e) { continue; }
     if (!clip) continue;
@@ -189,15 +211,16 @@ const acciones = {};
     }
     if (nombre === "quieto") reposoNatural(santino,clip,"santino");
     acciones[nombre] = mixer.clipAction(clip);
-  }
-  if (acciones.espada) { acciones.espada.setLoop(THREE.LoopOnce, 1); acciones.espada.clampWhenFinished = true; }
+  } if (acciones.espada) { acciones.espada.setLoop(THREE.LoopOnce, 1); acciones.espada.clampWhenFinished = true; } };
+  await propias("quieto");
 }
 // animaciones de KayKit pasadas al esqueleto de Santino (golpes, salto, esquive, festejo...)
 const KAYKIT = [
+  ["caminar", "MovementBasic", "Walking_A", 0], ["correr", "MovementBasic", "Running_B", 0],
   ["golpe1", "CombatMelee", "Melee_1H_Attack_Slice_Diagonal", 1], ["golpe2", "CombatMelee", "Melee_1H_Attack_Slice_Horizontal", 1],
   ["golpe3", "CombatMelee", "Melee_1H_Attack_Jump_Chop", 1], ["giro", "CombatMelee", "Melee_2H_Attack_Spin", 1],
   ["cargar", "CombatMelee", "Melee_Blocking", 0], ["rodar", "MovementAdvanced", "Dodge_Forward", 1],
-  ["saltar", "MovementBasic", "Jump_Idle", 0], ["subir", "MovementBasic", "Jump_Start", 1], ["dolor", "General", "Hit_A", 1],
+  ["saltar", "MovementBasic", "Jump_Idle", 0], ["dolor", "General", "Hit_A", 1],
   ["festejo", "Simulation", "Cheering", 1], ["saludo", "Simulation", "Waving", 1], ["agarrar", "General", "PickUp", 1],
   ["salita", "Simulation", "Sit_Chair_Idle", 0],
   ["acostado", "Simulation", "Lie_Idle", 0, 1], ["levantarse", "Simulation", "Lie_StandUp", 1, 1],
@@ -216,7 +239,7 @@ try {
     if (unaVez) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
   }
   window.__paquetesKay = paquetes;
-} catch (e) { console.warn("sin animaciones de KayKit", e); }
+} catch (e) { console.warn("sin animaciones de KayKit", e); await propias("caminar", "correr", "espada"); }
 let animActual = null;
 // Cada transición parte de los pesos visibles, incluso al frenar en mitad
 // del cambio de paso. Así nunca reaparece de golpe un clip que ya se iba.
@@ -245,10 +268,10 @@ function animar(nombre, deNuevo = false, fundido = 0.16) {
   if (nombre === animActual) { nueva.reset().play(); return; }
   const paso = n => n==="caminar" || n==="correr";
   const anterior = acciones[animActual];
-  // Ambos clips contienen dos zancadas. A mitad del apoyo izquierdo la
-  // caminata está en 0 y la carrera en 0.25 de su duración.
+  // Cada clip es una zancada (un apoyo de cada pie). El pie izquierdo apoya
+  // en 0.12 de la caminata y en 0.22 de la carrera.
   const enlazar=anterior&&paso(animActual)&&paso(nombre);
-  const fase=enlazar ? (anterior.time/anterior.getClip().duration+(nombre==="correr"?.25:.75))%1 : 0;
+  const fase=enlazar ? (anterior.time/anterior.getClip().duration+(nombre==="correr"?.1:.9))%1 : 0;
   const m=mezclaSanti;
   m.tiempo=0;m.duracion=Math.max(.001,fundido);m.capas.length=0;m.paso=enlazar;
   const inicio=nueva.isScheduled()?nueva.getEffectiveWeight():0;
@@ -266,11 +289,11 @@ function aTiempo(nombre, seg) { const a = acciones[nombre]; if (a) a.timeScale =
 let gesto = null, gestoT = 0; // festejo o saludo que Santino hace parado
 // el paso va al ritmo de lo que avanza de verdad, asi los pies no patinan.
 // PASO_NATURAL: metros por segundo que avanza cada clip a velocidad 1, con el paso alargado de HUESOS (medido en el navegador).
-// Hasta ~2 m/s camina; mas rapido trota (con un margen para que no salte de uno al otro con la palanca a medias).
-const PASO_NATURAL = { caminar: 0.3, correr: 1.75 };
+// Camina a paso normal y corre cuando se aprieta correr (con un margen para que no salte de uno al otro).
+const PASO_NATURAL = { caminar: 1.09, correr: 3.5 };
 let trota = false;
 function andar(vel, dt) {
-  trota = J.corre || (trota ? vel > 1.85 : vel > 2.15);
+  trota = J.corre || (trota ? vel > 3.6 : vel > 4.2);
   const nombre = trota ? "correr" : "caminar";
   const arranca = animActual!=="caminar" && animActual!=="correr";
   animar(nombre, false, arranca ? .12 : .18);

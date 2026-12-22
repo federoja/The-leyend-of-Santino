@@ -46,6 +46,12 @@ const elAtaque = document.getElementById("b-ataque");
 alTocar(document.getElementById("b-salto"), () => (pulso.salto = true));
 alTocar(elAtaque, () => (pulso.ataque = true));
 alTocar(document.getElementById("b-escudo"), () => (pulso.rodar = true));
+// Correr: un toque lo prende o lo apaga; si se deja apretado, corre mientras tanto.
+const CORRER = { el: document.getElementById("b-correr"), on: false, desde: 0, antes: false,
+  poner(v) { this.on = v; this.el.classList.toggle("on", v); this.el.setAttribute("aria-pressed", v); if (v) { this.el.classList.remove("titila"); P.corrio = true; } } };
+alTocar(CORRER.el, (e) => { CORRER.antes = CORRER.on; CORRER.desde = performance.now(); CORRER.poner(true); try { CORRER.el.setPointerCapture(e.pointerId); } catch (x) {} });
+CORRER.el.addEventListener("pointerup", () => { if (CORRER.antes || performance.now() - CORRER.desde > 450) CORRER.poner(false); });
+CORRER.el.addEventListener("pointercancel", () => CORRER.poner(false));
 for (const [el, k] of [[document.getElementById("b-salto"), "salto"], [elAtaque, "ataque"]]) {
   el.addEventListener("pointerdown", (e) => { ten[k] = true; try { el.setPointerCapture(e.pointerId); } catch (x) {} });
   for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(ev, () => (ten[k] = false));
@@ -133,7 +139,8 @@ function leerEntrada(dt) {
   if (teclas.has("KeyW") || teclas.has("ArrowUp")) mz += 1;
   if (teclas.has("KeyS") || teclas.has("ArrowDown")) mz -= 1;
   if (teclas.has("ShiftLeft") || teclas.has("ShiftRight")) correr = true;
-  if (palanca.id !== null) { mx = palanca.x; mz = -palanca.y; if (Math.hypot(mx, mz) > 0.88) correr = true; }
+  if (palanca.id !== null) { mx = palanca.x; mz = -palanca.y; }
+  if (CORRER.on) correr = true;
   const gp = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find((g) => g && g.connected);
   if (gp) {
     const zona = (v) => (Math.abs(v) < 0.18 ? 0 : v);

@@ -30,7 +30,7 @@ const KER = (() => {
     body.minijuego #k-salir { display: flex; } body.cine #k-salir { display: none; }
     body.compu #k-salir::after { content: "X"; margin-left: .5em; padding: 0 .35em; border-radius: .3em; background: #fff6dc; color: #4a2a10; }
     /* en cada juego quedan solo los controles que se usan */
-    body[data-ker]:not([data-ker=mancha], [data-ker=escondida]) #b-escudo, body[data-ker]:not([data-ker=escondida]) #perras { display: none !important; }
+    body[data-ker]:not([data-ker=mancha], [data-ker=escondida]) :is(#b-escudo, #b-correr), body[data-ker]:not([data-ker=escondida]) #perras { display: none !important; }
     body[data-ker=escondida] #perras div:first-child { display: none !important; }
     body:is([data-ker=sapo], [data-ker=bolitas], [data-ker=figuritas], [data-ker=payana], [data-ker=elastico], [data-ker=embolsados]) #joy { display: none; }
     body:is([data-ker=sapo], [data-ker=bolitas], [data-ker=figuritas], [data-ker=payana], [data-ker=metegol], [data-ker=barrilete]) #b-salto { display: none; }

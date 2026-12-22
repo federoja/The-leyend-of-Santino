@@ -62,7 +62,7 @@ const GALERIA = (() => {
     #estreno .marco { position:relative; text-align:center; padding:2.6vh 4vw; border-radius:1.2em; background:linear-gradient(#fff6d9,#ffe9b8); border:6px solid #d79849; box-shadow:0 6px 0 #482935,0 10px 30px #0008; }
     #estreno h2 { margin:0 0 1.6vh; font:bold 1.35em Georgia,serif; } #estreno .foto { position:relative; display:block; height:38vh; aspect-ratio:16/9; margin:auto; border-radius:.6em; overflow:hidden; } #estreno .foto img:first-child { width:100%; height:100%; object-fit:cover; }
     #estreno .marco button { margin:2vh .4em 0; min-height:max(54px,13vh); padding:0 1.1em; border-radius:3em; font-weight:800; font-size:1em; border:3px solid #ffdf94; background:linear-gradient(#e8703a,#b8431d); color:#fff; box-shadow:0 4px 0 #432c29; } #estreno .marco button+button { background:linear-gradient(#245a69,#153447); font-size:.85em; }
-    #estreno button.sel { outline:4px solid #137a85; outline-offset:3px; }
+    #estreno button.sel { outline:none; filter:brightness(1.12) drop-shadow(0 0 3px #fff3b0) drop-shadow(0 0 9px #ffc72e); }
     #estreno i { position:absolute; top:-6vh; width:1.6vh; height:2.4vh; border-radius:2px; }
     @media(prefers-reduced-motion:no-preference){ #estreno i { animation:papelito linear infinite; } #estreno .marco { animation:hudFunde .3s ease-out; } @keyframes papelito { to { transform:translateY(112vh) rotate(720deg); } } }
   </style>`);

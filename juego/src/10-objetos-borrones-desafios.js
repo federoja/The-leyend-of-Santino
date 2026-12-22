@@ -92,13 +92,26 @@ const LADRONES = [[32, -70], [54, -80], [31, -90]];
 LADRONES.forEach(([x, z]) => borron(x, z, 0.85, "ladron"));
 // flor que queda donde habia un borron
 const geoFlor = sph(0.16);
+// Los pompones que deja un borrón: saltan, quedan unos segundos y se achican hasta irse.
+const matsFlor = [0xff7fb0, 0xffd84a, 0x9d8cff, 0xffffff].map((color) => new THREE.MeshBasicMaterial({ color }));
+const flores = [];
 function flor(x, z) {
-  const cols = [0xff7fb0, 0xffd84a, 0x9d8cff, 0xffffff];
+  if (flores.length >= 10) scene.remove(flores.shift().g); // nunca más de diez a la vez
+  const g = new THREE.Group(); g.position.set(x, suelo(x, z), z);
   for (let i = 0; i < 5; i++) {
     const a = i / 5 * Math.PI * 2;
-    const m = new THREE.Mesh(geoFlor, new THREE.MeshBasicMaterial({ color: cols[i % cols.length] }));
-    m.position.set(x + Math.cos(a) * 0.35, suelo(x, z) + 0.3, z + Math.sin(a) * 0.35);
-    scene.add(m);
+    const m = new THREE.Mesh(geoFlor, matsFlor[i % matsFlor.length]);
+    m.position.set(Math.cos(a) * 0.35, 0.3, Math.sin(a) * 0.35);
+    g.add(m);
+  }
+  scene.add(g); flores.push({ g, vida: 4 });
+}
+function tickFlores(dt) {
+  for (let i = flores.length - 1; i >= 0; i--) {
+    const f = flores[i]; f.vida -= dt;
+    if (f.vida <= 0) { scene.remove(f.g); flores.splice(i, 1); continue; }
+    f.g.scale.setScalar(Math.max(0.001, Math.min(1, (4 - f.vida) * 5, f.vida)));
+    f.g.position.y += dt * 0.15; f.g.rotation.y += dt * 1.2;
   }
 }
 

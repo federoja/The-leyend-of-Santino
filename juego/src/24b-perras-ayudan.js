@@ -54,7 +54,7 @@ const PERRAS_AYUDAN = (() => {
   }
   let reloj = 0, avisoKira = 0, vecesLola = 0, vecesKira = 0;
   const avisados = new WeakMap();
-  function tranquilo() { return jugando && !cine.activa && !dlg.abierto && !enCueva && !DUN.dentro && !JEFE.activo; }
+  function tranquilo() { return jugando && !cine.activa && !dlg.abierto && !enCueva && !DUN.dentro && !JEFE.activo && !window.__AVION?.volando; }
   function tick(dt, t) {
     pintarHuellas(dt);
     muestra.lola -= dt; muestra.kira -= dt; PL.huele = Math.max(0, (PL.huele || 0) - dt);
@@ -89,5 +89,5 @@ const PERRAS_AYUDAN = (() => {
       }
     }
   }
-  return { tick, rastro, huellas };
+  return { tick, rastro, huellas, tranquilo };
 })();

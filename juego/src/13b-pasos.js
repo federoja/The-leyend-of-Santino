@@ -59,7 +59,7 @@ body.inicia-tutorial #pasitos::before {content:"Tutorial";font-size:clamp(10px,1
   right:max(14px,env(safe-area-inset-right)); top:max(15px,env(safe-area-inset-top));
 }
 #guardando.error { top:42%; left:50%; right:auto; transform:translateX(-50%); background:#772e2d; }
-#hud[data-paso] #vida, #hud[data-paso] #b-escudo, #hud[data-paso] #b-ataque,
+#hud[data-paso] #vida, #hud[data-paso] #b-escudo, #hud[data-paso] #b-correr, #hud[data-paso] #b-ataque,
 #hud[data-paso="0"] #b-salto, #hud[data-paso="0"] #perras, #hud[data-paso="1"] #perras,
 #hud[data-paso="2"] #perras, #hud[data-paso="3"] #perras div+div,
 #hud[data-paso="4"] #perras div:first-child, #hud[data-paso="5"] #perras { display:none!important; }
@@ -78,7 +78,7 @@ body:not(.cine) #hud[data-paso] #pasitos { display:flex; gap:5px; align-items:ce
 }
 </style>`);
 hud.insertAdjacentHTML("beforeend", '<div id="pasitos" role="img">' + '<i></i>'.repeat(6) + '</div>');
-for (const [id, nombre] of Object.entries({"joy":"Caminar","b-salto":"Saltar","b-ataque":"Interactuar","b-escudo":"Rodar"}))
+for (const [id, nombre] of Object.entries({"joy":"Caminar","b-salto":"Saltar","b-ataque":"Interactuar","b-escudo":"Rodar","b-correr":"Correr"}))
   document.getElementById(id).setAttribute("aria-label", nombre);
 elKira.setAttribute("aria-label","Llamar a Kira");
 elLola.setAttribute("aria-label","Llamar a Lola");

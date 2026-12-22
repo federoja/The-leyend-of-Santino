@@ -35,7 +35,7 @@ const MENU = (() => {
   document.getElementById("m-continuar").disabled = !P.intro;
   if (P.intro) { const b = document.getElementById("m-jugar"); b.className = "tabla"; b.innerHTML = "NUEVA<small>DESDE EL PRINCIPIO</small>"; b.dataset.voz = "Empezar una aventura nueva"; }
   const botones = () => [...document.getElementById(pantallas[ahora]).querySelectorAll(".tabla")].filter((b) => !b.disabled);
-  const despertar = () => { if (!audio) try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} if (audio && audio.state === "suspended") audio.resume(); };
+  const despertar = () => { if (!audio) try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} despertarAudio(); };
   function pintarOpciones() {
     for (const b of document.querySelectorAll("[data-op]")) {
       const k = b.dataset.op, si = OP[k];
@@ -179,8 +179,12 @@ function actualizar(dt, t) {
   }
   else if (KER.juego) e = KER.entrada(e, dt, quieto);
   const libre = !dlg.abierto && !pausa && !tienda.abierta;
-  const cerca = libre ? npcCerca() || AVION.cerca() : null;
-  const dibujo = cerca === "kiosco" ? "kiosco" : cerca ? "hablar" : "espada";
+  // El botón rojo se transforma según lo que haya cerca: hablar, comprar o abrir una puerta.
+  // Entre una persona y una puerta gana la que esté más cerca.
+  let cerca = libre ? npcCerca() || AVION.cerca() : null;
+  const entrada = libre ? CASAS.entrada() : Infinity;
+  if (entrada < 3 && (!cerca || (cerca.x !== undefined && entrada < Math.hypot(cerca.x - J.x, cerca.z - J.z)))) cerca = "puerta";
+  const dibujo = cerca === "kiosco" || cerca === "puerta" ? cerca : cerca ? "hablar" : "espada";
   if (elAtaque.dataset.m !== dibujo) { elAtaque.dataset.m = dibujo; elAtaque.textContent = ""; }
   elAtaque.classList.toggle("apagado", !cerca && !P.espada);
 
@@ -261,6 +265,7 @@ function actualizar(dt, t) {
     else if (P.capa && !J.doble) { J.saltoPendiente = 0; J.doble = true; J.vy = 6.3; sonido.salto(); bip(880, 0.12, "sine", 0.06, 0, 1500); FX.anillo(J.x, suelo(J.x, J.z) + J.alto, J.z, 0xffffff, 1.5, 0.3); }
   }
   // con la capa: doble salto y, dejando apretado, planeo
+  CORRER.el.classList.toggle("titila", !P.corrio && libre && e.mag > 0.6 && P.tut);
   J.planea = P.capa && J.doble && e.tenSalto && J.vy < -1.6 && J.alto > 0;
   J.vy -= 19 * dt; if (J.planea) J.vy = Math.max(J.vy, -1.6);
   J.alto += J.vy * dt;
@@ -274,6 +279,7 @@ function actualizar(dt, t) {
   if (pulso.ataque && libre && !enCueva) {
     if (cerca === "kiosco") { if (!P.figuMision && P.espada) MAS.ofrecerAlbum(); else abrirTienda(); }
     else if (cerca === "avion") AVION.volar();
+    else if (cerca === "puerta") CASAS.entrar();
     else if (cerca) conversar(cerca);
     else if (!P.espada) { if (performance.now() > cartelHasta) decir(enCueva ? "Todavía no tenés espada." : "Todavía no tenés espada. Papá te la va a armar."); }
     else if (J.rueda <= 0 && J.giro <= 0) { if (J.ataque <= 0) empezarGolpe(); else J.cola = true; }
@@ -326,7 +332,7 @@ function actualizar(dt, t) {
   else if (J.ataque > 0) { if (!conKay) animar(acciones.espada ? "espada" : "correr"); }
   else if (conKay && J.inmune > 1.3) { if (animActual !== "dolor") { aTiempo("dolor", 0.3); animar("dolor", true, 0.05); } }
   else if (AVION.volando) animar("quieto", false, 0.25);
-  else if (conKay && J.alto > 0.25) { if (J.vy > 0 && animActual !== "saltar") { if (animActual !== "subir") { aTiempo("subir", 0.25); animar("subir", true, 0.08); } } else animar("saltar", false, 0.2); }
+  else if (conKay && (J.alto > 0.25 || (J.alto > 0.04 && J.vy > 0))) animar("saltar", false, 0.1); // las piernas las mueve enElAire (28)
   else if (conKay && J.carga > 0.2) animar("cargar", false, 0.12);
   else if (enCueva && cueva.empuja > 0 && acciones.empujar) {
     gestoT=0; animar("empujar", false, .13);
@@ -473,7 +479,7 @@ function actualizar(dt, t) {
       b.g.scale.set(b.s * (1 + (1 - k) * 0.8), b.s * k, b.s * (1 + (1 - k) * 0.8));
       if (b.muere <= 0) {
         b.muere = -1; b.g.visible = false; b.vuelve = b.s >= 1.4 ? 70 : 45;
-        if (!b.flor) { b.flor = true; flor(b.x, b.z); }
+        flor(b.x, b.z);
         if (b.tipo === "ladron") {
           P.ladron.push(b.idLadron); guardar();
           tirar("pedazo", b.x, b.z, true); tirar("moneda", b.x, b.z);

@@ -45,10 +45,18 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   #joy i { width: calc(var(--k) * 54px); height: calc(var(--k) * 54px); margin: calc(var(--k) * -27px) 0 0 calc(var(--k) * -27px) !important; background: url(hud/palanca_perilla.webp) center / contain no-repeat; box-shadow: none; }
   /* botones */
   .btn { border: 0; box-shadow: none; background-color: transparent; background-position: center; background-size: contain; background-repeat: no-repeat; filter: drop-shadow(0 3px 2px rgba(0,0,0,.35)); }
-  #b-ataque, #b-salto, #b-escudo, #perras div { background-position: center !important; background-size: contain !important; background-repeat: no-repeat !important; background-color: transparent !important; }
+  #b-ataque, #b-salto, #b-escudo, #b-correr, #perras div { background-position: center !important; background-size: contain !important; background-repeat: no-repeat !important; background-color: transparent !important; }
   #b-ataque { right: calc(var(--k) * 46px); bottom: calc(var(--k) * 38px); width: calc(var(--k) * 84px); height: calc(var(--k) * 84px); font-size: 0; background-image: url(hud/bt_espada.webp); background-color: transparent; }
   #b-ataque:active, #b-ataque.ten { background-image: url(hud/bt_espada_on.webp); }
   #b-ataque[data-m=hablar] { background-image: url(hud/bt_hablar.webp); }
+  #b-ataque[data-m=puerta] { background-image: url(hud/bt_puerta.webp); }
+  #b-ataque[data-m=salir] { background-image: url(hud/bt_salir.webp); }
+  #b-ataque[data-m=jugar] { background-image: url(hud/bt_jugar.webp); }
+  #b-ataque[data-m=mirar] { background-image: url(hud/bt_mirar.webp); }
+  #b-ataque[data-m]:not([data-m=espada]) { animation: botonCambia .3s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes botonCambia { from { transform: scale(.6); } }
+  #b-correr { right: calc(var(--k) * 60px); bottom: calc(var(--k) * 128px); width: calc(var(--k) * 56px); height: calc(var(--k) * 56px); font-size: 0; background-image: url(hud/bt_correr.webp); }
+  #b-correr.on { background-image: url(hud/bt_correr_on.webp); filter: drop-shadow(0 0 calc(var(--k) * 7px) #ffe14a); }
   #b-ataque[data-m=kiosco] { background-image: url(hud/bt_kiosco.webp); }
   #b-salto { right: calc(var(--k) * 140px); bottom: calc(var(--k) * 16px); width: calc(var(--k) * 64px); height: calc(var(--k) * 64px); font-size: 0; background-image: url(hud/bt_salto.webp); background-color: transparent; }
   #b-salto:active { background-image: url(hud/bt_salto_on.webp); }

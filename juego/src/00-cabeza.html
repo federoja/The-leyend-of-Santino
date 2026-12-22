@@ -13,6 +13,36 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Santino">
 <meta name="theme-color" content="#2f7fe6">
+<script type="importmap">
+{ "imports": { "three": "../vendor/three-r187/build/three.module.js", "three/addons/": "../vendor/three-r187/examples/jsm/" } }
+</script>
+<script>
+// Adelanto: pide de una vez, apenas abre la página, lo que el juego va a necesitar para arrancar.
+// Sin esto se descubre en tandas, una después de otra. La prueba "El adelanto" avisa si algo de acá ya no se usa.
+window.__LIVIANO = /[?&]liviano=1/.test(location.search) || (navigator.deviceMemory !== undefined && navigator.deviceMemory <= 4) ||
+  ((/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) && devicePixelRatio < 3);
+window.__ADELANTO = {
+  "": "aldea.glb dibujante.glb compas.glb familia.glb insignias.glb",
+  "../vista-previa/modelos/asset kaykit/KayKit_Character_Animations_1.1/Animations/gltf/Rig_Medium": "Rig_Medium_CombatMelee.glb Rig_Medium_Simulation.glb Rig_Medium_General.glb Rig_Medium_MovementAdvanced.glb Rig_Medium_MovementBasic.glb",
+  "../vista-previa/modelos": "santino_r.glb?v=atlas2&pose=3 seno_r.glb?v=atlas2&pose=4 martina_r.glb?v=atlas2 alena_r.glb?v=atlas2&pose=4 chispa_j.glb?v=atlas2 santino_quieto.glb animaciones_ual.glb",
+  "../vista-previa/modelos/asset kaykit/KayKit_ResourceBits_1.0_FREE/Assets/gltf": "Wood_Log_Stack.bin Wood_Planks_Stack_Medium.bin Wood_Planks_Stack_Medium.gltf Wood_Log_Stack.gltf",
+  "../vista-previa/modelos/asset kaykit/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf": "chest_gold.bin chest_gold.gltf",
+  "../vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf": "Rock_1_J_Color1.bin Tree_2_C_Color1.bin Tree_4_A_Color1.bin Rock_3_A_Color1.bin Rock_3_C_Color1.bin Rock_3_C_Color1.gltf Tree_2_C_Color1.gltf Tree_4_A_Color1.gltf Bush_2_A_Color1.gltf Rock_3_A_Color1.gltf Rock_1_J_Color1.gltf Rock_2_A_Color1.gltf Bush_1_A_Color1.gltf Bush_4_A_Color1.gltf Bush_1_A_Color1.bin Rock_2_A_Color1.bin Bush_2_A_Color1.bin Bush_4_A_Color1.bin",
+  "../vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/red": "flag_A_red.bin platform_6x6x1_red.bin diamond_red.bin platform_6x6x1_red.gltf diamond_red.gltf flag_A_red.gltf",
+  "../vista-previa/modelos/asset kaykit/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/neutral": "fence_wood_straight.bin fence_wood_straight.gltf",
+  "../vista-previa/modelos/asset kaykit/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props": "barrel.bin crate_A_big.bin sack.bin sack.gltf barrel.gltf crate_A_big.gltf",
+  "../vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/yellow": "platform_4x4x1_yellow.bin diamond_yellow.bin diamond_yellow.gltf platform_4x4x1_yellow.gltf",
+  "../vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/blue": "platform_4x4x4_blue.bin diamond_blue.bin diamond_blue.gltf platform_4x4x4_blue.gltf",
+  "../vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/green": "platform_4x4x4_green.bin platform_4x4x4_green.gltf"
+};
+window.__ADELANTO["../vista-previa/modelos"] += " kira_tripo§.glb?v=atlas2 lola_tripo§.glb?v=atlas2 bosque_a_j§.glb?v=atlas2 bosque_b_j§.glb?v=atlas2".replaceAll("§", window.__LIVIANO ? "_m" : "");
+{
+  const pedir = (rel, href) => { const l = document.createElement("link"); l.rel = rel; l.href = href; if (rel === "preload") l.as = "fetch"; l.crossOrigin = "anonymous"; document.head.append(l); };
+  for (const m of ["../vendor/three-r187/build/three.core.js", "../vendor/three-r187/build/three.module.js", "../vendor/three-r187/examples/jsm/loaders/GLTFLoader.js", "../vendor/three-r187/examples/jsm/utils/BufferGeometryUtils.js", "../vendor/three-r187/examples/jsm/libs/meshopt_decoder.module.js", "elenco.js?v=detalle6", "../vendor/three-r187/examples/jsm/postprocessing/UnrealBloomPass.js", "../vendor/three-r187/examples/jsm/utils/SkeletonUtils.js", "perritas.js", "../vendor/three-r187/examples/jsm/postprocessing/EffectComposer.js", "../vendor/three-r187/examples/jsm/geometries/RoundedBoxGeometry.js", "../vendor/three-r187/examples/jsm/postprocessing/MaskPass.js", "reanimar.js", "../vendor/three-r187/examples/jsm/postprocessing/Pass.js", "../vendor/three-r187/examples/jsm/postprocessing/RenderPass.js", "../vendor/three-r187/examples/jsm/postprocessing/ShaderPass.js", "../vendor/three-r187/examples/jsm/shaders/LuminosityHighPassShader.js", "../vendor/three-r187/examples/jsm/shaders/CopyShader.js"]) pedir("modulepreload", m);
+  if (/[?&]prueba/.test(location.search)) { const f = window.fetch; window.__PEDIDOS = new Set(); window.fetch = function (u) { window.__PEDIDOS.add(new URL(u.url || u, location.href).href); return f.apply(this, arguments); }; }
+  if (!/[?&](paseo|mision|cine)/.test(location.search)) for (const [carpeta, nombres] of Object.entries(window.__ADELANTO)) for (const n of nombres.split(" ")) pedir("preload", (carpeta ? carpeta + "/" : "") + n);
+}
+</script>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: "Trebuchet MS", "Segoe UI", sans-serif; }
   canvas { display: block; }
@@ -82,12 +112,10 @@
   <div class="btn mini" id="t1">✏️</div>
   <div class="btn mini" id="t2">📏</div>
   <div class="btn mini" id="t3">🔔</div>
+  <div class="btn" id="b-correr"></div>
   <div class="btn" id="b-escudo">🛡️</div>
   <div class="btn" id="b-salto">⤴️</div>
   <div class="btn" id="b-ataque">🗡️</div>
 </div>
 
-<script type="importmap">
-{ "imports": { "three": "../vendor/three-r187/build/three.module.js", "three/addons/": "../vendor/three-r187/examples/jsm/" } }
-</script>
 <script type="module">

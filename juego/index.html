@@ -13,6 +13,36 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Santino">
 <meta name="theme-color" content="#2f7fe6">
+<script type="importmap">
+{ "imports": { "three": "../vendor/three-r187/build/three.module.js", "three/addons/": "../vendor/three-r187/examples/jsm/" } }
+</script>
+<script>
+// Adelanto: pide de una vez, apenas abre la página, lo que el juego va a necesitar para arrancar.
+// Sin esto se descubre en tandas, una después de otra. La prueba "El adelanto" avisa si algo de acá ya no se usa.
+window.__LIVIANO = /[?&]liviano=1/.test(location.search) || (navigator.deviceMemory !== undefined && navigator.deviceMemory <= 4) ||
+  ((/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) && devicePixelRatio < 3);
+window.__ADELANTO = {
+  "": "aldea.glb dibujante.glb compas.glb familia.glb insignias.glb",
+  "../vista-previa/modelos/asset kaykit/KayKit_Character_Animations_1.1/Animations/gltf/Rig_Medium": "Rig_Medium_CombatMelee.glb Rig_Medium_Simulation.glb Rig_Medium_General.glb Rig_Medium_MovementAdvanced.glb Rig_Medium_MovementBasic.glb",
+  "../vista-previa/modelos": "santino_r.glb?v=atlas2&pose=3 seno_r.glb?v=atlas2&pose=4 martina_r.glb?v=atlas2 alena_r.glb?v=atlas2&pose=4 chispa_j.glb?v=atlas2 santino_quieto.glb animaciones_ual.glb",
+  "../vista-previa/modelos/asset kaykit/KayKit_ResourceBits_1.0_FREE/Assets/gltf": "Wood_Log_Stack.bin Wood_Planks_Stack_Medium.bin Wood_Planks_Stack_Medium.gltf Wood_Log_Stack.gltf",
+  "../vista-previa/modelos/asset kaykit/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf": "chest_gold.bin chest_gold.gltf",
+  "../vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf": "Rock_1_J_Color1.bin Tree_2_C_Color1.bin Tree_4_A_Color1.bin Rock_3_A_Color1.bin Rock_3_C_Color1.bin Rock_3_C_Color1.gltf Tree_2_C_Color1.gltf Tree_4_A_Color1.gltf Bush_2_A_Color1.gltf Rock_3_A_Color1.gltf Rock_1_J_Color1.gltf Rock_2_A_Color1.gltf Bush_1_A_Color1.gltf Bush_4_A_Color1.gltf Bush_1_A_Color1.bin Rock_2_A_Color1.bin Bush_2_A_Color1.bin Bush_4_A_Color1.bin",
+  "../vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/red": "flag_A_red.bin platform_6x6x1_red.bin diamond_red.bin platform_6x6x1_red.gltf diamond_red.gltf flag_A_red.gltf",
+  "../vista-previa/modelos/asset kaykit/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/neutral": "fence_wood_straight.bin fence_wood_straight.gltf",
+  "../vista-previa/modelos/asset kaykit/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props": "barrel.bin crate_A_big.bin sack.bin sack.gltf barrel.gltf crate_A_big.gltf",
+  "../vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/yellow": "platform_4x4x1_yellow.bin diamond_yellow.bin diamond_yellow.gltf platform_4x4x1_yellow.gltf",
+  "../vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/blue": "platform_4x4x4_blue.bin diamond_blue.bin diamond_blue.gltf platform_4x4x4_blue.gltf",
+  "../vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/green": "platform_4x4x4_green.bin platform_4x4x4_green.gltf"
+};
+window.__ADELANTO["../vista-previa/modelos"] += " kira_tripo§.glb?v=atlas2 lola_tripo§.glb?v=atlas2 bosque_a_j§.glb?v=atlas2 bosque_b_j§.glb?v=atlas2".replaceAll("§", window.__LIVIANO ? "_m" : "");
+{
+  const pedir = (rel, href) => { const l = document.createElement("link"); l.rel = rel; l.href = href; if (rel === "preload") l.as = "fetch"; l.crossOrigin = "anonymous"; document.head.append(l); };
+  for (const m of ["../vendor/three-r187/build/three.core.js", "../vendor/three-r187/build/three.module.js", "../vendor/three-r187/examples/jsm/loaders/GLTFLoader.js", "../vendor/three-r187/examples/jsm/utils/BufferGeometryUtils.js", "../vendor/three-r187/examples/jsm/libs/meshopt_decoder.module.js", "elenco.js?v=detalle6", "../vendor/three-r187/examples/jsm/postprocessing/UnrealBloomPass.js", "../vendor/three-r187/examples/jsm/utils/SkeletonUtils.js", "perritas.js", "../vendor/three-r187/examples/jsm/postprocessing/EffectComposer.js", "../vendor/three-r187/examples/jsm/geometries/RoundedBoxGeometry.js", "../vendor/three-r187/examples/jsm/postprocessing/MaskPass.js", "reanimar.js", "../vendor/three-r187/examples/jsm/postprocessing/Pass.js", "../vendor/three-r187/examples/jsm/postprocessing/RenderPass.js", "../vendor/three-r187/examples/jsm/postprocessing/ShaderPass.js", "../vendor/three-r187/examples/jsm/shaders/LuminosityHighPassShader.js", "../vendor/three-r187/examples/jsm/shaders/CopyShader.js"]) pedir("modulepreload", m);
+  if (/[?&]prueba/.test(location.search)) { const f = window.fetch; window.__PEDIDOS = new Set(); window.fetch = function (u) { window.__PEDIDOS.add(new URL(u.url || u, location.href).href); return f.apply(this, arguments); }; }
+  if (!/[?&](paseo|mision|cine)/.test(location.search)) for (const [carpeta, nombres] of Object.entries(window.__ADELANTO)) for (const n of nombres.split(" ")) pedir("preload", (carpeta ? carpeta + "/" : "") + n);
+}
+</script>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: "Trebuchet MS", "Segoe UI", sans-serif; }
   canvas { display: block; }
@@ -82,14 +112,12 @@
   <div class="btn mini" id="t1">✏️</div>
   <div class="btn mini" id="t2">📏</div>
   <div class="btn mini" id="t3">🔔</div>
+  <div class="btn" id="b-correr"></div>
   <div class="btn" id="b-escudo">🛡️</div>
   <div class="btn" id="b-salto">⤴️</div>
   <div class="btn" id="b-ataque">🗡️</div>
 </div>
 
-<script type="importmap">
-{ "imports": { "three": "../vendor/three-r187/build/three.module.js", "three/addons/": "../vendor/three-r187/examples/jsm/" } }
-</script>
 <script type="module">
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -1160,6 +1188,10 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   #mapa .rio, #mapa .camino { display: none; }
   #objetivo { white-space: nowrap; }
   #mensaje { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: 46%; background: rgba(255,255,255,.95); color: #3a2c1a; padding: 10px 20px; border-radius: 22px; font-weight: bold; font-size: 17px; text-align: center; box-shadow: 0 4px 0 rgba(0,0,0,.25); opacity: 0; transition: opacity .3s; }
+  /* la misma madera del menú para los botones sueltos: el centro se estira y las puntas talladas no */
+  #video button, #auto-cuento, #saltar, #volver-cuento, #estreno .marco button { color: #fff6dc !important; text-shadow: 0 .07em 0 #5a3414, 0 0 .12em #5a3414; background: none !important; border: 1px solid transparent !important; border-radius: 0 !important; border-image: url(menu/tabla1.webp) 78 104 fill / .95em 1.27em stretch !important; box-shadow: none !important; filter: drop-shadow(0 .12em .16em rgba(40,22,8,.5)); }
+  #video button:active, #auto-cuento:active, #saltar:active, #estreno .marco button:active { filter: brightness(1.2); }
+  #auto-cuento[aria-pressed=true] { color: #ffe27a !important; }
   /* menu principal */
   #inicio { --u: min(1vh, calc(100vw / 177.8)); position: fixed; inset: 0; z-index: 5; overflow: hidden; background: #8fd0f5 url(menu/cierre.webp) center / cover no-repeat; font-family: "Trebuchet MS", sans-serif; transition: opacity .6s; -webkit-user-select: none; user-select: none; }
   #m-escena { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 177.8); height: calc(var(--u) * 100); transform: translate(-50%, -50%); }
@@ -1427,12 +1459,23 @@ const SON = { lista: null, bufs: new Map(), ult: {}, pre: false, baja: 0, calla:
 // música de las escenas (salita, egreso, fin): si tiene algo, manda sobre la del lugar
 let escenaMusica = "";
 fetch("sonidos/lista.json").then((r) => (r.ok ? r.json() : null)).then((l) => { SON.lista = l; }).catch(() => {});
+// Un minuto de música ocupa más de 20 MB una vez abierto: en el celular lo largo se abre con menos muestras
+// (por el parlante no se nota) y el iPhone deja de cortar el sonido por falta de memoria.
+const AHORRA = window.__LIVIANO || matchMedia("(pointer: coarse)").matches;
+async function abrirAudio(datos, hz) {
+  if (AHORRA && hz) try { return await new OfflineAudioContext(1, 1, hz).decodeAudioData(datos.slice(0)); } catch (e) {}
+  return audio.decodeAudioData(datos);
+}
+// El iPhone deja el audio "suspended" o "interrupted" (una llamada, un aviso, un video, la pantalla apagada).
+function despertarAudio() { if (audio && audio.state !== "running" && audio.state !== "closed" && !document.hidden) audio.resume().catch(() => {}); }
+for (const ev of ["pointerdown", "touchend", "keydown"]) addEventListener(ev, despertarAudio, { capture: true, passive: true });
+document.addEventListener("visibilitychange", despertarAudio); addEventListener("pageshow", despertarAudio);
 function bufSon(arch) {
   if (!audio) return null;
   let e = SON.bufs.get(arch);
   if (!e) {
     e = { b: null }; SON.bufs.set(arch, e);
-    fetch("sonidos/" + arch).then((r) => r.arrayBuffer()).then((d) => audio.decodeAudioData(d)).then((b) => { e.b = b; }).catch(() => { e.b = false; });
+    fetch("sonidos/" + arch).then((r) => r.arrayBuffer()).then((d) => abrirAudio(d, /^(mus|amb)_/.test(arch) ? 24000 : 32000)).then((b) => { e.b = b; }).catch(() => { e.b = false; });
   }
   return e.b;
 }
@@ -1485,8 +1528,13 @@ function archivoVoz(texto, quien) {
   const k = claveVoz(texto); return (quien && m[quien + "|" + k]) || m[k] || null;
 }
 function cargarVoz(arch) {
-  if (!HABLA.bufs.has(arch)) HABLA.bufs.set(arch, fetch("voces/" + arch).then((r) => r.arrayBuffer()).then((b) => audio.decodeAudioData(b)).catch(() => null));
-  return HABLA.bufs.get(arch);
+  let v = HABLA.bufs.get(arch);
+  if (v) HABLA.bufs.delete(arch); // vuelve a entrar como la más reciente
+  else v = fetch("voces/" + arch).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => abrirAudio(b, 24000)).catch(() => { HABLA.bufs.delete(arch); return null; });
+  HABLA.bufs.set(arch, v);
+  // Quedan solo las últimas: todas abiertas pasaban los 400 MB.
+  while (HABLA.bufs.size > (AHORRA ? 6 : 24)) HABLA.bufs.delete(HABLA.bufs.keys().next().value);
+  return v;
 }
 function callar() {
   HABLA.turno++; HABLA.grabada = false; HABLA.muestras = null;
@@ -1502,7 +1550,7 @@ function voz(texto, tono = 1.25, ritmo = 0.95, quien = "") {
   cargarVoz(arch).then((buf) => {
     if (turno !== HABLA.turno) return;
     if (!buf || !mezcla()) return vozNavegador(texto, tono, ritmo);
-    if (audio.state === "suspended") audio.resume();
+    despertarAudio();
     const s = audio.createBufferSource(); s.buffer = buf; s.connect(MEZ.voz);
     HABLA.grabada = true; HABLA.muestras = buf.getChannelData(0);
     HABLA.comienzo = audio.currentTime; s.start(HABLA.comienzo);
@@ -1963,8 +2011,7 @@ const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 // celulares con poca memoria (iPhone 11 y anteriores, o ?liviano=1): texturas a 1024 en vez de 2048
 // (las copias _m las arma herramientas/achicar_texturas.py) y calidad baja de arranque
-const LIVIANO = /[?&]liviano=1/.test(location.search) || (navigator.deviceMemory !== undefined && navigator.deviceMemory <= 4) ||
-  ((/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) && devicePixelRatio < 3);
+const LIVIANO = window.__LIVIANO; // se decide en 00-cabeza.html, que ya adelanta los modelos de cada modo
 // En cualquier celular alcanza con 1024: en esa pantalla no se nota y ocupa la cuarta parte.
 const CELU = LIVIANO || (matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600);
 const CON_LIVIANO = new Set(["kira_tripo", "lola_tripo", "bosque_a_j", "bosque_b_j"]);
@@ -1985,6 +2032,27 @@ function achicarTex(t, max = 512) {
   if (im.close) im.close();
   t.image = c; t.userData.achicada = true; t.needsUpdate = true;
 }
+// Las imágenes de los modelos llegan como ImageBitmap, que vive en la memoria de video: si el teléfono la vacía,
+// se pierden y al volver a subirlas quedan negras (le pasaba a Santino en el iPhone 11). Se guardan como una foto
+// comprimida, que se puede volver a dibujar siempre y ocupa mucho menos.
+const FIRMES = { hechas: new WeakSet(), van: 0, fallas: 0 };
+function imagenFirme(t, alfa) {
+  const fuente = t.source, im = fuente.data;
+  if (!im || !im.width || im.width * im.height < 128 * 128 || im instanceof HTMLImageElement || FIRMES.hechas.has(fuente)) return;
+  FIRMES.hechas.add(fuente); FIRMES.van++;
+  let c = im;
+  if (!(im instanceof HTMLCanvasElement)) {
+    c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+    c.getContext("2d").drawImage(im, 0, 0);
+  }
+  c.toBlob((b) => {
+    if (!b) { FIRMES.van--; FIRMES.fallas++; return; }
+    const foto = new Image();
+    foto.onload = () => { if (fuente.data === im) fuente.data = foto; im.close?.(); c.width = c.height = 0; FIRMES.van--; };
+    foto.onerror = () => { FIRMES.van--; FIRMES.fallas++; };
+    foto.src = URL.createObjectURL(b);
+  }, alfa ? "image/png" : "image/jpeg", 0.93);
+}
 {
   const detalle = Math.min(LIVIANO ? 2 : 4, renderer.capabilities.getMaxAnisotropy());
   const cargarGLTF = loader.loadAsync.bind(loader), adelantos = new Map();
@@ -1999,12 +2067,13 @@ function achicarTex(t, max = 512) {
       if (LIVIANO) achicarTex(m[k], limite);
       else if (url.startsWith(MODELOS + "asset%20kaykit/")) achicarTex(m[k], 512); // son muestras de colores lisos
       else if (CELU) achicarTex(m[k], 1024);
+      if (CELU) imagenFirme(m[k], m.transparent || m.alphaTest > 0);
       if (m[k].isTexture && url.includes("?v=atlas2")) m[k].anisotropy = Math.max(1, detalle);
     } });
     return g;
   };
 }
-for (const n of ["quieto", "caminar", "correr", "espada"]) loader.adelantar(`${MODELOS}santino_${n}.glb`);
+loader.adelantar(`${MODELOS}santino_quieto.glb`);
 for (const n of ["bosque_a_j", "bosque_b_j"]) loader.adelantar(archivo(n));
 loader.adelantar("aldea.glb");
 for (const p of ["CombatMelee", "MovementAdvanced", "MovementBasic", "General", "Simulation", "UAL"]) fuenteKay(loader, p).catch(() => {});
@@ -2120,12 +2189,13 @@ function icono(emoji, tam = 0.9) {
 // ---------- animaciones de Santino ----------
 const mixer = new THREE.AnimationMixer(santino.userData.modelo);
 const acciones = {};
+let propias; // clips hechos para este modelo: "quieto" siempre; caminar, correr y espada solo si faltan los de KayKit
 {
   const cadera0 = santino.getObjectByName("Hip");
   const reposo = cadera0.position.clone();
   santino.updateWorldMatrix(true, true);
   const arriba = new THREE.Vector3(0, 1, 0).applyQuaternion(cadera0.parent.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize();
-  for (const nombre of ["quieto", "caminar", "correr", "espada"]) {
+  propias = async (...nombres) => { for (const nombre of nombres) {
     let clip;
     try { clip = (await loader.loadAsync(`${MODELOS}santino_${nombre}.glb`)).animations[0]; } catch (e) { continue; }
     if (!clip) continue;
@@ -2146,15 +2216,16 @@ const acciones = {};
     }
     if (nombre === "quieto") reposoNatural(santino,clip,"santino");
     acciones[nombre] = mixer.clipAction(clip);
-  }
-  if (acciones.espada) { acciones.espada.setLoop(THREE.LoopOnce, 1); acciones.espada.clampWhenFinished = true; }
+  } if (acciones.espada) { acciones.espada.setLoop(THREE.LoopOnce, 1); acciones.espada.clampWhenFinished = true; } };
+  await propias("quieto");
 }
 // animaciones de KayKit pasadas al esqueleto de Santino (golpes, salto, esquive, festejo...)
 const KAYKIT = [
+  ["caminar", "MovementBasic", "Walking_A", 0], ["correr", "MovementBasic", "Running_B", 0],
   ["golpe1", "CombatMelee", "Melee_1H_Attack_Slice_Diagonal", 1], ["golpe2", "CombatMelee", "Melee_1H_Attack_Slice_Horizontal", 1],
   ["golpe3", "CombatMelee", "Melee_1H_Attack_Jump_Chop", 1], ["giro", "CombatMelee", "Melee_2H_Attack_Spin", 1],
   ["cargar", "CombatMelee", "Melee_Blocking", 0], ["rodar", "MovementAdvanced", "Dodge_Forward", 1],
-  ["saltar", "MovementBasic", "Jump_Idle", 0], ["subir", "MovementBasic", "Jump_Start", 1], ["dolor", "General", "Hit_A", 1],
+  ["saltar", "MovementBasic", "Jump_Idle", 0], ["dolor", "General", "Hit_A", 1],
   ["festejo", "Simulation", "Cheering", 1], ["saludo", "Simulation", "Waving", 1], ["agarrar", "General", "PickUp", 1],
   ["salita", "Simulation", "Sit_Chair_Idle", 0],
   ["acostado", "Simulation", "Lie_Idle", 0, 1], ["levantarse", "Simulation", "Lie_StandUp", 1, 1],
@@ -2173,7 +2244,7 @@ try {
     if (unaVez) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
   }
   window.__paquetesKay = paquetes;
-} catch (e) { console.warn("sin animaciones de KayKit", e); }
+} catch (e) { console.warn("sin animaciones de KayKit", e); await propias("caminar", "correr", "espada"); }
 let animActual = null;
 // Cada transición parte de los pesos visibles, incluso al frenar en mitad
 // del cambio de paso. Así nunca reaparece de golpe un clip que ya se iba.
@@ -2202,10 +2273,10 @@ function animar(nombre, deNuevo = false, fundido = 0.16) {
   if (nombre === animActual) { nueva.reset().play(); return; }
   const paso = n => n==="caminar" || n==="correr";
   const anterior = acciones[animActual];
-  // Ambos clips contienen dos zancadas. A mitad del apoyo izquierdo la
-  // caminata está en 0 y la carrera en 0.25 de su duración.
+  // Cada clip es una zancada (un apoyo de cada pie). El pie izquierdo apoya
+  // en 0.12 de la caminata y en 0.22 de la carrera.
   const enlazar=anterior&&paso(animActual)&&paso(nombre);
-  const fase=enlazar ? (anterior.time/anterior.getClip().duration+(nombre==="correr"?.25:.75))%1 : 0;
+  const fase=enlazar ? (anterior.time/anterior.getClip().duration+(nombre==="correr"?.1:.9))%1 : 0;
   const m=mezclaSanti;
   m.tiempo=0;m.duracion=Math.max(.001,fundido);m.capas.length=0;m.paso=enlazar;
   const inicio=nueva.isScheduled()?nueva.getEffectiveWeight():0;
@@ -2223,11 +2294,11 @@ function aTiempo(nombre, seg) { const a = acciones[nombre]; if (a) a.timeScale =
 let gesto = null, gestoT = 0; // festejo o saludo que Santino hace parado
 // el paso va al ritmo de lo que avanza de verdad, asi los pies no patinan.
 // PASO_NATURAL: metros por segundo que avanza cada clip a velocidad 1, con el paso alargado de HUESOS (medido en el navegador).
-// Hasta ~2 m/s camina; mas rapido trota (con un margen para que no salte de uno al otro con la palanca a medias).
-const PASO_NATURAL = { caminar: 0.3, correr: 1.75 };
+// Camina a paso normal y corre cuando se aprieta correr (con un margen para que no salte de uno al otro).
+const PASO_NATURAL = { caminar: 1.09, correr: 3.5 };
 let trota = false;
 function andar(vel, dt) {
-  trota = J.corre || (trota ? vel > 1.85 : vel > 2.15);
+  trota = J.corre || (trota ? vel > 3.6 : vel > 4.2);
   const nombre = trota ? "correr" : "caminar";
   const arranca = animActual!=="caminar" && animActual!=="correr";
   animar(nombre, false, arranca ? .12 : .18);
@@ -2604,6 +2675,12 @@ const elAtaque = document.getElementById("b-ataque");
 alTocar(document.getElementById("b-salto"), () => (pulso.salto = true));
 alTocar(elAtaque, () => (pulso.ataque = true));
 alTocar(document.getElementById("b-escudo"), () => (pulso.rodar = true));
+// Correr: un toque lo prende o lo apaga; si se deja apretado, corre mientras tanto.
+const CORRER = { el: document.getElementById("b-correr"), on: false, desde: 0, antes: false,
+  poner(v) { this.on = v; this.el.classList.toggle("on", v); this.el.setAttribute("aria-pressed", v); if (v) { this.el.classList.remove("titila"); P.corrio = true; } } };
+alTocar(CORRER.el, (e) => { CORRER.antes = CORRER.on; CORRER.desde = performance.now(); CORRER.poner(true); try { CORRER.el.setPointerCapture(e.pointerId); } catch (x) {} });
+CORRER.el.addEventListener("pointerup", () => { if (CORRER.antes || performance.now() - CORRER.desde > 450) CORRER.poner(false); });
+CORRER.el.addEventListener("pointercancel", () => CORRER.poner(false));
 for (const [el, k] of [[document.getElementById("b-salto"), "salto"], [elAtaque, "ataque"]]) {
   el.addEventListener("pointerdown", (e) => { ten[k] = true; try { el.setPointerCapture(e.pointerId); } catch (x) {} });
   for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(ev, () => (ten[k] = false));
@@ -2691,7 +2768,8 @@ function leerEntrada(dt) {
   if (teclas.has("KeyW") || teclas.has("ArrowUp")) mz += 1;
   if (teclas.has("KeyS") || teclas.has("ArrowDown")) mz -= 1;
   if (teclas.has("ShiftLeft") || teclas.has("ShiftRight")) correr = true;
-  if (palanca.id !== null) { mx = palanca.x; mz = -palanca.y; if (Math.hypot(mx, mz) > 0.88) correr = true; }
+  if (palanca.id !== null) { mx = palanca.x; mz = -palanca.y; }
+  if (CORRER.on) correr = true;
   const gp = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find((g) => g && g.connected);
   if (gp) {
     const zona = (v) => (Math.abs(v) < 0.18 ? 0 : v);
@@ -2814,13 +2892,26 @@ const LADRONES = [[32, -70], [54, -80], [31, -90]];
 LADRONES.forEach(([x, z]) => borron(x, z, 0.85, "ladron"));
 // flor que queda donde habia un borron
 const geoFlor = sph(0.16);
+// Los pompones que deja un borrón: saltan, quedan unos segundos y se achican hasta irse.
+const matsFlor = [0xff7fb0, 0xffd84a, 0x9d8cff, 0xffffff].map((color) => new THREE.MeshBasicMaterial({ color }));
+const flores = [];
 function flor(x, z) {
-  const cols = [0xff7fb0, 0xffd84a, 0x9d8cff, 0xffffff];
+  if (flores.length >= 10) scene.remove(flores.shift().g); // nunca más de diez a la vez
+  const g = new THREE.Group(); g.position.set(x, suelo(x, z), z);
   for (let i = 0; i < 5; i++) {
     const a = i / 5 * Math.PI * 2;
-    const m = new THREE.Mesh(geoFlor, new THREE.MeshBasicMaterial({ color: cols[i % cols.length] }));
-    m.position.set(x + Math.cos(a) * 0.35, suelo(x, z) + 0.3, z + Math.sin(a) * 0.35);
-    scene.add(m);
+    const m = new THREE.Mesh(geoFlor, matsFlor[i % matsFlor.length]);
+    m.position.set(Math.cos(a) * 0.35, 0.3, Math.sin(a) * 0.35);
+    g.add(m);
+  }
+  scene.add(g); flores.push({ g, vida: 4 });
+}
+function tickFlores(dt) {
+  for (let i = flores.length - 1; i >= 0; i--) {
+    const f = flores[i]; f.vida -= dt;
+    if (f.vida <= 0) { scene.remove(f.g); flores.splice(i, 1); continue; }
+    f.g.scale.setScalar(Math.max(0.001, Math.min(1, (4 - f.vida) * 5, f.vida)));
+    f.g.position.y += dt * 0.15; f.g.rotation.y += dt * 1.2;
   }
 }
 
@@ -4257,7 +4348,7 @@ body.inicia-tutorial #pasitos::before {content:"Tutorial";font-size:clamp(10px,1
   right:max(14px,env(safe-area-inset-right)); top:max(15px,env(safe-area-inset-top));
 }
 #guardando.error { top:42%; left:50%; right:auto; transform:translateX(-50%); background:#772e2d; }
-#hud[data-paso] #vida, #hud[data-paso] #b-escudo, #hud[data-paso] #b-ataque,
+#hud[data-paso] #vida, #hud[data-paso] #b-escudo, #hud[data-paso] #b-correr, #hud[data-paso] #b-ataque,
 #hud[data-paso="0"] #b-salto, #hud[data-paso="0"] #perras, #hud[data-paso="1"] #perras,
 #hud[data-paso="2"] #perras, #hud[data-paso="3"] #perras div+div,
 #hud[data-paso="4"] #perras div:first-child, #hud[data-paso="5"] #perras { display:none!important; }
@@ -4276,7 +4367,7 @@ body:not(.cine) #hud[data-paso] #pasitos { display:flex; gap:5px; align-items:ce
 }
 </style>`);
 hud.insertAdjacentHTML("beforeend", '<div id="pasitos" role="img">' + '<i></i>'.repeat(6) + '</div>');
-for (const [id, nombre] of Object.entries({"joy":"Caminar","b-salto":"Saltar","b-ataque":"Interactuar","b-escudo":"Rodar"}))
+for (const [id, nombre] of Object.entries({"joy":"Caminar","b-salto":"Saltar","b-ataque":"Interactuar","b-escudo":"Rodar","b-correr":"Correr"}))
   document.getElementById(id).setAttribute("aria-label", nombre);
 elKira.setAttribute("aria-label","Llamar a Kira");
 elLola.setAttribute("aria-label","Llamar a Lola");
@@ -5856,10 +5947,18 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   #joy i { width: calc(var(--k) * 54px); height: calc(var(--k) * 54px); margin: calc(var(--k) * -27px) 0 0 calc(var(--k) * -27px) !important; background: url(hud/palanca_perilla.webp) center / contain no-repeat; box-shadow: none; }
   /* botones */
   .btn { border: 0; box-shadow: none; background-color: transparent; background-position: center; background-size: contain; background-repeat: no-repeat; filter: drop-shadow(0 3px 2px rgba(0,0,0,.35)); }
-  #b-ataque, #b-salto, #b-escudo, #perras div { background-position: center !important; background-size: contain !important; background-repeat: no-repeat !important; background-color: transparent !important; }
+  #b-ataque, #b-salto, #b-escudo, #b-correr, #perras div { background-position: center !important; background-size: contain !important; background-repeat: no-repeat !important; background-color: transparent !important; }
   #b-ataque { right: calc(var(--k) * 46px); bottom: calc(var(--k) * 38px); width: calc(var(--k) * 84px); height: calc(var(--k) * 84px); font-size: 0; background-image: url(hud/bt_espada.webp); background-color: transparent; }
   #b-ataque:active, #b-ataque.ten { background-image: url(hud/bt_espada_on.webp); }
   #b-ataque[data-m=hablar] { background-image: url(hud/bt_hablar.webp); }
+  #b-ataque[data-m=puerta] { background-image: url(hud/bt_puerta.webp); }
+  #b-ataque[data-m=salir] { background-image: url(hud/bt_salir.webp); }
+  #b-ataque[data-m=jugar] { background-image: url(hud/bt_jugar.webp); }
+  #b-ataque[data-m=mirar] { background-image: url(hud/bt_mirar.webp); }
+  #b-ataque[data-m]:not([data-m=espada]) { animation: botonCambia .3s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes botonCambia { from { transform: scale(.6); } }
+  #b-correr { right: calc(var(--k) * 60px); bottom: calc(var(--k) * 128px); width: calc(var(--k) * 56px); height: calc(var(--k) * 56px); font-size: 0; background-image: url(hud/bt_correr.webp); }
+  #b-correr.on { background-image: url(hud/bt_correr_on.webp); filter: drop-shadow(0 0 calc(var(--k) * 7px) #ffe14a); }
   #b-ataque[data-m=kiosco] { background-image: url(hud/bt_kiosco.webp); }
   #b-salto { right: calc(var(--k) * 140px); bottom: calc(var(--k) * 16px); width: calc(var(--k) * 64px); height: calc(var(--k) * 64px); font-size: 0; background-image: url(hud/bt_salto.webp); background-color: transparent; }
   #b-salto:active { background-image: url(hud/bt_salto_on.webp); }
@@ -7852,7 +7951,7 @@ const KER = (() => {
     body.minijuego #k-salir { display: flex; } body.cine #k-salir { display: none; }
     body.compu #k-salir::after { content: "X"; margin-left: .5em; padding: 0 .35em; border-radius: .3em; background: #fff6dc; color: #4a2a10; }
     /* en cada juego quedan solo los controles que se usan */
-    body[data-ker]:not([data-ker=mancha], [data-ker=escondida]) #b-escudo, body[data-ker]:not([data-ker=escondida]) #perras { display: none !important; }
+    body[data-ker]:not([data-ker=mancha], [data-ker=escondida]) :is(#b-escudo, #b-correr), body[data-ker]:not([data-ker=escondida]) #perras { display: none !important; }
     body[data-ker=escondida] #perras div:first-child { display: none !important; }
     body:is([data-ker=sapo], [data-ker=bolitas], [data-ker=figuritas], [data-ker=payana], [data-ker=elastico], [data-ker=embolsados]) #joy { display: none; }
     body:is([data-ker=sapo], [data-ker=bolitas], [data-ker=figuritas], [data-ker=payana], [data-ker=metegol], [data-ker=barrilete]) #b-salto { display: none; }
@@ -9684,9 +9783,9 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   body:not(.cine) #dialogo { box-sizing: border-box; bottom: calc(var(--k) * 6px + env(safe-area-inset-bottom)); left: 27.5%; transform: none; width: min(47%, calc(var(--k) * 520px)); font-size: calc(var(--k) * 15px); } /* abajo, entre la palanca y los botones */
   #b-ayuda { left: calc(var(--k) * 44px); top: calc(var(--k) * 206px); width: calc(var(--k) * 48px); height: calc(var(--k) * 48px); background: url(hud/ret_chispa.webp) center / contain no-repeat; border: 0; box-shadow: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
   /* en la compu, cada boton muestra su tecla */
-  body.compu #perras div::before, body.compu #b-ataque::before, body.compu #b-salto::before, body.compu #b-escudo::before { position: absolute; left: 50%; top: calc(var(--k) * -7px); transform: translateX(-50%); padding: 0 calc(var(--k) * 6px); border-radius: calc(var(--k) * 6px); background: #fff6dc; border: 1px solid #7a5a2c; color: #4a2a10; font: bold calc(var(--k) * 12px)/calc(var(--k) * 17px) "Trebuchet MS", sans-serif; white-space: nowrap; pointer-events: none; }
+  body.compu #perras div::before, body.compu #b-ataque::before, body.compu #b-salto::before, body.compu #b-escudo::before, body.compu #b-correr::before { position: absolute; left: 50%; top: calc(var(--k) * -7px); transform: translateX(-50%); padding: 0 calc(var(--k) * 6px); border-radius: calc(var(--k) * 6px); background: #fff6dc; border: 1px solid #7a5a2c; color: #4a2a10; font: bold calc(var(--k) * 12px)/calc(var(--k) * 17px) "Trebuchet MS", sans-serif; white-space: nowrap; pointer-events: none; }
   body.compu #perras div::before { content: "Q"; } body.compu #perras div + div::before { content: "E"; }
-  body.compu #b-ataque::before { content: "Click"; } body.compu #b-salto::before { content: "Espacio"; } body.compu #b-escudo::before { content: "C"; }
+  body.compu #b-ataque::before { content: "Click"; } body.compu #b-salto::before { content: "Espacio"; } body.compu #b-escudo::before { content: "C"; } body.compu #b-correr::before { content: "Shift"; }
   #b-ayuda::after { content: "?"; position: absolute; right: calc(var(--k) * -4px); bottom: calc(var(--k) * -4px); width: calc(var(--k) * 20px); height: calc(var(--k) * 20px); border-radius: 50%; background: #3f7fd9; color: #fff; font: bold calc(var(--k) * 14px)/calc(var(--k) * 20px) "Trebuchet MS", sans-serif; text-align: center; border: 2px solid #fff; }
 </style>`);
 document.getElementById("hud").insertAdjacentHTML("beforeend", `<div class="btn" id="b-ayuda"></div>`);
@@ -10164,7 +10263,7 @@ const PERRAS_AYUDAN = (() => {
   }
   let reloj = 0, avisoKira = 0, vecesLola = 0, vecesKira = 0;
   const avisados = new WeakMap();
-  function tranquilo() { return jugando && !cine.activa && !dlg.abierto && !enCueva && !DUN.dentro && !JEFE.activo; }
+  function tranquilo() { return jugando && !cine.activa && !dlg.abierto && !enCueva && !DUN.dentro && !JEFE.activo && !window.__AVION?.volando; }
   function tick(dt, t) {
     pintarHuellas(dt);
     muestra.lola -= dt; muestra.kira -= dt; PL.huele = Math.max(0, (PL.huele || 0) - dt);
@@ -10199,7 +10298,7 @@ const PERRAS_AYUDAN = (() => {
       }
     }
   }
-  return { tick, rastro, huellas };
+  return { tick, rastro, huellas, tranquilo };
 })();
 // --- musica: una melodia suave distinta en cada lugar (se arma sola con notas, sin archivos)
 const MUSICA = (() => {
@@ -10365,6 +10464,26 @@ function tickPunto(t) {
   recordarLugar();
 }
 addEventListener("pagehide", () => recordarLugar(true));
+// Las caras del botón rojo se bajan antes de hacer falta, para que no parpadee al cambiar.
+const CARAS_BOTON = ["hablar", "kiosco", "puerta", "salir", "jugar", "mirar", "correr_on"].map((n) => Object.assign(new Image(), { src: `hud/bt_${n}.webp` }));
+// Si el teléfono se queda sin memoria de video, borra lo dibujado: se guarda la partida, se baja la calidad
+// y se sigue. Si en cinco segundos no vuelve solo, un cartel de madera ofrece seguir desde el último lugar.
+const PANTALLA = { perdidas: 0, reloj: 0 };
+renderer.domElement.addEventListener("webglcontextlost", (e) => {
+  e.preventDefault(); PANTALLA.perdidas++;
+  try { recordarLugar(true); guardar(); } catch (x) {}
+  clearTimeout(PANTALLA.reloj);
+  PANTALLA.reloj = setTimeout(() => {
+    if (document.getElementById("sin-pantalla")) return;
+    document.body.insertAdjacentHTML("beforeend", `<div id="sin-pantalla" style="position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:#2b1a10e6">
+      <button style="border:0;background:url(hud/placa_madera2.webp) center/100% 100% no-repeat;color:#fff3d6;font:bold 24px 'Trebuchet MS',sans-serif;padding:26px 60px">Tocá para seguir</button></div>`);
+    document.querySelector("#sin-pantalla button").onclick = () => location.reload();
+  }, 5000);
+});
+renderer.domElement.addEventListener("webglcontextrestored", () => {
+  clearTimeout(PANTALLA.reloj); document.getElementById("sin-pantalla")?.remove();
+  if (OP.calidad === "auto" && calidad.nivel < 2) ponerCalidad(calidad.nivel + 1);
+});
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden || PRUEBA) return;
   soltarControles();
@@ -10591,7 +10710,7 @@ const MENU = (() => {
   document.getElementById("m-continuar").disabled = !P.intro;
   if (P.intro) { const b = document.getElementById("m-jugar"); b.className = "tabla"; b.innerHTML = "NUEVA<small>DESDE EL PRINCIPIO</small>"; b.dataset.voz = "Empezar una aventura nueva"; }
   const botones = () => [...document.getElementById(pantallas[ahora]).querySelectorAll(".tabla")].filter((b) => !b.disabled);
-  const despertar = () => { if (!audio) try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} if (audio && audio.state === "suspended") audio.resume(); };
+  const despertar = () => { if (!audio) try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} despertarAudio(); };
   function pintarOpciones() {
     for (const b of document.querySelectorAll("[data-op]")) {
       const k = b.dataset.op, si = OP[k];
@@ -10735,8 +10854,12 @@ function actualizar(dt, t) {
   }
   else if (KER.juego) e = KER.entrada(e, dt, quieto);
   const libre = !dlg.abierto && !pausa && !tienda.abierta;
-  const cerca = libre ? npcCerca() || AVION.cerca() : null;
-  const dibujo = cerca === "kiosco" ? "kiosco" : cerca ? "hablar" : "espada";
+  // El botón rojo se transforma según lo que haya cerca: hablar, comprar o abrir una puerta.
+  // Entre una persona y una puerta gana la que esté más cerca.
+  let cerca = libre ? npcCerca() || AVION.cerca() : null;
+  const entrada = libre ? CASAS.entrada() : Infinity;
+  if (entrada < 3 && (!cerca || (cerca.x !== undefined && entrada < Math.hypot(cerca.x - J.x, cerca.z - J.z)))) cerca = "puerta";
+  const dibujo = cerca === "kiosco" || cerca === "puerta" ? cerca : cerca ? "hablar" : "espada";
   if (elAtaque.dataset.m !== dibujo) { elAtaque.dataset.m = dibujo; elAtaque.textContent = ""; }
   elAtaque.classList.toggle("apagado", !cerca && !P.espada);
 
@@ -10817,6 +10940,7 @@ function actualizar(dt, t) {
     else if (P.capa && !J.doble) { J.saltoPendiente = 0; J.doble = true; J.vy = 6.3; sonido.salto(); bip(880, 0.12, "sine", 0.06, 0, 1500); FX.anillo(J.x, suelo(J.x, J.z) + J.alto, J.z, 0xffffff, 1.5, 0.3); }
   }
   // con la capa: doble salto y, dejando apretado, planeo
+  CORRER.el.classList.toggle("titila", !P.corrio && libre && e.mag > 0.6 && P.tut);
   J.planea = P.capa && J.doble && e.tenSalto && J.vy < -1.6 && J.alto > 0;
   J.vy -= 19 * dt; if (J.planea) J.vy = Math.max(J.vy, -1.6);
   J.alto += J.vy * dt;
@@ -10830,6 +10954,7 @@ function actualizar(dt, t) {
   if (pulso.ataque && libre && !enCueva) {
     if (cerca === "kiosco") { if (!P.figuMision && P.espada) MAS.ofrecerAlbum(); else abrirTienda(); }
     else if (cerca === "avion") AVION.volar();
+    else if (cerca === "puerta") CASAS.entrar();
     else if (cerca) conversar(cerca);
     else if (!P.espada) { if (performance.now() > cartelHasta) decir(enCueva ? "Todavía no tenés espada." : "Todavía no tenés espada. Papá te la va a armar."); }
     else if (J.rueda <= 0 && J.giro <= 0) { if (J.ataque <= 0) empezarGolpe(); else J.cola = true; }
@@ -10882,7 +11007,7 @@ function actualizar(dt, t) {
   else if (J.ataque > 0) { if (!conKay) animar(acciones.espada ? "espada" : "correr"); }
   else if (conKay && J.inmune > 1.3) { if (animActual !== "dolor") { aTiempo("dolor", 0.3); animar("dolor", true, 0.05); } }
   else if (AVION.volando) animar("quieto", false, 0.25);
-  else if (conKay && J.alto > 0.25) { if (J.vy > 0 && animActual !== "saltar") { if (animActual !== "subir") { aTiempo("subir", 0.25); animar("subir", true, 0.08); } } else animar("saltar", false, 0.2); }
+  else if (conKay && (J.alto > 0.25 || (J.alto > 0.04 && J.vy > 0))) animar("saltar", false, 0.1); // las piernas las mueve enElAire (28)
   else if (conKay && J.carga > 0.2) animar("cargar", false, 0.12);
   else if (enCueva && cueva.empuja > 0 && acciones.empujar) {
     gestoT=0; animar("empujar", false, .13);
@@ -11029,7 +11154,7 @@ function actualizar(dt, t) {
       b.g.scale.set(b.s * (1 + (1 - k) * 0.8), b.s * k, b.s * (1 + (1 - k) * 0.8));
       if (b.muere <= 0) {
         b.muere = -1; b.g.visible = false; b.vuelve = b.s >= 1.4 ? 70 : 45;
-        if (!b.flor) { b.flor = true; flor(b.x, b.z); }
+        flor(b.x, b.z);
         if (b.tipo === "ladron") {
           P.ladron.push(b.idLadron); guardar();
           tirar("pedazo", b.x, b.z, true); tirar("moneda", b.x, b.z);
@@ -13315,22 +13440,25 @@ const CASAS=(()=>{
   PUEBLO.casas.forEach(([x,z,a],i)=>puerta("vecino"+i,vecinos[i],PC[0]+x,PC[1]+z,a,4,temas[i]));
   const estilos=document.createElement("style");
   estilos.textContent=`
-    #hud.visitaCasa > :not(#joy,#b-pausa,#visitar,#mirarCasa,#rotuloCasa,#mesaTexto){display:none!important}
-    #visitar,#mirarCasa,#rotuloCasa{position:absolute;z-index:7;color:#fff7d4;background:#263451ee;
-      font:bold clamp(13px,3.45vh,20px) "Trebuchet MS",sans-serif;border:2px solid #ffe5a3;border-radius:18px;
-      box-shadow:0 3px 0 #1b223a66;padding:9px 16px;pointer-events:auto;touch-action:manipulation}
-    #visitar{bottom:12%;left:50%;transform:translateX(-50%);max-width:45%;background:#176d64}
-    #mirarCasa{right:5%;bottom:13%;background:#a64432}
-    #rotuloCasa{top:3%;left:50%;transform:translateX(-50%);max-width:66%;text-align:center;pointer-events:none}
-    #hud.visitaCasa #visitar{bottom:4%}
-    #visitar[hidden],#mirarCasa[hidden],#rotuloCasa[hidden]{display:none!important}
+    #hud.visitaCasa > :not(#joy,#b-pausa,#b-ataque,#b-correr,#visitar,#rotuloCasa,#mesaTexto),#hud.enMesa #b-correr,
+    #hud.visitaCasa #b-ataque:not([data-m=jugar],[data-m=mirar],[data-m=salir]){display:none!important}
+    #hud.visitaCasa #b-ataque{filter:none;opacity:1}
+    body.compu #hud.visitaCasa #b-ataque::before{content:"Enter"}
+    #visitar{position:absolute;z-index:7;left:max(3%,env(safe-area-inset-left));bottom:calc(var(--k)*14px);width:calc(var(--k)*64px);height:calc(var(--k)*64px);
+      border:0;padding:0;background:url(hud/bt_volver.webp) center/contain no-repeat;pointer-events:auto;touch-action:manipulation}
+    #visitar:active{transform:scale(.9)}
+    #rotuloCasa{position:absolute;z-index:7;top:calc(var(--k)*8px);left:50%;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:47%;text-align:center;pointer-events:none;
+      color:#4a2a10;font:bold calc(var(--k)*15px) "Trebuchet MS",sans-serif;padding:calc(var(--k)*4px) calc(var(--k)*6px);filter:drop-shadow(0 2px 2px #0004);
+      border:solid transparent;border-width:calc(var(--k)*8px) calc(var(--k)*36px);border-image:url(hud/cartel_objetivo.webp) 26 120 fill/calc(var(--k)*8px) calc(var(--k)*36px) stretch}
+    #visitar[hidden],#rotuloCasa[hidden]{display:none!important}
     #veloCasa{position:fixed;inset:0;pointer-events:none;background:#162341;z-index:60;opacity:0}
   `;
   document.head.append(estilos);
   function control(id,tag="button"){
     const el=document.createElement(tag);el.id=id;el.hidden=true;hud.append(el);return el;
   }
-  const boton=control("visitar"),mirar=control("mirarCasa"),titulo=control("rotuloCasa","div");
+  const boton=control("visitar"),titulo=control("rotuloCasa","div");boton.setAttribute("aria-label","Dejar el juego");
+  const accion=m=>{if(elAtaque.dataset.m!==m){elAtaque.dataset.m=m;elAtaque.textContent="";}};
   const velo=document.createElement("div");velo.id="veloCasa";document.body.append(velo);
   const sala=new THREE.Scene(),vista=new THREE.PerspectiveCamera(44,2,.05,50);
   sala.background=new THREE.Color(0x30304d);
@@ -13349,6 +13477,15 @@ const CASAS=(()=>{
   const paleta=[0xd65042,0x247399,0xda932c,0x278571,0x9861b3,0xda6086];
   let adentro=null,candidata=null,objetos,adorno,llamador,invita=0,interes=null,detalle=0,anterior;
   const topes=[],pistas=[];
+  // Felpudo con una flecha: muestra la salida. El botón de salir aparece en todo el borde de adelante.
+  {
+    const l=lotePaisaje(),c=(...a)=>l.pieza(cubo,...a);
+    c(0x713e34,0,.014,2.78,1.7,.02,.86);c(0xda932c,0,.02,2.78,1.56,.02,.72);
+    c(0xffedbb,0,.03,2.69,.13,.02,.36);
+    for(const s of [-1,1])c(0xffedbb,.115*s,.031,2.9,.13,.02,.36,0,-.8*s);
+    l.armar(sala,false,null);
+  }
+  let recien=0;
   const manchas=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({
     color:0x4d2632,transparent:true,opacity:.17,depthWrite:false}),24);
   manchas.frustumCulled=false;sala.add(manchas);
@@ -13536,10 +13673,12 @@ const CASAS=(()=>{
     return puertas.find(p=>Math.hypot(p.x-J.x,p.z-J.z)<2.32);
   }
   function anunciar(){
-    const puerta=cerca();
-    if(puerta===candidata)return;
-    candidata=puerta;boton.hidden=!puerta;
-    if(puerta)boton.textContent="Entrar · "+puerta.nombre+(MESAS.hecha(puerta)?" ⭐":"")+"  [R]";
+    candidata=cerca();
+  }
+  // Distancia a la puerta que se puede abrir (Infinity si no hay). Con un borrón persiguiendo queda la espada.
+  function entrada(){
+    if(!candidata||borrones.some(b=>!b.dormido&&b.muere===0&&b.alerta&&Math.hypot(b.x-J.x,b.z-J.z)<7))return Infinity;
+    return Math.hypot(candidata.x-J.x,candidata.z-J.z);
   }
   function visitar(){
     if(PAUSA.abierta)return;
@@ -13549,7 +13688,7 @@ const CASAS=(()=>{
       scene.add(santino);
       santino.position.copy(anterior.pos);santino.rotation.copy(anterior.rot);
       santino.scale.copy(anterior.escala);santino.visible=anterior.visible;Object.assign(cam,anterior.cam);
-      adentro=null;candidata=null;titulo.hidden=mirar.hidden=boton.hidden=true;
+      adentro=null;candidata=null;titulo.hidden=boton.hidden=true;
       hud.classList.remove("visitaCasa");
       soltarControles();animar("quieto");fundir();
       return;
@@ -13559,11 +13698,11 @@ const CASAS=(()=>{
     HUESOS.restaurar();soltarControles();
     anterior={pos:santino.position.clone(),rot:santino.rotation.clone(),escala:santino.scale.clone(),visible:santino.visible,
       cam:{yaw:cam.yaw,pitch:cam.pitch,libre:cam.libre}};
-    adentro=c;interes=null;detalle=0;
+    adentro=c;interes=null;detalle=0;recien=1.4;
     hud.classList.add("visitaCasa");
     sala.add(santino);santino.visible=true;santino.position.set(0,.04,2.43);santino.rotation.set(0,Math.PI,0);
     santino.scale.setScalar(1);animar("quieto");
-    titulo.textContent=c.nombre;boton.textContent="Salir  [R]";titulo.hidden=boton.hidden=false;
+    titulo.textContent=c.nombre;titulo.hidden=false;boton.hidden=true;accion("");
     fundir();
     // Una estrella salta sobre la mesa hasta que se juega por primera vez.
     if(!llamador){llamador=new THREE.Group();estrellaSobre(llamador);sala.add(llamador);}
@@ -13577,8 +13716,8 @@ const CASAS=(()=>{
     m.position.z=-.035;g.add(m);
   }
   function jugar(){
-    adorno.visible=llamador.visible=false;mirar.hidden=true;boton.textContent="Dejar  [R]";
-    MESAS.abrir(adentro,sala,()=>{adorno.visible=true;llamador.visible=!MESAS.hecha(adentro);boton.textContent="Salir  [R]";titulo.textContent=adentro.nombre;detalle=invita=0;});
+    adorno.visible=llamador.visible=false;accion("");boton.hidden=false;
+    MESAS.abrir(adentro,sala,()=>{adorno.visible=true;llamador.visible=!MESAS.hecha(adentro);boton.hidden=true;titulo.textContent=adentro.nombre;detalle=invita=0;});
   }
   function observar(){
     if(!interes||!adentro||PAUSA.abierta||MESAS.activa)return;
@@ -13603,7 +13742,7 @@ const CASAS=(()=>{
     }
     return mejor;
   }
-  boton.onclick=visitar;mirar.onclick=observar;
+  boton.onclick=visitar;
   addEventListener("keydown",e=>{
     if(e.code==="KeyR"&&!e.repeat&&(adentro||candidata)){e.preventDefault();visitar();}
   });
@@ -13617,6 +13756,7 @@ const CASAS=(()=>{
       sombra.position.set(santino.position.x,.067,santino.position.z);encuadrar();if(MESAS.activa)MESAS.camara(vista);
       renderer.render(sala,vista);return;
     }
+    if(pulso.ataque&&!interes&&elAtaque.dataset.m==="salir"){sinPulsos();visitar();return;}
     if(pulso.ataque||pulso.salto)observar();
     sinPulsos();
     if(MESAS.activa)return;
@@ -13633,12 +13773,13 @@ const CASAS=(()=>{
     const mov=Math.hypot(pos.x-dx,pos.z-dz)/Math.max(.001,dt);
     if(mov>.15){
       animar(mov>3?"correr":"caminar",false,.14);
-      acciones[animActual].timeScale=mov>3?2.12:2.8;
+      acciones[animActual].timeScale=Math.min(3.2,Math.max(.65,mov/(PASO_NATURAL[animActual]||1)/santino.scale.y));
       detalle=0;
     }else if(detalle<=2.8)animar("quieto");
     detalle=Math.max(0,detalle-dt);
     interes=pistas.find(o=>Math.hypot(pos.x-o.x,pos.z-o.z)<1.66);
-    mirar.hidden=!interes;if(interes)mirar.textContent=interes.mesa?"¡Jugar!":"Mirar";
+    if(pos.z<1.9)recien=0;else recien=Math.max(0,recien-dt);
+    accion(interes?interes.mesa?"jugar":"mirar":pos.z>2.05&&!recien?"salir":"");
     invita=Math.max(0,invita-dt);llamador.position.set(3.2,2.25+Math.abs(Math.sin(t*3))*.16,0);llamador.rotation.y=t*2;
     if(!detalle&&!invita&&titulo.textContent!==adentro.nombre)titulo.textContent=adentro.nombre;
     const cara=retratosVivos.get("santino");
@@ -13653,8 +13794,9 @@ const CASAS=(()=>{
     vista.position.set(pos.x*.64,4.39,6.93+pos.z*.62);
     vista.lookAt(pos.x*.64,.94,pos.z*.62-.57);
   }
-  mirar.textContent="Mirar";
-  return {anunciar,tick,puertas,despejar,encuadre,get activa(){return !!adentro},get nombre(){return adentro?.nombre},
+  return {entrada,
+    // Al terminar el cuadro: si no, lo que queda de "actualizar" vuelve a poner a Santino en el mundo.
+    entrar:()=>queueMicrotask(()=>{if(!adentro&&candidata)visitar();}),anunciar,tick,puertas,despejar,encuadre,get activa(){return !!adentro},get nombre(){return adentro?.nombre},
     foto:(camara=vista)=>renderer.render(sala,camara)};
 })();
 // Juegos cortos sobre la mesa de cada casa. No se pierden: el que se equivoca prueba de nuevo y recibe una pista.
@@ -13670,11 +13812,11 @@ const MESAS=(()=>{
   const cartel=document.createElement("div");cartel.id="mesaTexto";cartel.hidden=true;hud.append(cartel);
   const estilo=document.createElement("style");
   estilo.textContent=`
-    #mesaTexto{position:absolute;z-index:7;top:3%;left:50%;transform:translateX(-50%);width:max-content;max-width:45%;text-align:center;color:#46291c;background:#fff3d6;
-      border:3px solid #c98146;border-radius:20px;padding:8px 20px;font:bold clamp(16px,5vh,30px) "Trebuchet MS",sans-serif;box-shadow:0 4px 0 #1b223a55;pointer-events:none}
+    #mesaTexto{position:absolute;z-index:7;top:3%;left:50%;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:47%;text-align:center;color:#4a2a10;
+      border:solid transparent;border-width:calc(var(--k)*8px) calc(var(--k)*36px);border-image:url(hud/cartel_objetivo.webp) 26 120 fill/calc(var(--k)*8px) calc(var(--k)*36px) stretch;
+      padding:calc(var(--k)*4px) calc(var(--k)*8px);font:bold clamp(16px,5vh,30px) "Trebuchet MS",sans-serif;filter:drop-shadow(0 2px 2px #0004);pointer-events:none}
     #mesaTexto[hidden]{display:none!important}
-    #hud.enMesa #joy,#hud.enMesa #mirarCasa,#hud.enMesa #rotuloCasa{display:none!important}
-    #hud.visitaCasa.enMesa #visitar{left:3%;bottom:4%;transform:none}
+    #hud.enMesa #joy,#hud.enMesa #b-ataque,#hud.enMesa #rotuloCasa{display:none!important}
   `;
   document.head.append(estilo);
 
@@ -14499,7 +14641,7 @@ const GALERIA = (() => {
     #estreno .marco { position:relative; text-align:center; padding:2.6vh 4vw; border-radius:1.2em; background:linear-gradient(#fff6d9,#ffe9b8); border:6px solid #d79849; box-shadow:0 6px 0 #482935,0 10px 30px #0008; }
     #estreno h2 { margin:0 0 1.6vh; font:bold 1.35em Georgia,serif; } #estreno .foto { position:relative; display:block; height:38vh; aspect-ratio:16/9; margin:auto; border-radius:.6em; overflow:hidden; } #estreno .foto img:first-child { width:100%; height:100%; object-fit:cover; }
     #estreno .marco button { margin:2vh .4em 0; min-height:max(54px,13vh); padding:0 1.1em; border-radius:3em; font-weight:800; font-size:1em; border:3px solid #ffdf94; background:linear-gradient(#e8703a,#b8431d); color:#fff; box-shadow:0 4px 0 #432c29; } #estreno .marco button+button { background:linear-gradient(#245a69,#153447); font-size:.85em; }
-    #estreno button.sel { outline:4px solid #137a85; outline-offset:3px; }
+    #estreno button.sel { outline:none; filter:brightness(1.12) drop-shadow(0 0 3px #fff3b0) drop-shadow(0 0 9px #ffc72e); }
     #estreno i { position:absolute; top:-6vh; width:1.6vh; height:2.4vh; border-radius:2px; }
     @media(prefers-reduced-motion:no-preference){ #estreno i { animation:papelito linear infinite; } #estreno .marco { animation:hudFunde .3s ease-out; } @keyframes papelito { to { transform:translateY(112vh) rotate(720deg); } } }
   </style>`);
@@ -14647,7 +14789,7 @@ const HUESOS = (() => {
   // El mezclador omite canales constantes. Restaurar TODOS los huesos
   // retocados evita que un gesto se acumule incluso al quedar quieto.
   const cuerpo=santino.userData.modelo;
-  const postura=["Head","Spine02","L_Upperarm","R_Upperarm","L_Thigh","R_Thigh","L_Calf","R_Calf","L_Foot","R_Foot"]
+  const postura=["Head","Spine01","Spine02","L_Forearm","R_Forearm","L_Upperarm","R_Upperarm","L_Thigh","R_Thigh","L_Calf","R_Calf","L_Foot","R_Foot"]
     .map(k=>de(santino)[k]).filter(Boolean).map(h=>[h,new THREE.Quaternion()]);
   let baseY=0,aplicada=false;
   S.contacto=0;S.impacto=0;S.torsion=0;
@@ -14688,6 +14830,38 @@ const HUESOS = (() => {
     const q0 = hueso && hueso.userData.q0; if (!q0) return;
     qa.copy(q0).invert().multiply(hueso.quaternion); qi.identity().slerp(qa, k);
     hueso.quaternion.copy(q0).multiply(qi);
+  }
+  // Rodada: se hace una bolita y da una vuelta entera alrededor de la panza, sin despegarse del piso.
+  const adelante=new THREE.Vector3();
+  function rodada(h,k){
+    const f=THREE.MathUtils.smoothstep(k,0,.2)*(1-THREE.MathUtils.smoothstep(k,.78,1)), ang=Math.PI*2*THREE.MathUtils.smoothstep(k,.03,.97), alto=.5-.13*f+.24*Math.sin(ang/2)**2;
+    for(const l of ["L","R"]){
+      girar(santino,h[l+"_Thigh"],1,0,0,-1.75*f);girar(santino,h[l+"_Calf"],1,0,0,2*f);girar(santino,h[l+"_Foot"],1,0,0,.3*f);
+      girar(santino,h[l+"_Upperarm"],1,0,0,-.75*f);girar(santino,h[l+"_Forearm"],1,0,0,-.7*f);
+    }
+    girar(santino,h.Spine01,1,0,0,.3*f);girar(santino,h.Spine02,1,0,0,.35*f);girar(santino,h.Head,1,0,0,.4*f);
+    santino.rotation.set(ang,santino.rotation.y,0,"YXZ");
+    adelante.set(Math.sin(santino.rotation.y),0,Math.cos(santino.rotation.y));
+    santino.position.y+=alto-.5*Math.cos(ang);santino.position.addScaledVector(adelante,-.5*Math.sin(ang));
+  }
+  // Espadazos 1 y 2: el cuerpo toma envión, gira con la espada y da un paso; después vuelve.
+  function espadazo(h,k){
+    const s=THREE.MathUtils.smoothstep, envion=s(k,0,.09)*(1-s(k,.09,.17)), corte=s(k,.1,.2)*(1-s(k,.24,J.durAtq)), g=J.combo===1?1.25:1;
+    const y=apoyo(h), giro=(.5*corte-.36*envion)*g;
+    girar(santino,h.R_Thigh,1,0,0,-.42*corte);girar(santino,h.R_Calf,1,0,0,.34*corte);
+    girar(santino,h.L_Thigh,1,0,0,.3*corte);girar(santino,h.L_Calf,1,0,0,.16*corte);
+    cuerpo.position.y+=THREE.MathUtils.clamp(y-apoyo(h),-.06,.02);
+    girar(santino,h.Spine01,0,1,0,giro*.5);girar(santino,h.Spine02,0,1,0,giro*.7);girar(santino,h.Spine02,1,0,0,.16*corte-.1*envion);
+    girar(santino,h.Head,0,1,0,-giro*.95);
+  }
+  // Salto: una rodilla arriba al subir, piernas que buscan el piso al bajar y estiradas para atrás al planear.
+  function enElAire(h,a){
+    const sube=THREE.MathUtils.smoothstep(J.vy,-4.5,2)*a*(1-S.planea), baja=THREE.MathUtils.smoothstep(-J.vy,1.5,6)*a*(1-S.planea), planea=S.planea*a;
+    girar(santino,h.L_Thigh,1,0,0,-1.3*sube-.62*baja+.45*planea);girar(santino,h.L_Calf,1,0,0,1.45*sube+.4*baja+.35*planea);
+    girar(santino,h.R_Thigh,1,0,0,.5*sube-.3*baja+.62*planea);girar(santino,h.R_Calf,1,0,0,.95*sube+.5*baja+.2*planea);
+    girar(santino,h.L_Foot,1,0,0,.25*sube);girar(santino,h.R_Foot,1,0,0,.4*sube+.4*planea);
+    girar(santino,h.L_Upperarm,0,0,1,.1*sube);girar(santino,h.R_Upperarm,0,0,1,-.1*sube);
+    girar(santino,h.Spine02,1,0,0,-.1*sube+.1*baja);
   }
   const ejeEsp = new THREE.Vector3(1, 0, 0), qEsp = new THREE.Quaternion();
   // Los chicos: elige la animacion segun lo que estan haciendo y suma los giros que pide el juego (cabeza, brazos al dibujar o levantar la mano)
@@ -14786,7 +14960,7 @@ const HUESOS = (() => {
       // acompaña la curva sin arrastrar la cámara ni las colisiones.
       const clip=acciones[animActual];
       const fase=anda ? clip.time/clip.getClip().duration : 0;
-      const vaiven=anda ? Math.sin(fase*4*Math.PI)*(animActual==="correr"?-.105:.067) : 0;
+      const vaiven=anda&&!acciones.golpe1 ? Math.sin(fase*4*Math.PI)*(animActual==="correr"?-.105:.067) : 0; // los clips de KayKit ya mueven el torso
       S.torsion+=(vaiven-S.torsion)*(1-Math.exp(-27*dt));
       girar(santino,h.Spine02,0,1,0,S.torsion);
       girar(santino,h.Head,0,1,0,-S.torsion*.78-S.rolido*S.zancada*.63);
@@ -14798,7 +14972,11 @@ const HUESOS = (() => {
       }
       santino.scale.set(1 - S.estira * 0.5, 1 + S.estira, 1 - S.estira * 0.5);
       const a = S.aire;
-      if (a > 0.01 && J.ataque <= 0 && !acciones.saltar) {
+      S.planea=(S.planea||0)+((J.planea?1:0)-(S.planea||0))*k(9);
+      if(acciones.golpe1&&J.rueda>0)rodada(h,1-J.rueda/.45);
+      else if(acciones.golpe1&&J.ataque>0&&J.combo<2)espadazo(h,J.durAtq-J.ataque);
+      else if(a>.01&&J.ataque<=0&&J.giro<=0&&acciones.saltar)enElAire(h,a);
+      else if (a > 0.01 && J.ataque <= 0 && !acciones.saltar) {
         girar(santino, h.L_Thigh, 1, 0, 0, -1.0 * a); girar(santino, h.L_Calf, 1, 0, 0, 1.25 * a);
         girar(santino, h.R_Thigh, 1, 0, 0, 0.45 * a); girar(santino, h.R_Calf, 1, 0, 0, 0.6 * a);
         girar(santino, h.L_Upperarm, 0, 0, 1, 1.1 * a); girar(santino, h.R_Upperarm, 0, 0, 1, -0.25 * a);
@@ -15019,7 +15197,7 @@ for (const k of perras) { k.p.position.set(k.x, suelo(k.x, k.z), k.z); k.p.rotat
 animar("quieto");
 camera.position.set(J.x, suelo(J.x, J.z) + 3, J.z + 6);
 const calidad = { nivel: 0, n: 0, suma: 0, ms: 0, rapidas: 0, espera: 2 };
-window.__juego = { PORLUGAR, MOLDES, elegirCalidad: (v) => elegirCalidad(v), HABLA, SON, tocarSon: (i, v) => tocarSon(i, v), get escenaMusica() { return escenaMusica; }, set escenaMusica(v) { escenaMusica = v; }, get audio() { return audio; }, get amb() { return SENTIR; }, voz: (...a) => voz(...a), archivoVoz: (t, q) => archivoVoz(t, q), get NIVELES() { return NIVELES; }, DIST, MUNDO, SENTIR, MEZ, CAMS, CUERPO_PERRA, CAPA, PERRAS_AYUDAN, LUZ, FX, AMBIENTES, roboNumeros, finNumeros, soltarNumeros, caeTrompo, finValle, abrirPorton, abrirCandados, VALLE, PUENTES_TIERRA, acto3, acto4, acto5, aplicarActos2, KER, DUN, hablarConMartina, presentarGarabato, lluviaDeEstrellas, tormenta, premioLapiz, puenteRoto, entrarCueva, CHISPA, ayuda, destino, textoAyuda, cueva, animar: (n) => animar(n, true), toma, viaje, MAS, DUN, JEFE, KER, PAUSA, mostrarPremio, hablar, pintarEstrellas, MENU, OP, SECRETOS, MUSICA, abrirSecreto, enParque, bloqueAlto, PASO2, aguaEn, TIERRAS, AMBIENTES, J, cam, borrones, estrellas, pulso, teclas, acciones, NPC, santino, kira, lola, espada, escudo, P, AMIGOS, sueltos, arbustos, manzanos, maderas, piedras,
+window.__juego = { anim: () => animActual, PORLUGAR, MOLDES, elegirCalidad: (v) => elegirCalidad(v), HABLA, SON, tocarSon: (i, v) => tocarSon(i, v), get escenaMusica() { return escenaMusica; }, set escenaMusica(v) { escenaMusica = v; }, get audio() { return audio; }, get amb() { return SENTIR; }, voz: (...a) => voz(...a), archivoVoz: (t, q) => archivoVoz(t, q), get NIVELES() { return NIVELES; }, DIST, MUNDO, SENTIR, MEZ, CAMS, CUERPO_PERRA, CAPA, PERRAS_AYUDAN, LUZ, FX, AMBIENTES, roboNumeros, finNumeros, soltarNumeros, caeTrompo, finValle, abrirPorton, abrirCandados, VALLE, PUENTES_TIERRA, acto3, acto4, acto5, aplicarActos2, KER, DUN, hablarConMartina, presentarGarabato, lluviaDeEstrellas, tormenta, premioLapiz, puenteRoto, entrarCueva, CHISPA, ayuda, destino, textoAyuda, cueva, animar: (n) => animar(n, true), toma, viaje, MAS, DUN, JEFE, KER, PAUSA, mostrarPremio, hablar, pintarEstrellas, MENU, OP, SECRETOS, MUSICA, abrirSecreto, enParque, bloqueAlto, PASO2, aguaEn, TIERRAS, AMBIENTES, J, cam, borrones, estrellas, pulso, teclas, acciones, NPC, santino, kira, lola, espada, escudo, P, AMIGOS, sueltos, arbustos, manzanos, maderas, piedras,
   perras, tienda, LUG, golpear, herir, tintas, especialKira, especialLola, ten, acto2, acto3, acto4, acto5, finalTorre, aplicarActos2, PISOS, suelo, tormenta, lluviaDeEstrellas, presentar, ZONAS, nube, estado2: () => zonaActual, hT, pathX, colisiones, HUESOS, NENES, kiosquero: () => kiosquero, calidad, FX, renderer, scene, camera, cueva, CUE, CZ, salirCueva, entrarCueva, enCueva: () => enCueva, cine, dib, tirar, entregar, guardar, aplicarObjetos, abrirTienda, comprar, toma, SAL, clase, cinematica,
   estado: () => ({ jugando, pausa, dlg: dlg.abierto, texto: elDlgTexto.textContent, quien: elDlgQuien.textContent, cartel: cartel.textContent }) };
 
@@ -15042,6 +15220,7 @@ renderer.setAnimationLoop(() => {
     const k = Math.min(1, o.t / o.dur); o.fn(k);
     if (k >= 1) { tweens.splice(i, 1); o.res(); }
   }
+  tickFlores(real);
   for (let i = humos.length - 1; i >= 0; i--) {
     const h = humos[i]; h.vida -= real;
     h.m.position.x += h.vx * real; h.m.position.y += h.vy * real; h.m.position.z += h.vz * real;
@@ -15163,7 +15342,7 @@ function aparte() {
 if (OP.calidad === 0 || OP.calidad === 1 || OP.calidad === 2) ponerCalidad(OP.calidad); else { OP.calidad = "auto"; if (LIVIANO) ponerCalidad(2); }
 if(PRUEBA)window.__juego.companeros = NENES.filter(n=>typeof MODELO_DE[n.userData.nombre]==="string");
 if(PRUEBA)window.__juego.bosqueTest={alturas:{suelo,hT,CAMINITOS},
-  LAGUNA,PUEBLO,CASAS,MESAS,SENDEROS,AVION,TRAJES,LETRAS,MORRAL,VIDEO,GALERIA,hablarVecino,RECREO,MONTES,PASARELA,omitir:LLEGADA.omitir,lugarEstable,completarDiez,
+  CORRER,palanca,flor,flores,imagenFirme,HABLA,cargarVoz,despertarAudio,PANTALLA,LAGUNA,PUEBLO,CASAS,MESAS,SENDEROS,AVION,TRAJES,LETRAS,MORRAL,VIDEO,GALERIA,hablarVecino,RECREO,MONTES,PASARELA,omitir:LLEGADA.omitir,lugarEstable,completarDiez,
   siguiente:sigLinea, aplicar:aplicarActos,puente:PUENTE,
   camino(){
     let muestras=0;

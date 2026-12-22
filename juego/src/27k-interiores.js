@@ -38,22 +38,25 @@ const CASAS=(()=>{
   PUEBLO.casas.forEach(([x,z,a],i)=>puerta("vecino"+i,vecinos[i],PC[0]+x,PC[1]+z,a,4,temas[i]));
   const estilos=document.createElement("style");
   estilos.textContent=`
-    #hud.visitaCasa > :not(#joy,#b-pausa,#visitar,#mirarCasa,#rotuloCasa,#mesaTexto){display:none!important}
-    #visitar,#mirarCasa,#rotuloCasa{position:absolute;z-index:7;color:#fff7d4;background:#263451ee;
-      font:bold clamp(13px,3.45vh,20px) "Trebuchet MS",sans-serif;border:2px solid #ffe5a3;border-radius:18px;
-      box-shadow:0 3px 0 #1b223a66;padding:9px 16px;pointer-events:auto;touch-action:manipulation}
-    #visitar{bottom:12%;left:50%;transform:translateX(-50%);max-width:45%;background:#176d64}
-    #mirarCasa{right:5%;bottom:13%;background:#a64432}
-    #rotuloCasa{top:3%;left:50%;transform:translateX(-50%);max-width:66%;text-align:center;pointer-events:none}
-    #hud.visitaCasa #visitar{bottom:4%}
-    #visitar[hidden],#mirarCasa[hidden],#rotuloCasa[hidden]{display:none!important}
+    #hud.visitaCasa > :not(#joy,#b-pausa,#b-ataque,#b-correr,#visitar,#rotuloCasa,#mesaTexto),#hud.enMesa #b-correr,
+    #hud.visitaCasa #b-ataque:not([data-m=jugar],[data-m=mirar],[data-m=salir]){display:none!important}
+    #hud.visitaCasa #b-ataque{filter:none;opacity:1}
+    body.compu #hud.visitaCasa #b-ataque::before{content:"Enter"}
+    #visitar{position:absolute;z-index:7;left:max(3%,env(safe-area-inset-left));bottom:calc(var(--k)*14px);width:calc(var(--k)*64px);height:calc(var(--k)*64px);
+      border:0;padding:0;background:url(hud/bt_volver.webp) center/contain no-repeat;pointer-events:auto;touch-action:manipulation}
+    #visitar:active{transform:scale(.9)}
+    #rotuloCasa{position:absolute;z-index:7;top:calc(var(--k)*8px);left:50%;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:47%;text-align:center;pointer-events:none;
+      color:#4a2a10;font:bold calc(var(--k)*15px) "Trebuchet MS",sans-serif;padding:calc(var(--k)*4px) calc(var(--k)*6px);filter:drop-shadow(0 2px 2px #0004);
+      border:solid transparent;border-width:calc(var(--k)*8px) calc(var(--k)*36px);border-image:url(hud/cartel_objetivo.webp) 26 120 fill/calc(var(--k)*8px) calc(var(--k)*36px) stretch}
+    #visitar[hidden],#rotuloCasa[hidden]{display:none!important}
     #veloCasa{position:fixed;inset:0;pointer-events:none;background:#162341;z-index:60;opacity:0}
   `;
   document.head.append(estilos);
   function control(id,tag="button"){
     const el=document.createElement(tag);el.id=id;el.hidden=true;hud.append(el);return el;
   }
-  const boton=control("visitar"),mirar=control("mirarCasa"),titulo=control("rotuloCasa","div");
+  const boton=control("visitar"),titulo=control("rotuloCasa","div");boton.setAttribute("aria-label","Dejar el juego");
+  const accion=m=>{if(elAtaque.dataset.m!==m){elAtaque.dataset.m=m;elAtaque.textContent="";}};
   const velo=document.createElement("div");velo.id="veloCasa";document.body.append(velo);
   const sala=new THREE.Scene(),vista=new THREE.PerspectiveCamera(44,2,.05,50);
   sala.background=new THREE.Color(0x30304d);
@@ -72,6 +75,15 @@ const CASAS=(()=>{
   const paleta=[0xd65042,0x247399,0xda932c,0x278571,0x9861b3,0xda6086];
   let adentro=null,candidata=null,objetos,adorno,llamador,invita=0,interes=null,detalle=0,anterior;
   const topes=[],pistas=[];
+  // Felpudo con una flecha: muestra la salida. El botón de salir aparece en todo el borde de adelante.
+  {
+    const l=lotePaisaje(),c=(...a)=>l.pieza(cubo,...a);
+    c(0x713e34,0,.014,2.78,1.7,.02,.86);c(0xda932c,0,.02,2.78,1.56,.02,.72);
+    c(0xffedbb,0,.03,2.69,.13,.02,.36);
+    for(const s of [-1,1])c(0xffedbb,.115*s,.031,2.9,.13,.02,.36,0,-.8*s);
+    l.armar(sala,false,null);
+  }
+  let recien=0;
   const manchas=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({
     color:0x4d2632,transparent:true,opacity:.17,depthWrite:false}),24);
   manchas.frustumCulled=false;sala.add(manchas);
@@ -259,10 +271,12 @@ const CASAS=(()=>{
     return puertas.find(p=>Math.hypot(p.x-J.x,p.z-J.z)<2.32);
   }
   function anunciar(){
-    const puerta=cerca();
-    if(puerta===candidata)return;
-    candidata=puerta;boton.hidden=!puerta;
-    if(puerta)boton.textContent="Entrar · "+puerta.nombre+(MESAS.hecha(puerta)?" ⭐":"")+"  [R]";
+    candidata=cerca();
+  }
+  // Distancia a la puerta que se puede abrir (Infinity si no hay). Con un borrón persiguiendo queda la espada.
+  function entrada(){
+    if(!candidata||borrones.some(b=>!b.dormido&&b.muere===0&&b.alerta&&Math.hypot(b.x-J.x,b.z-J.z)<7))return Infinity;
+    return Math.hypot(candidata.x-J.x,candidata.z-J.z);
   }
   function visitar(){
     if(PAUSA.abierta)return;
@@ -272,7 +286,7 @@ const CASAS=(()=>{
       scene.add(santino);
       santino.position.copy(anterior.pos);santino.rotation.copy(anterior.rot);
       santino.scale.copy(anterior.escala);santino.visible=anterior.visible;Object.assign(cam,anterior.cam);
-      adentro=null;candidata=null;titulo.hidden=mirar.hidden=boton.hidden=true;
+      adentro=null;candidata=null;titulo.hidden=boton.hidden=true;
       hud.classList.remove("visitaCasa");
       soltarControles();animar("quieto");fundir();
       return;
@@ -282,11 +296,11 @@ const CASAS=(()=>{
     HUESOS.restaurar();soltarControles();
     anterior={pos:santino.position.clone(),rot:santino.rotation.clone(),escala:santino.scale.clone(),visible:santino.visible,
       cam:{yaw:cam.yaw,pitch:cam.pitch,libre:cam.libre}};
-    adentro=c;interes=null;detalle=0;
+    adentro=c;interes=null;detalle=0;recien=1.4;
     hud.classList.add("visitaCasa");
     sala.add(santino);santino.visible=true;santino.position.set(0,.04,2.43);santino.rotation.set(0,Math.PI,0);
     santino.scale.setScalar(1);animar("quieto");
-    titulo.textContent=c.nombre;boton.textContent="Salir  [R]";titulo.hidden=boton.hidden=false;
+    titulo.textContent=c.nombre;titulo.hidden=false;boton.hidden=true;accion("");
     fundir();
     // Una estrella salta sobre la mesa hasta que se juega por primera vez.
     if(!llamador){llamador=new THREE.Group();estrellaSobre(llamador);sala.add(llamador);}
@@ -300,8 +314,8 @@ const CASAS=(()=>{
     m.position.z=-.035;g.add(m);
   }
   function jugar(){
-    adorno.visible=llamador.visible=false;mirar.hidden=true;boton.textContent="Dejar  [R]";
-    MESAS.abrir(adentro,sala,()=>{adorno.visible=true;llamador.visible=!MESAS.hecha(adentro);boton.textContent="Salir  [R]";titulo.textContent=adentro.nombre;detalle=invita=0;});
+    adorno.visible=llamador.visible=false;accion("");boton.hidden=false;
+    MESAS.abrir(adentro,sala,()=>{adorno.visible=true;llamador.visible=!MESAS.hecha(adentro);boton.hidden=true;titulo.textContent=adentro.nombre;detalle=invita=0;});
   }
   function observar(){
     if(!interes||!adentro||PAUSA.abierta||MESAS.activa)return;
@@ -326,7 +340,7 @@ const CASAS=(()=>{
     }
     return mejor;
   }
-  boton.onclick=visitar;mirar.onclick=observar;
+  boton.onclick=visitar;
   addEventListener("keydown",e=>{
     if(e.code==="KeyR"&&!e.repeat&&(adentro||candidata)){e.preventDefault();visitar();}
   });
@@ -340,6 +354,7 @@ const CASAS=(()=>{
       sombra.position.set(santino.position.x,.067,santino.position.z);encuadrar();if(MESAS.activa)MESAS.camara(vista);
       renderer.render(sala,vista);return;
     }
+    if(pulso.ataque&&!interes&&elAtaque.dataset.m==="salir"){sinPulsos();visitar();return;}
     if(pulso.ataque||pulso.salto)observar();
     sinPulsos();
     if(MESAS.activa)return;
@@ -356,12 +371,13 @@ const CASAS=(()=>{
     const mov=Math.hypot(pos.x-dx,pos.z-dz)/Math.max(.001,dt);
     if(mov>.15){
       animar(mov>3?"correr":"caminar",false,.14);
-      acciones[animActual].timeScale=mov>3?2.12:2.8;
+      acciones[animActual].timeScale=Math.min(3.2,Math.max(.65,mov/(PASO_NATURAL[animActual]||1)/santino.scale.y));
       detalle=0;
     }else if(detalle<=2.8)animar("quieto");
     detalle=Math.max(0,detalle-dt);
     interes=pistas.find(o=>Math.hypot(pos.x-o.x,pos.z-o.z)<1.66);
-    mirar.hidden=!interes;if(interes)mirar.textContent=interes.mesa?"¡Jugar!":"Mirar";
+    if(pos.z<1.9)recien=0;else recien=Math.max(0,recien-dt);
+    accion(interes?interes.mesa?"jugar":"mirar":pos.z>2.05&&!recien?"salir":"");
     invita=Math.max(0,invita-dt);llamador.position.set(3.2,2.25+Math.abs(Math.sin(t*3))*.16,0);llamador.rotation.y=t*2;
     if(!detalle&&!invita&&titulo.textContent!==adentro.nombre)titulo.textContent=adentro.nombre;
     const cara=retratosVivos.get("santino");
@@ -376,7 +392,8 @@ const CASAS=(()=>{
     vista.position.set(pos.x*.64,4.39,6.93+pos.z*.62);
     vista.lookAt(pos.x*.64,.94,pos.z*.62-.57);
   }
-  mirar.textContent="Mirar";
-  return {anunciar,tick,puertas,despejar,encuadre,get activa(){return !!adentro},get nombre(){return adentro?.nombre},
+  return {entrada,
+    // Al terminar el cuadro: si no, lo que queda de "actualizar" vuelve a poner a Santino en el mundo.
+    entrar:()=>queueMicrotask(()=>{if(!adentro&&candidata)visitar();}),anunciar,tick,puertas,despejar,encuadre,get activa(){return !!adentro},get nombre(){return adentro?.nombre},
     foto:(camara=vista)=>renderer.render(sala,camara)};
 })();

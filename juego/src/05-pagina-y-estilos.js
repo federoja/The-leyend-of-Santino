@@ -12,6 +12,10 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   #mapa .rio, #mapa .camino { display: none; }
   #objetivo { white-space: nowrap; }
   #mensaje { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: 46%; background: rgba(255,255,255,.95); color: #3a2c1a; padding: 10px 20px; border-radius: 22px; font-weight: bold; font-size: 17px; text-align: center; box-shadow: 0 4px 0 rgba(0,0,0,.25); opacity: 0; transition: opacity .3s; }
+  /* la misma madera del menú para los botones sueltos: el centro se estira y las puntas talladas no */
+  #video button, #auto-cuento, #saltar, #volver-cuento, #estreno .marco button { color: #fff6dc !important; text-shadow: 0 .07em 0 #5a3414, 0 0 .12em #5a3414; background: none !important; border: 1px solid transparent !important; border-radius: 0 !important; border-image: url(menu/tabla1.webp) 78 104 fill / .95em 1.27em stretch !important; box-shadow: none !important; filter: drop-shadow(0 .12em .16em rgba(40,22,8,.5)); }
+  #video button:active, #auto-cuento:active, #saltar:active, #estreno .marco button:active { filter: brightness(1.2); }
+  #auto-cuento[aria-pressed=true] { color: #ffe27a !important; }
   /* menu principal */
   #inicio { --u: min(1vh, calc(100vw / 177.8)); position: fixed; inset: 0; z-index: 5; overflow: hidden; background: #8fd0f5 url(menu/cierre.webp) center / cover no-repeat; font-family: "Trebuchet MS", sans-serif; transition: opacity .6s; -webkit-user-select: none; user-select: none; }
   #m-escena { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 177.8); height: calc(var(--u) * 100); transform: translate(-50%, -50%); }

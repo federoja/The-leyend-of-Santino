@@ -41,6 +41,26 @@ function tickPunto(t) {
   recordarLugar();
 }
 addEventListener("pagehide", () => recordarLugar(true));
+// Las caras del botón rojo se bajan antes de hacer falta, para que no parpadee al cambiar.
+const CARAS_BOTON = ["hablar", "kiosco", "puerta", "salir", "jugar", "mirar", "correr_on"].map((n) => Object.assign(new Image(), { src: `hud/bt_${n}.webp` }));
+// Si el teléfono se queda sin memoria de video, borra lo dibujado: se guarda la partida, se baja la calidad
+// y se sigue. Si en cinco segundos no vuelve solo, un cartel de madera ofrece seguir desde el último lugar.
+const PANTALLA = { perdidas: 0, reloj: 0 };
+renderer.domElement.addEventListener("webglcontextlost", (e) => {
+  e.preventDefault(); PANTALLA.perdidas++;
+  try { recordarLugar(true); guardar(); } catch (x) {}
+  clearTimeout(PANTALLA.reloj);
+  PANTALLA.reloj = setTimeout(() => {
+    if (document.getElementById("sin-pantalla")) return;
+    document.body.insertAdjacentHTML("beforeend", `<div id="sin-pantalla" style="position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:#2b1a10e6">
+      <button style="border:0;background:url(hud/placa_madera2.webp) center/100% 100% no-repeat;color:#fff3d6;font:bold 24px 'Trebuchet MS',sans-serif;padding:26px 60px">Tocá para seguir</button></div>`);
+    document.querySelector("#sin-pantalla button").onclick = () => location.reload();
+  }, 5000);
+});
+renderer.domElement.addEventListener("webglcontextrestored", () => {
+  clearTimeout(PANTALLA.reloj); document.getElementById("sin-pantalla")?.remove();
+  if (OP.calidad === "auto" && calidad.nivel < 2) ponerCalidad(calidad.nivel + 1);
+});
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden || PRUEBA) return;
   soltarControles();

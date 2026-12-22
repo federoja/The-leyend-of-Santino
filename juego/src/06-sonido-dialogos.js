@@ -102,12 +102,23 @@ const SON = { lista: null, bufs: new Map(), ult: {}, pre: false, baja: 0, calla:
 // música de las escenas (salita, egreso, fin): si tiene algo, manda sobre la del lugar
 let escenaMusica = "";
 fetch("sonidos/lista.json").then((r) => (r.ok ? r.json() : null)).then((l) => { SON.lista = l; }).catch(() => {});
+// Un minuto de música ocupa más de 20 MB una vez abierto: en el celular lo largo se abre con menos muestras
+// (por el parlante no se nota) y el iPhone deja de cortar el sonido por falta de memoria.
+const AHORRA = window.__LIVIANO || matchMedia("(pointer: coarse)").matches;
+async function abrirAudio(datos, hz) {
+  if (AHORRA && hz) try { return await new OfflineAudioContext(1, 1, hz).decodeAudioData(datos.slice(0)); } catch (e) {}
+  return audio.decodeAudioData(datos);
+}
+// El iPhone deja el audio "suspended" o "interrupted" (una llamada, un aviso, un video, la pantalla apagada).
+function despertarAudio() { if (audio && audio.state !== "running" && audio.state !== "closed" && !document.hidden) audio.resume().catch(() => {}); }
+for (const ev of ["pointerdown", "touchend", "keydown"]) addEventListener(ev, despertarAudio, { capture: true, passive: true });
+document.addEventListener("visibilitychange", despertarAudio); addEventListener("pageshow", despertarAudio);
 function bufSon(arch) {
   if (!audio) return null;
   let e = SON.bufs.get(arch);
   if (!e) {
     e = { b: null }; SON.bufs.set(arch, e);
-    fetch("sonidos/" + arch).then((r) => r.arrayBuffer()).then((d) => audio.decodeAudioData(d)).then((b) => { e.b = b; }).catch(() => { e.b = false; });
+    fetch("sonidos/" + arch).then((r) => r.arrayBuffer()).then((d) => abrirAudio(d, /^(mus|amb)_/.test(arch) ? 24000 : 32000)).then((b) => { e.b = b; }).catch(() => { e.b = false; });
   }
   return e.b;
 }
@@ -160,8 +171,13 @@ function archivoVoz(texto, quien) {
   const k = claveVoz(texto); return (quien && m[quien + "|" + k]) || m[k] || null;
 }
 function cargarVoz(arch) {
-  if (!HABLA.bufs.has(arch)) HABLA.bufs.set(arch, fetch("voces/" + arch).then((r) => r.arrayBuffer()).then((b) => audio.decodeAudioData(b)).catch(() => null));
-  return HABLA.bufs.get(arch);
+  let v = HABLA.bufs.get(arch);
+  if (v) HABLA.bufs.delete(arch); // vuelve a entrar como la más reciente
+  else v = fetch("voces/" + arch).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => abrirAudio(b, 24000)).catch(() => { HABLA.bufs.delete(arch); return null; });
+  HABLA.bufs.set(arch, v);
+  // Quedan solo las últimas: todas abiertas pasaban los 400 MB.
+  while (HABLA.bufs.size > (AHORRA ? 6 : 24)) HABLA.bufs.delete(HABLA.bufs.keys().next().value);
+  return v;
 }
 function callar() {
   HABLA.turno++; HABLA.grabada = false; HABLA.muestras = null;
@@ -177,7 +193,7 @@ function voz(texto, tono = 1.25, ritmo = 0.95, quien = "") {
   cargarVoz(arch).then((buf) => {
     if (turno !== HABLA.turno) return;
     if (!buf || !mezcla()) return vozNavegador(texto, tono, ritmo);
-    if (audio.state === "suspended") audio.resume();
+    despertarAudio();
     const s = audio.createBufferSource(); s.buffer = buf; s.connect(MEZ.voz);
     HABLA.grabada = true; HABLA.muestras = buf.getChannelData(0);
     HABLA.comienzo = audio.currentTime; s.start(HABLA.comienzo);

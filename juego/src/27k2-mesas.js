@@ -11,11 +11,11 @@ const MESAS=(()=>{
   const cartel=document.createElement("div");cartel.id="mesaTexto";cartel.hidden=true;hud.append(cartel);
   const estilo=document.createElement("style");
   estilo.textContent=`
-    #mesaTexto{position:absolute;z-index:7;top:3%;left:50%;transform:translateX(-50%);width:max-content;max-width:45%;text-align:center;color:#46291c;background:#fff3d6;
-      border:3px solid #c98146;border-radius:20px;padding:8px 20px;font:bold clamp(16px,5vh,30px) "Trebuchet MS",sans-serif;box-shadow:0 4px 0 #1b223a55;pointer-events:none}
+    #mesaTexto{position:absolute;z-index:7;top:3%;left:50%;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:47%;text-align:center;color:#4a2a10;
+      border:solid transparent;border-width:calc(var(--k)*8px) calc(var(--k)*36px);border-image:url(hud/cartel_objetivo.webp) 26 120 fill/calc(var(--k)*8px) calc(var(--k)*36px) stretch;
+      padding:calc(var(--k)*4px) calc(var(--k)*8px);font:bold clamp(16px,5vh,30px) "Trebuchet MS",sans-serif;filter:drop-shadow(0 2px 2px #0004);pointer-events:none}
     #mesaTexto[hidden]{display:none!important}
-    #hud.enMesa #joy,#hud.enMesa #mirarCasa,#hud.enMesa #rotuloCasa{display:none!important}
-    #hud.visitaCasa.enMesa #visitar{left:3%;bottom:4%;transform:none}
+    #hud.enMesa #joy,#hud.enMesa #b-ataque,#hud.enMesa #rotuloCasa{display:none!important}
   `;
   document.head.append(estilo);
 

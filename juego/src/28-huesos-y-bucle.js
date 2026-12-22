@@ -19,7 +19,7 @@ const HUESOS = (() => {
   // El mezclador omite canales constantes. Restaurar TODOS los huesos
   // retocados evita que un gesto se acumule incluso al quedar quieto.
   const cuerpo=santino.userData.modelo;
-  const postura=["Head","Spine02","L_Upperarm","R_Upperarm","L_Thigh","R_Thigh","L_Calf","R_Calf","L_Foot","R_Foot"]
+  const postura=["Head","Spine01","Spine02","L_Forearm","R_Forearm","L_Upperarm","R_Upperarm","L_Thigh","R_Thigh","L_Calf","R_Calf","L_Foot","R_Foot"]
     .map(k=>de(santino)[k]).filter(Boolean).map(h=>[h,new THREE.Quaternion()]);
   let baseY=0,aplicada=false;
   S.contacto=0;S.impacto=0;S.torsion=0;
@@ -60,6 +60,38 @@ const HUESOS = (() => {
     const q0 = hueso && hueso.userData.q0; if (!q0) return;
     qa.copy(q0).invert().multiply(hueso.quaternion); qi.identity().slerp(qa, k);
     hueso.quaternion.copy(q0).multiply(qi);
+  }
+  // Rodada: se hace una bolita y da una vuelta entera alrededor de la panza, sin despegarse del piso.
+  const adelante=new THREE.Vector3();
+  function rodada(h,k){
+    const f=THREE.MathUtils.smoothstep(k,0,.2)*(1-THREE.MathUtils.smoothstep(k,.78,1)), ang=Math.PI*2*THREE.MathUtils.smoothstep(k,.03,.97), alto=.5-.13*f+.24*Math.sin(ang/2)**2;
+    for(const l of ["L","R"]){
+      girar(santino,h[l+"_Thigh"],1,0,0,-1.75*f);girar(santino,h[l+"_Calf"],1,0,0,2*f);girar(santino,h[l+"_Foot"],1,0,0,.3*f);
+      girar(santino,h[l+"_Upperarm"],1,0,0,-.75*f);girar(santino,h[l+"_Forearm"],1,0,0,-.7*f);
+    }
+    girar(santino,h.Spine01,1,0,0,.3*f);girar(santino,h.Spine02,1,0,0,.35*f);girar(santino,h.Head,1,0,0,.4*f);
+    santino.rotation.set(ang,santino.rotation.y,0,"YXZ");
+    adelante.set(Math.sin(santino.rotation.y),0,Math.cos(santino.rotation.y));
+    santino.position.y+=alto-.5*Math.cos(ang);santino.position.addScaledVector(adelante,-.5*Math.sin(ang));
+  }
+  // Espadazos 1 y 2: el cuerpo toma envión, gira con la espada y da un paso; después vuelve.
+  function espadazo(h,k){
+    const s=THREE.MathUtils.smoothstep, envion=s(k,0,.09)*(1-s(k,.09,.17)), corte=s(k,.1,.2)*(1-s(k,.24,J.durAtq)), g=J.combo===1?1.25:1;
+    const y=apoyo(h), giro=(.5*corte-.36*envion)*g;
+    girar(santino,h.R_Thigh,1,0,0,-.42*corte);girar(santino,h.R_Calf,1,0,0,.34*corte);
+    girar(santino,h.L_Thigh,1,0,0,.3*corte);girar(santino,h.L_Calf,1,0,0,.16*corte);
+    cuerpo.position.y+=THREE.MathUtils.clamp(y-apoyo(h),-.06,.02);
+    girar(santino,h.Spine01,0,1,0,giro*.5);girar(santino,h.Spine02,0,1,0,giro*.7);girar(santino,h.Spine02,1,0,0,.16*corte-.1*envion);
+    girar(santino,h.Head,0,1,0,-giro*.95);
+  }
+  // Salto: una rodilla arriba al subir, piernas que buscan el piso al bajar y estiradas para atrás al planear.
+  function enElAire(h,a){
+    const sube=THREE.MathUtils.smoothstep(J.vy,-4.5,2)*a*(1-S.planea), baja=THREE.MathUtils.smoothstep(-J.vy,1.5,6)*a*(1-S.planea), planea=S.planea*a;
+    girar(santino,h.L_Thigh,1,0,0,-1.3*sube-.62*baja+.45*planea);girar(santino,h.L_Calf,1,0,0,1.45*sube+.4*baja+.35*planea);
+    girar(santino,h.R_Thigh,1,0,0,.5*sube-.3*baja+.62*planea);girar(santino,h.R_Calf,1,0,0,.95*sube+.5*baja+.2*planea);
+    girar(santino,h.L_Foot,1,0,0,.25*sube);girar(santino,h.R_Foot,1,0,0,.4*sube+.4*planea);
+    girar(santino,h.L_Upperarm,0,0,1,.1*sube);girar(santino,h.R_Upperarm,0,0,1,-.1*sube);
+    girar(santino,h.Spine02,1,0,0,-.1*sube+.1*baja);
   }
   const ejeEsp = new THREE.Vector3(1, 0, 0), qEsp = new THREE.Quaternion();
   // Los chicos: elige la animacion segun lo que estan haciendo y suma los giros que pide el juego (cabeza, brazos al dibujar o levantar la mano)
@@ -158,7 +190,7 @@ const HUESOS = (() => {
       // acompaña la curva sin arrastrar la cámara ni las colisiones.
       const clip=acciones[animActual];
       const fase=anda ? clip.time/clip.getClip().duration : 0;
-      const vaiven=anda ? Math.sin(fase*4*Math.PI)*(animActual==="correr"?-.105:.067) : 0;
+      const vaiven=anda&&!acciones.golpe1 ? Math.sin(fase*4*Math.PI)*(animActual==="correr"?-.105:.067) : 0; // los clips de KayKit ya mueven el torso
       S.torsion+=(vaiven-S.torsion)*(1-Math.exp(-27*dt));
       girar(santino,h.Spine02,0,1,0,S.torsion);
       girar(santino,h.Head,0,1,0,-S.torsion*.78-S.rolido*S.zancada*.63);
@@ -170,7 +202,11 @@ const HUESOS = (() => {
       }
       santino.scale.set(1 - S.estira * 0.5, 1 + S.estira, 1 - S.estira * 0.5);
       const a = S.aire;
-      if (a > 0.01 && J.ataque <= 0 && !acciones.saltar) {
+      S.planea=(S.planea||0)+((J.planea?1:0)-(S.planea||0))*k(9);
+      if(acciones.golpe1&&J.rueda>0)rodada(h,1-J.rueda/.45);
+      else if(acciones.golpe1&&J.ataque>0&&J.combo<2)espadazo(h,J.durAtq-J.ataque);
+      else if(a>.01&&J.ataque<=0&&J.giro<=0&&acciones.saltar)enElAire(h,a);
+      else if (a > 0.01 && J.ataque <= 0 && !acciones.saltar) {
         girar(santino, h.L_Thigh, 1, 0, 0, -1.0 * a); girar(santino, h.L_Calf, 1, 0, 0, 1.25 * a);
         girar(santino, h.R_Thigh, 1, 0, 0, 0.45 * a); girar(santino, h.R_Calf, 1, 0, 0, 0.6 * a);
         girar(santino, h.L_Upperarm, 0, 0, 1, 1.1 * a); girar(santino, h.R_Upperarm, 0, 0, 1, -0.25 * a);
@@ -391,7 +427,7 @@ for (const k of perras) { k.p.position.set(k.x, suelo(k.x, k.z), k.z); k.p.rotat
 animar("quieto");
 camera.position.set(J.x, suelo(J.x, J.z) + 3, J.z + 6);
 const calidad = { nivel: 0, n: 0, suma: 0, ms: 0, rapidas: 0, espera: 2 };
-window.__juego = { PORLUGAR, MOLDES, elegirCalidad: (v) => elegirCalidad(v), HABLA, SON, tocarSon: (i, v) => tocarSon(i, v), get escenaMusica() { return escenaMusica; }, set escenaMusica(v) { escenaMusica = v; }, get audio() { return audio; }, get amb() { return SENTIR; }, voz: (...a) => voz(...a), archivoVoz: (t, q) => archivoVoz(t, q), get NIVELES() { return NIVELES; }, DIST, MUNDO, SENTIR, MEZ, CAMS, CUERPO_PERRA, CAPA, PERRAS_AYUDAN, LUZ, FX, AMBIENTES, roboNumeros, finNumeros, soltarNumeros, caeTrompo, finValle, abrirPorton, abrirCandados, VALLE, PUENTES_TIERRA, acto3, acto4, acto5, aplicarActos2, KER, DUN, hablarConMartina, presentarGarabato, lluviaDeEstrellas, tormenta, premioLapiz, puenteRoto, entrarCueva, CHISPA, ayuda, destino, textoAyuda, cueva, animar: (n) => animar(n, true), toma, viaje, MAS, DUN, JEFE, KER, PAUSA, mostrarPremio, hablar, pintarEstrellas, MENU, OP, SECRETOS, MUSICA, abrirSecreto, enParque, bloqueAlto, PASO2, aguaEn, TIERRAS, AMBIENTES, J, cam, borrones, estrellas, pulso, teclas, acciones, NPC, santino, kira, lola, espada, escudo, P, AMIGOS, sueltos, arbustos, manzanos, maderas, piedras,
+window.__juego = { anim: () => animActual, PORLUGAR, MOLDES, elegirCalidad: (v) => elegirCalidad(v), HABLA, SON, tocarSon: (i, v) => tocarSon(i, v), get escenaMusica() { return escenaMusica; }, set escenaMusica(v) { escenaMusica = v; }, get audio() { return audio; }, get amb() { return SENTIR; }, voz: (...a) => voz(...a), archivoVoz: (t, q) => archivoVoz(t, q), get NIVELES() { return NIVELES; }, DIST, MUNDO, SENTIR, MEZ, CAMS, CUERPO_PERRA, CAPA, PERRAS_AYUDAN, LUZ, FX, AMBIENTES, roboNumeros, finNumeros, soltarNumeros, caeTrompo, finValle, abrirPorton, abrirCandados, VALLE, PUENTES_TIERRA, acto3, acto4, acto5, aplicarActos2, KER, DUN, hablarConMartina, presentarGarabato, lluviaDeEstrellas, tormenta, premioLapiz, puenteRoto, entrarCueva, CHISPA, ayuda, destino, textoAyuda, cueva, animar: (n) => animar(n, true), toma, viaje, MAS, DUN, JEFE, KER, PAUSA, mostrarPremio, hablar, pintarEstrellas, MENU, OP, SECRETOS, MUSICA, abrirSecreto, enParque, bloqueAlto, PASO2, aguaEn, TIERRAS, AMBIENTES, J, cam, borrones, estrellas, pulso, teclas, acciones, NPC, santino, kira, lola, espada, escudo, P, AMIGOS, sueltos, arbustos, manzanos, maderas, piedras,
   perras, tienda, LUG, golpear, herir, tintas, especialKira, especialLola, ten, acto2, acto3, acto4, acto5, finalTorre, aplicarActos2, PISOS, suelo, tormenta, lluviaDeEstrellas, presentar, ZONAS, nube, estado2: () => zonaActual, hT, pathX, colisiones, HUESOS, NENES, kiosquero: () => kiosquero, calidad, FX, renderer, scene, camera, cueva, CUE, CZ, salirCueva, entrarCueva, enCueva: () => enCueva, cine, dib, tirar, entregar, guardar, aplicarObjetos, abrirTienda, comprar, toma, SAL, clase, cinematica,
   estado: () => ({ jugando, pausa, dlg: dlg.abierto, texto: elDlgTexto.textContent, quien: elDlgQuien.textContent, cartel: cartel.textContent }) };
 
@@ -414,6 +450,7 @@ renderer.setAnimationLoop(() => {
     const k = Math.min(1, o.t / o.dur); o.fn(k);
     if (k >= 1) { tweens.splice(i, 1); o.res(); }
   }
+  tickFlores(real);
   for (let i = humos.length - 1; i >= 0; i--) {
     const h = humos[i]; h.vida -= real;
     h.m.position.x += h.vx * real; h.m.position.y += h.vy * real; h.m.position.z += h.vz * real;
@@ -535,7 +572,7 @@ function aparte() {
 if (OP.calidad === 0 || OP.calidad === 1 || OP.calidad === 2) ponerCalidad(OP.calidad); else { OP.calidad = "auto"; if (LIVIANO) ponerCalidad(2); }
 if(PRUEBA)window.__juego.companeros = NENES.filter(n=>typeof MODELO_DE[n.userData.nombre]==="string");
 if(PRUEBA)window.__juego.bosqueTest={alturas:{suelo,hT,CAMINITOS},
-  LAGUNA,PUEBLO,CASAS,MESAS,SENDEROS,AVION,TRAJES,LETRAS,MORRAL,VIDEO,GALERIA,hablarVecino,RECREO,MONTES,PASARELA,omitir:LLEGADA.omitir,lugarEstable,completarDiez,
+  CORRER,palanca,flor,flores,imagenFirme,HABLA,cargarVoz,despertarAudio,PANTALLA,LAGUNA,PUEBLO,CASAS,MESAS,SENDEROS,AVION,TRAJES,LETRAS,MORRAL,VIDEO,GALERIA,hablarVecino,RECREO,MONTES,PASARELA,omitir:LLEGADA.omitir,lugarEstable,completarDiez,
   siguiente:sigLinea, aplicar:aplicarActos,puente:PUENTE,
   camino(){
     let muestras=0;
