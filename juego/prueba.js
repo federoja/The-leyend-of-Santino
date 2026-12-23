@@ -628,6 +628,21 @@ async function correr() {
     P.fin1=fin1;J.x=x0;J.z=z0;
     return [!mal.length,mal.length?mal.slice(0,5).join(" | ")+" ("+mal.length+")":"peor vuelta "+peor.toFixed(2)+" veces el camino recto"];
   });
+  await paso("El minimapa muestra el mundo y no deja pegados los planos de las islas",async()=>{
+    const M=g.MINIMAPA,x=J.x,z=J.z,mapa=P.mapa,campana=P.campana,mal=[];P.mapa=P.campana=true;
+    for(let i=0;i<80&&!M.mundo;i++)await esperar(100);
+    const lienzos=[...document.querySelectorAll("#mapa canvas")],ve=()=>lienzos.filter(c=>getComputedStyle(c).display!=="none");
+    for(const [nombre,px,pz,mundo] of [["pradera",0,-20,true],["pueblo",-200,-45,false],["laguna",228,-49,false],["valle",62,-110,true]]){
+      J.x=px;J.z=pz;await esperar(420);const l=ve();
+      if(l.length!==1||(l[0]===M.vista)!==mundo)mal.push(nombre+": "+l.length+" planos");
+    }
+    // en el camino el centro es claro; en el mar, azul
+    const color=async(px,pz)=>{J.x=px;J.z=pz;await esperar(160);return [...M.vista.getContext("2d").getImageData(120,120,1,1).data];};
+    const tierra=await color(0,0),agua=await color(-122,-148);
+    if(!(tierra[0]>220&&tierra[1]>180))mal.push("camino "+tierra);if(!(agua[2]>agua[0]+60))mal.push("agua "+agua);
+    P.mapa=mapa;P.campana=campana;J.x=x;J.z=z;await esperar(200);
+    return [!mal.length,mal.join(" | ")];
+  });
   await paso("Tocar el botón muchas veces no reabre la charla",async()=>{
     const e=g.MAS.ENC.find(q=>q.nombre==="Lucía"),x=J.x,z=J.z,antes=P.enc["Lucía"],campana=P.campana;
     P.campana=true;P.enc["Lucía"]={paso:2,tengo:[0]};J.x=e.x;J.z=e.z-1.7;J.vel=0;await esperar(500);

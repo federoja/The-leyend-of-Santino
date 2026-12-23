@@ -23,6 +23,7 @@
 11b-perras-cuerpo.js
 12-interfaz-espada.js
 12b-capa.js
+12c-minimapa.js
 13-intro-salita-cueva.js
 13a-cuento.js
 13b-pasos.js

@@ -102,10 +102,11 @@ function verEnMapa(l, d) {
 }
 function pintarMapa() {
   const dst = destino(), enPueblo=PUEBLO.minimapa(dst),enLaguna=LAGUNA.minimapa(),enTorre=DUN.mapa();
+  const V = MINIMAPA.pintar(enPueblo || enLaguna || enTorre); MINIMAPA.objetivo(enTorre ? null : dst, enPueblo || enLaguna ? 48 : V);
   for (const l of lugaresMapa) {
     const nover = enTorre || enPueblo || enLaguna || !verEnMapa(l, dst); l.el.classList.toggle("nover", nover); if (nover) continue;
-    const R = elMapa.clientWidth / 2 || 50, borde = R * 0.8;
-    let dx = (l.x - J.x) / 120 * R * 0.85, dz = (l.z - J.z) / 120 * R * 0.85;
+    const R = elMapa.clientWidth / 2 || 50, borde = R * 0.76;
+    let dx = (l.x - J.x) / V * R, dz = (l.z - J.z) / V * R;
     const m = Math.hypot(dx, dz); if (m > borde) { dx *= borde / m; dz *= borde / m; }
     l.el.style.left = R + dx + "px"; l.el.style.top = R + dz + "px";
     l.el.classList.toggle("lejos", m > borde);
