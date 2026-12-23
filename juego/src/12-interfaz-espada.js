@@ -13,6 +13,8 @@ function pintarVidas() {
   else if (J.vidas > antes) for (let i = antes; i < J.vidas; i++) elVida.children[i] && elVida.children[i].classList.add("gana");
 }
 // cada desafio esta listo cuando Santino junto lo que hacia falta
+// atrapados los tres ladrones, el pedazo que falta está enterrado y lo encuentra Kira
+const faltaKira = () => P.espada && !P.mapa && !P.cavado && P.ladron.length >= 3;
 const LISTO = {
   papa: () => P.mad.length >= 3, mama: () => P.manz.length >= 3, abuelo: () => pedazos() >= 4, abuela: () => P.lana, tio: () => P.piedras,
 };
@@ -25,7 +27,7 @@ function pintarEstrellas() {
     : !P.papaHablo ? "💬 Andá con papá: seguí la luz"
     : !P.espada ? (LISTO.papa() ? "🔨 Llevá las maderas al taller" : `🔨 Juntá maderas para papá: ${P.mad.length} de 3`)
     : !P.mochila ? (LISTO.mama() ? "🏠 Llevá las manzanas a casa" : `🍎 Pegale a los manzanos: ${P.manz.length} de 3`)
-    : !P.mapa ? (LISTO.abuelo() ? "🔭 Llevá el mapa al mirador" : `🗺️ Pedazos del mapa: ${pedazos()} de 4`)
+    : !P.mapa ? (LISTO.abuelo() ? "🔭 Llevá el mapa al mirador" : faltaKira() ? "🐕 Llamá a Kira: encuentra el último pedazo" : `🗺️ Pedazos del mapa: ${pedazos()} de 4`)
     : !P.capa ? (LISTO.abuela() ? "🧶 Llevale la lana a la abuela" : "🧶 Mandá a Lola a la huerta")
     : !P.reloj ? "🔢 Pisá las piedras: 1, 2, 3, 4"
     : !P.fin1 ? "🎉 ¡Tenés todo!"
@@ -49,7 +51,7 @@ function pintarEstrellas() {
     : window.__LETRAS?.objetivo() || window.__TRAJES?.falta() || `⭐ Juntá estrellas para el kiosco: ${J.estrellas}`);
 }
 // el cartel del objetivo muestra un dibujo de lo que hay que buscar
-const ICONO_OBJ = [[/llave|Llaves|portón/, "llave"], [/puente de lápices/, "ic_puente"], [/vocales/, "ic_vocal"], [/Martina/, "ret_martina"], [/madera/, "ic_madera"], [/manzan/, "ic_manzana"],
+const ICONO_OBJ = [[/a Kira/, "ret_kira"], [/llave|Llaves|portón/, "llave"], [/puente de lápices/, "ic_puente"], [/vocales/, "ic_vocal"], [/Martina/, "ret_martina"], [/madera/, "ic_madera"], [/manzan/, "ic_manzana"],
   [/mapa|mirador/, "ic_mapa"], [/lana|Lola a la huerta/, "ic_lana"], [/piedras|números|Números/, "ic_piedra"], [/arcoíris/, "ic_arcoiris"], [/borrones|Nube/, "ic_nube"],
   [/Valle|mancha/, "lu_valle"], [/papá/, "ret_papa"], [/estrell|cayó del cielo/, "estrella"], [/Tenés todo/, "sig_medalla"]];
 function pintarObjetivo(txt) {

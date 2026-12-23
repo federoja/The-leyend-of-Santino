@@ -268,6 +268,11 @@ function actualizar(dt, t) {
     else if (P.capa && !J.doble) { J.saltoPendiente = 0; J.doble = true; J.vy = 6.3; sonido.salto(); bip(880, 0.12, "sine", 0.06, 0, 1500); FX.anillo(J.x, suelo(J.x, J.z) + J.alto, J.z, 0xffffff, 1.5, 0.3); }
   }
   // con la capa: doble salto y, dejando apretado, planeo
+  // cuando la misión depende de una perra y está cerca del lugar, su botón titila
+  if (!enCueva && !DUN.dentro) for (const [k, el, falta, lugar, r] of [[PK, elKira, faltaKira(), POZO, 40], [PL, elLola, P.mapa && !P.capa && !P.lana, PASO_LOLA[0], 9]]) {
+    const ya = falta && !k.tarea && Math.hypot(lugar[0] - J.x, lugar[1] - J.z) < r;
+    if (ya !== k.titila) { k.titila = ya; el.classList.toggle("titila", !!ya); }
+  }
   CORRER.el.classList.toggle("titila", !P.corrio && libre && e.mag > 0.6 && P.tut);
   J.planea = P.capa && J.doble && e.tenSalto && J.vy < -1.6 && J.alto > 0;
   J.vy -= 19 * dt; if (J.planea) J.vy = Math.max(J.vy, -1.6);
@@ -283,7 +288,8 @@ function actualizar(dt, t) {
     if (cerca === "kiosco") { if (!P.figuMision && P.espada) MAS.ofrecerAlbum(); else abrirTienda(); }
     else if (cerca === "avion") AVION.volar();
     else if (cerca === "puerta") CASAS.entrar();
-    else if (cerca) conversar(cerca);
+    // al terminar una charla, los toques que siguen no la vuelven a abrir enseguida con la misma persona
+    else if (cerca) { const quien = cerca, C = conversar; if (quien.puesto || C.quien !== quien || performance.now() > C.hasta) { C.quien = quien; C.hasta = Infinity; Promise.resolve(conversar(quien)).finally(() => { if (C.quien === quien) C.hasta = performance.now() + 1500; }); } else if (C.hasta < Infinity) C.hasta = Math.max(C.hasta, performance.now() + 900); }
     else if (!P.espada) { if (performance.now() > cartelHasta) decir(enCueva ? "Todavía no tenés espada." : "Todavía no tenés espada. Papá te la va a armar."); }
     else if (J.rueda <= 0 && J.giro <= 0) { if (J.ataque <= 0) empezarGolpe(); else J.cola = true; }
   }

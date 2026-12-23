@@ -31,6 +31,7 @@ function tablero() {
   el.style.cssText = "position:fixed;left:8px;top:8px;z-index:99;max-height:94vh;overflow:auto;background:rgba(20,24,40,.88);color:#fff;font:12px/1.35 system-ui,sans-serif;padding:8px 12px;border-radius:10px;min-width:280px;pointer-events:auto";
   el.innerHTML = "<b style='font-size:14px'>Prueba automática</b><div id='prueba-l'></div><div id='prueba-fin' style='margin-top:6px;font-weight:bold'></div>";
   document.body.appendChild(el);
+  el.style.pointerEvents = "none"; // la lista crece y no tiene que tapar los botones que se prueban
   return el.querySelector("#prueba-l");
 }
 
@@ -487,14 +488,16 @@ async function correr() {
     return [new Set(P.nums).size===10&&P.nums.length===10&&g.acto3.nums.every(o=>!o.m.visible),P.nums.join(" ")];
   });
   await paso("El ábaco permite reintentar y omitir",async()=>{
+    // la pregunta también se escucha: Santino todavía no lee
+    const dichas=[],hablaba=speechSynthesis.speak,conVoz=g.OP.voz;g.OP.voz=true;speechSynthesis.speak=u=>dichas.push(u.text);
     const fin=bosque.completarDiez();
     const ficha=n=>document.querySelector('#decena [data-n="'+n+'"]');
     ficha(2).click();
     const sigue=ficha(2).disabled;
-    ficha(3).click();await esperar(1310);ficha(6).click();
-    await fin;
+    ficha(3).click();await esperar(1900);ficha(6).click();
+    await fin;delete speechSynthesis.speak;if(speechSynthesis.speak!==hablaba)speechSynthesis.speak=hablaba;g.OP.voz=conVoz;
     const otro=bosque.completarDiez();document.querySelector("#decena .seguir").click();await otro;
-    return sigue&&!document.getElementById("decena");
+    return [sigue&&!document.getElementById("decena")&&dichas.filter(q=>/Cuántas faltan/.test(q)).length===2&&dichas.length===5,dichas.join(" | ")];
   });
   await paso("El Gólem despierta y habilita la bajada",async()=>{
     P.numRobados=P.jefeMontana=true;g.aplicarActos2();
@@ -607,6 +610,42 @@ async function correr() {
     const llena=document.getElementById("energia").classList.contains("llena");g.OP.dif=antes;J.energia=1;
     return [gasto[0]>.05&&gasto[1]===0&&llena,"Normal gasta "+gasto[0]+", Fácil "+gasto[1]];
   });
+  await paso("Las estrellas de Chispa llegan sin ir y venir",async()=>{
+    // camina solo hacia donde mandan las estrellas, como un nene que las sigue
+    const {SENDEROS,alturas:{suelo}}=g.bosqueTest,x0=J.x,z0=J.z,fin1=P.fin1,mal=[];let peor=0;P.fin1=false;
+    const {LUG}=g,desde=[[-2,-45],[3,-39],[16,-30],[0,5],[-20,-40],[28,-88],[42,-77],[-34,-76],[-31,-62],[9,-100],[45,-60],[20,-60]];
+    for(const k of ["papa","mama","abuelo","abuela","tio"])for(const [x,z] of desde){
+      const d=LUG[k],recto=Math.hypot(d[0]-x,d[1]-z);if(recto<6)continue;
+      J.x=x;J.z=z;let camino=0;
+      while(camino<recto*2.5+30&&Math.hypot(d[0]-J.x,d[1]-J.z)>3.2){
+        const p=SENDEROS.rumbo(d,1.5),q=p?[p.x,p.z]:d,l=Math.hypot(q[0]-J.x,q[1]-J.z)||1;
+        J.x+=(q[0]-J.x)/l*.7;J.z+=(q[1]-J.z)/l*.7;camino+=.7;
+        for(const c of g.colisiones){const dx=J.x-c.x,dz=J.z-c.z,D=Math.hypot(dx,dz),R=c.r+.35;if(D<R&&D>.001){J.x=c.x+dx/D*R;J.z=c.z+dz/D*R;}}
+      }
+      const falta=Math.hypot(d[0]-J.x,d[1]-J.z);peor=Math.max(peor,camino/recto);
+      if(falta>3.2)mal.push(k+" desde "+x+","+z+": quedó en "+J.x.toFixed(0)+","+J.z.toFixed(0));
+    }
+    P.fin1=fin1;J.x=x0;J.z=z0;
+    return [!mal.length,mal.length?mal.slice(0,5).join(" | ")+" ("+mal.length+")":"peor vuelta "+peor.toFixed(2)+" veces el camino recto"];
+  });
+  await paso("Tocar el botón muchas veces no reabre la charla",async()=>{
+    const e=g.MAS.ENC.find(q=>q.nombre==="Lucía"),x=J.x,z=J.z,antes=P.enc["Lucía"],campana=P.campana;
+    P.campana=true;P.enc["Lucía"]={paso:2,tengo:[0]};J.x=e.x;J.z=e.z-1.7;J.vel=0;await esperar(500);
+    let charlas=0,abierta=false;
+    for(let i=0;i<32;i++){g.pulso.ataque=true;await esperar(220);const d=g.estado().dlg;if(d&&!abierta)charlas++;abierta=d;}
+    await esperar(1300);const cerrada=!g.estado().dlg;
+    g.pulso.ataque=true;await esperar(400);const vuelve=g.estado().dlg;
+    for(let i=0;i<9&&g.estado().dlg;i++){g.pulso.ataque=true;await esperar(480);}
+    if(antes)P.enc["Lucía"]=antes;else delete P.enc["Lucía"];P.campana=campana;J.x=x;J.z=z;await esperar(200);
+    return [charlas===1&&cerrada&&vuelve,charlas+" charla con 32 toques, después vuelve: "+vuelve];
+  });
+  await paso("El último pedazo del mapa pide a Kira",async()=>{
+    const c={mapa:P.mapa,cavado:P.cavado,ladron:P.ladron.slice(),espada:P.espada},x=J.x,z=J.z,kira=document.querySelector("#perras .btn");
+    Object.assign(P,{espada:true,mapa:false,cavado:false,ladron:[0,1,2]});await ir(44,-80,48,-73,500);
+    g.pintarEstrellas();const txt=document.getElementById("objetivo").textContent,d=g.destino(),titila=kira.classList.contains("titila");
+    Object.assign(P,c);J.x=x;J.z=z;g.pintarEstrellas();await esperar(200);
+    return [P.espada===c.espada&&titila&&!kira.classList.contains("titila")&&(g.P.papa&&g.P.mama?/Kira/.test(txt):true)&&Math.hypot(d[0]-48,d[1]+73)<1,txt+" "+titila];
+  });
   await paso("Los pompones de un borrón se van solos",async()=>{
     const {flor,flores}=g.bosqueTest;for(let i=0;i<14;i++)flor(g.J.x+3,g.J.z);
     const hay=flores.length,grupos=flores.map(f=>f.g);await esperar(5200);
@@ -687,7 +726,7 @@ async function correr() {
       if(g.KER.juego!==p.clave)return [false,"No empezó "+p.clave];
       const b=boton.getBoundingClientRect();
       const arriba=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);
-      if(b.height<30||arriba!==boton)return [false,`Salir tapado en ${p.clave} por ${arriba?.id||arriba?.className||arriba?.tagName} (alto ${b.height.toFixed(0)})`];
+      if(b.height<30||arriba!==boton)return [false,`Salir tapado en ${p.clave} por ${arriba?.id||arriba?.className||arriba?.tagName} (alto ${b.height.toFixed(0)}) · dentro de ${arriba?.parentElement?.id||arriba?.parentElement?.className||arriba?.parentElement?.tagName}: ${arriba?.outerHTML?.slice(0,140)}`];
       boton.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,cancelable:true}));await esperar(120);
       const u=p.g.userData;
       if(g.KER.juego||document.body.dataset.ker||Math.hypot(u.x-p.x,u.z-p.z)>.01||g.KER.est.corridos.length)return [false,"Quedó abierto "+p.clave];

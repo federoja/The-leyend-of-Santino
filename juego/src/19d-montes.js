@@ -164,6 +164,8 @@ function completarDiez(){
     '</style><small>EL GÓLEM CONTADOR</small><h2 id="pregunta10">¿Cuántas faltan para llegar a 10?</h2><div class="cuentas"></div><div class="suma"></div><div class="opciones"></div><div class="ayuda" role="status"></div><button type="button" class="seguir">Seguir con la historia</button>';
     const $=s=>panel.querySelector("."+s);
     let ronda=0,timer,cerrado=false;
+    // Santino todavía no lee: la pregunta y las respuestas también se escuchan
+    const decirlo=s=>{$("ayuda").textContent=s;voz(s,1.2,.95,"Gólem Contador")};
     function salir(){
       if(cerrado)return;
       cerrado=true;clearTimeout(timer);window.removeEventListener("keydown",tecla,true);
@@ -179,20 +181,21 @@ function completarDiez(){
       $("cuentas").innerHTML=Array.from({length:10},(_,i)=>'<i class="'+(i<n?'llena':'')+'"></i>').join("");
       $("suma").textContent=n+" + ? = 10";
       $("ayuda").textContent="Contá los lugares vacíos.";
+      voz("Hay "+n+". ¿Cuántas faltan para llegar a 10? Contá los lugares vacíos.",1.2,.95,"Gólem Contador");
       $("opciones").replaceChildren();
       for(const k of opciones){
         const b=document.createElement("button");b.type="button";b.textContent=k;b.dataset.n=k;
         b.onclick=()=>{
           if(k+n!==10){
-            b.disabled=true;$("ayuda").textContent=k+n<10?"¡Casi! Probá con más fichas.":"¡Te pasaste! Probá con menos fichas.";
+            b.disabled=true;decirlo(k+n<10?"¡Casi! Probá con más fichas.":"¡Te pasaste! Probá con menos fichas.");
             return;
           }
           for(const op of $("opciones").children)op.disabled=true;
           b.classList.add("acierto");
           for(const i of $("cuentas").children)if(!i.className)i.className="nueva";
           $("suma").textContent=n+" + "+k+" = 10";
-          $("ayuda").textContent=ronda?"¡Lo lograste, Santi!":"¡Muy bien! Otra más…";sonido.estrella();
-          timer=setTimeout(++ronda===2?salir:mostrar,1100);
+          decirlo(ronda?"¡Lo lograste, Santi!":"¡Muy bien! Otra más…");sonido.estrella();
+          timer=setTimeout(++ronda===2?salir:mostrar,1700);
         };
         $("opciones").append(b);
       }

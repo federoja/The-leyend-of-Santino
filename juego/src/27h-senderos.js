@@ -73,7 +73,12 @@ const SENDEROS=(()=>{
         if(!t)continue;
         const local=(x,z)=>Math.hypot(x-t.c[0],z-t.c[1]) < t.r;
         const dx=B[0]-A[0],dz=B[1]-A[1],k=((J.x-A[0])*dx+(J.z-A[1])*dz)/(dx*dx+dz*dz);
-        if(k>0 && k<1 && Math.hypot(J.x-A[0]-k*dx,J.z-A[1]-k*dz)<2)return local(...d)?B:A;
+        if(k>0 && k<1 && Math.hypot(J.x-A[0]-k*dx,J.z-A[1]-k*dz)<2){
+          // en los últimos pasos del puente ya se mira hacia lo que sigue
+          const sale=local(...d)?B:A;
+          if(dist(sale)>1.4)return sale;
+          if(sale===B)return d;
+        }
         if(local(J.x,J.z)&&!local(...d))return cruzar(B,A);
         if(!local(J.x,J.z)&&local(...d))entrada=cruzar(A,B);
       }
@@ -141,32 +146,60 @@ const SENDEROS=(()=>{
     return puntos;
   }
   // Fuera de los caminos la estela rodea piedras, casas y al crayón gigante en vez de cruzarlos.
+  // Primero prueba lo más directo. Si así no se llega (detrás del taller iba y venía sin decidirse), da toda la
+  // vuelta por un solo lado, el más corto, y no cambia de lado hasta salir.
+  let ladoFijo=0,metaFija=null;
   function rodeo(d){
     if(enPuente(J.x,J.z)||puenteEn(J.x,J.z)>-90)return;
     const cosas=[],torre=MUNDO.lugares.crayon;
     if(torre)cosas.push({x:torre.x,z:torre.z,r:5.3});
     for(const c of colisiones)
-      if(c.r>0&&!c.montes&&Math.hypot(c.x-J.x,c.z-J.z)<15+c.r)cosas.push(c);
-    const puntos=[];let x=J.x,z=J.z,desde=0,doblo=false;
-    for(let i=0;i<9;i++){
-      let hx=d[0]-x,hz=d[1]-z;const L=Math.hypot(hx,hz);
-      if(L<1)break;
-      hx/=L;hz/=L;
-      let traba=null,cerca=9;
-      for(const c of cosas){
-        const cx=c.x-x,cz=c.z-z,l=Math.hypot(cx,cz),proy=cx*hx+cz*hz,R=c.r+.8;
-        // Si el destino está pegado a esta cosa hay que poder llegar.
-        if(proy<=0||proy-R>L||Math.hypot(d[0]-c.x,d[1]-c.z)<R)continue;
-        if(Math.abs(cx*hz-cz*hx)<R&&l-R<cerca){cerca=l-R;traba={cx,cz,l,R};}
+      if(c.r>0&&!c.montes&&Math.hypot(c.x-J.x,c.z-J.z)<24+c.r)cosas.push(c);
+    const total=Math.hypot(d[0]-J.x,d[1]-J.z);
+    function trazar(fijo){
+      const puntos=[];let x=J.x,z=J.z,desde=0,doblo=false,L=total;
+      for(let i=0;i<48;i++){
+        let hx=d[0]-x,hz=d[1]-z;L=Math.hypot(hx,hz);
+        if(L<1||Math.hypot(x-J.x,z-J.z)>20&&L<total-8)break;
+        hx/=L;hz/=L;
+        let traba=null,cerca=9;
+        for(const c of cosas){
+          const cx=c.x-x,cz=c.z-z,l=Math.hypot(cx,cz),proy=cx*hx+cz*hz,R=c.r+.8;
+          // Si el destino está pegado a esta cosa hay que poder llegar.
+          if(proy<=0||proy-R>L||Math.hypot(d[0]-c.x,d[1]-c.z)<R)continue;
+          if(Math.abs(cx*hz-cz*hx)<R&&l-R<cerca){cerca=l-R;traba={cx,cz,l,R};}
+        }
+        if(traba){
+          // Al dar la vuelta por un lado, el rumbo libre tiene que esquivar también lo que está pegado.
+          for(let v=0;v<7;v++){
+            const {cx,cz,l,R}=traba,lado=fijo||(cx*hz-cz*hx>=0?1:-1);
+            const g=(l>R?Math.asin(R/l):Math.PI/2+.35)*lado,s=Math.sin(g),c=Math.cos(g);
+            hx=(cx*c-cz*s)/l;hz=(cx*s+cz*c)/l;
+            if(!fijo)break;
+            traba=null;cerca=2.2;
+            for(const o of cosas){
+              const ox=o.x-x,oz=o.z-z,ol=Math.hypot(ox,oz),R2=o.r+.8,p=ox*hx+oz*hz;
+              if(p<=.05||Math.hypot(d[0]-o.x,d[1]-o.z)<R2)continue;
+              if(Math.abs(ox*hz-oz*hx)<R2-.06&&ol-R2<cerca){cerca=ol-R2;traba={cx:ox,cz:oz,l:ol,R:R2};}
+            }
+            if(!traba)break;
+          }
+          doblo=true;
+        }
+        const p={x:x+hx,z:z+hz};puntos.push({n:p,l:1,desde});desde++;x=p.x;z=p.z;
       }
-      if(traba){
-        const {cx,cz,l,R}=traba,lado=cx*hz-cz*hx>=0?1:-1;
-        const g=(l>R?Math.asin(R/l):Math.PI/2+.35)*lado, s=Math.sin(g),c=Math.cos(g);
-        hx=(cx*c-cz*s)/l;hz=(cx*s+cz*c)/l;doblo=true;
-      }
-      const n={x:x+hx,z:z+hz};puntos.push({n,l:1,desde});desde++;x=n.x;z=n.z;
+      return {puntos,doblo,llega:L<1||Math.hypot(x-J.x,z-J.z)>20&&L<total-8};
     }
-    return doblo?puntos:undefined;
+    if(!metaFija||Math.hypot(d[0]-metaFija[0],d[1]-metaFija[1])>4){ladoFijo=0;metaFija=[d[0],d[1]];}
+    const libre=trazar(0);
+    if(libre.llega){
+      if(!libre.doblo){ladoFijo=0;return;}
+      if(!ladoFijo)return libre.puntos.slice(0,9);
+    }
+    const a=trazar(1),b=trazar(-1),de=q=>q>0?a:b;
+    if(!ladoFijo||!de(ladoFijo).llega&&de(-ladoFijo).llega)
+      ladoFijo=a.llega&&(!b.llega||a.puntos.length<=b.puntos.length)?1:b.llega?-1:0;
+    return (ladoFijo?de(ladoFijo):libre).puntos.slice(0,9);
   }
   let recorrido;
   function seguir(dist){
@@ -233,5 +266,7 @@ const SENDEROS=(()=>{
     }
     huellas.visible=huellas.count>0; huellas.instanceMatrix.needsUpdate=true;
   }
-  return {tick,mostrar,guia,huellas};
+  // para las pruebas: hacia dónde mandan las estrellas a esta distancia
+  function rumbo(d,dist){recorrido=trayectoria(d)||rodeo(d);return seguir(dist)||null;}
+  return {tick,mostrar,guia,huellas,rumbo};
 })();

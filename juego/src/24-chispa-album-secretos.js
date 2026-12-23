@@ -72,6 +72,7 @@ function destino() {
   if (!P.papaHablo) return LUG.papa;
   if (!P.espada) return LISTO.papa() ? LUG.papa : cerca(maderas.filter((m, i) => !P.mad.includes(i)));
   if (!P.mochila) return LISTO.mama() ? LUG.mama : cerca(manzanos.filter((m, i) => !P.manz.includes(i)));
+  if (faltaKira()) return POZO;
   if (!P.mapa) return LISTO.abuelo() ? LUG.abuelo : cerca(borrones.filter((b) => b.tipo === "ladron" && !P.ladron.includes(b.idLadron) && b.muere !== -1)) || LUG.abuelo;
   if (!P.capa) return LUG.abuela;
   if (!P.reloj) return LUG.tio;
