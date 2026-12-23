@@ -62,6 +62,8 @@
 27m-trajes.js
 27n-letras.js
 27o-galeria.js
+27p-cosas.js
+27q-kiosco.js
 28-huesos-y-bucle.js
 29-paseo.js
 99-pie.html

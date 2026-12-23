@@ -135,7 +135,7 @@ const LUZ = (() => {
     const r = P.crayon ? 2.4 : 1.85, a = J.rumbo + 1.35 - Math.min(1, k * 1.5) * 2.7, y = suelo(J.x, J.z) + J.alto + 0.72;
     for (let i = 0; i < 2; i++) {
       const x = J.x + Math.sin(a) * r * (0.75 + Math.random() * 0.3), z = J.z + Math.cos(a) * r * (0.75 + Math.random() * 0.3);
-      chispa(x, y + (Math.random() - 0.5) * 0.2, z, Math.cos(a) * 1.5 * (Math.random() - 0.5), 0.6 + Math.random(), -Math.sin(a) * 1.5 * (Math.random() - 0.5), P.crayon ? [0xff7ad0, 0x7ad8ff, 0xfff07a][i + (Math.random() * 2 | 0)] : 0xfff0b0, 0.3, 0.04);
+      chispa(x, y + (Math.random() - 0.5) * 0.2, z, Math.cos(a) * 1.5 * (Math.random() - 0.5), 0.6 + Math.random(), -Math.sin(a) * 1.5 * (Math.random() - 0.5), COSAS.TAJO[COSAS.cualEspada()]?.ch[i + (Math.random() * 2 | 0)] ?? 0xfff0b0, 0.3, 0.04);
     }
   }
 

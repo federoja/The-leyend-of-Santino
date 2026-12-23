@@ -695,6 +695,59 @@ async function correr() {
   });
   const villa=bosque.PUEBLO,juana=g.MAS.ENC.find(e=>e.nombre==="Juana");
   const hablarJuana=async()=>{const fin=g.MAS.hablarCon(juana.npc);await pasar();await fin;};
+  // ---------- kiosco ----------
+  const K = g.bosqueTest, antesK = { monedas: P.monedas, figuMision: P.figuMision, capa: P.capa, cosas: P.cosas, puesto: P.puesto };
+  const tocarK = (sel) => { const b = document.querySelector(sel); for (const e of ["pointerdown", "pointerup"]) b.dispatchEvent(new PointerEvent(e, { bubbles: true, cancelable: true, pointerId: 1 })); b.click(); };
+  const caja = () => JSON.parse(localStorage.getItem("santino-prueba"));
+  const hastaK = async (f, max = 12000) => { const t = performance.now(); while (performance.now() - t < max) { if (f()) return true; await esperar(120); } return false; };
+  await paso("Kiosco: cada cosa tiene modelo, dibujo y voz", async () => {
+    K.COSAS.bajar(); if (!await hastaK(() => K.COSAS.lista)) return [false, "no llegó kiosco.glb"];
+    const mapa = await (await fetch("voces/mapa.json")).json(), mal = [];
+    for (const a of K.ARTICULOS) {
+      if (!K.COSAS.piezas.has(a.m)) mal.push(a.id + " sin modelo");
+      if (!mapa["Kiosquero|" + a.texto]) mal.push(a.id + " sin voz");
+      if (!(await fetch(`hud/k_${a.id}.webp`, { method: "HEAD" })).ok) mal.push(a.id + " sin dibujo");
+    }
+    return [!mal.length && new Set(K.ARTICULOS.map((a) => a.id)).size === K.ARTICULOS.length, mal.join(", ") || K.ARTICULOS.length + " cosas"];
+  });
+  await paso("Kiosco: tocar elige, el botón compra y se guarda", async () => {
+    await libre(); P.monedas = 100; P.cosas = []; P.puesto = {};
+    const casa = [K.santino.parent, K.santino.position.clone()];
+    K.abrirTienda(); if (!await hastaK(() => K.KIOSCO.puestos.length)) return [false, "no se armó"];
+    await esperar(400); K.elegirEstante(1); tocarK("#t-sig"); await esperar(250);
+    const a = K.listaTienda()[K.tienda.sel]; if (a.id !== "gorra" || P.monedas !== 100 || P.cosas.length) return [false, "eligió " + a.id + ", monedas " + P.monedas];
+    tocarK("#t-comprar"); await esperar(250);
+    if (P.monedas !== 70 || P.puesto.cabeza !== "gorra" || !caja().cosas.includes("gorra") || caja().monedas !== 70) return [false, "compra " + JSON.stringify([P.monedas, P.puesto, P.cosas])];
+    tocarK("#t-comprar"); await esperar(150); if (P.puesto.cabeza || P.monedas !== 70) return [false, "no se la sacó"];
+    tocarK("#t-comprar"); await esperar(150); if (P.puesto.cabeza !== "gorra" || P.monedas !== 70) return [false, "no se la puso de nuevo"];
+    K.elegirEstante(3); K.elegirTienda(4); tocarK("#t-comprar"); await esperar(150);
+    if (P.cosas.includes("estela") || P.monedas !== 70) return [false, "vendió sin que alcance"];
+    tocarK("#t-salir"); await esperar(400);
+    return [!K.tienda.abierta && K.santino.parent === casa[0] && K.santino.position.distanceTo(casa[1]) < 0.5 && !document.body.classList.contains("enkiosco"), "quedan " + P.monedas];
+  });
+  await paso("Kiosco: lo probado no queda puesto si no se compra", async () => {
+    P.capa = true; P.monedas = 0; K.abrirTienda(); await esperar(400); K.elegirEstante(1); K.elegirTienda(4); await esperar(200);
+    const probando = K.COSAS.enUso("capa"); K.cerrarTienda(); await esperar(300);
+    return [probando === "verde" && !K.COSAS.enUso("capa") && !P.puesto.capa, probando];
+  });
+  await paso("Kiosco: se abre hablando y Santino queda en el banquito", async () => {
+    await libre(); P.figuMision = true; await ir(g.LUG.kiosco[0], g.LUG.kiosco[1] + 2.6, g.LUG.kiosco[0], g.LUG.kiosco[1], 900);
+    for (let i = 0; i < 8 && !K.tienda.abierta; i++) { g.pulso.ataque = true; await esperar(500); }
+    if (!K.tienda.abierta) return [false, "no abrió"];
+    await hastaK(() => K.KIOSCO.puestos.length); K.elegirEstante(1); K.elegirTienda(0);
+    const capucha = await hastaK(() => K.TRAJES.uno("dino").piezas.every((n) => K.TRAJES.puestas.get(n)?.visible)), donde = K.santino.position.clone(), en = donde.toArray().map((v) => v.toFixed(1)).join();
+    K.cerrarTienda(); await esperar(300);
+    return [capucha && Math.abs(donde.x + 1.78) < 0.05 && Math.abs(donde.z - 0.95) < 0.05, en + (capucha ? "" : " sin capucha")];
+  });
+  await paso("Pelota: Kira la busca y la trae", async () => {
+    await ir(4, -14, 4, -20, 900); P.cosas = ["pelota"]; P.puesto = { juguete: "pelota" }; await esperar(300);
+    if (document.getElementById("b-juguete").hidden) return [false, "sin botón"];
+    K.COSAS.usar(); if (!await hastaK(() => K.COSAS.pel.boca, 16000)) return [false, "no la agarró"];
+    const trajo = await hastaK(() => !K.COSAS.pel.boca, 9000), d = Math.hypot(K.COSAS.pel.x - J.x, K.COSAS.pel.z - J.z);
+    P.puesto = {}; P.cosas = []; await esperar(200);
+    return [trajo && d < 3, "a " + d.toFixed(1) + " m"];
+  });
+  Object.assign(P, antesK);
   await paso("Calles del pueblo sin obstáculos",async()=>{
     const marcas=new Set();let total=0;
     for(const tramo of villa.calles)for(let j=1;j<tramo.length;j++){

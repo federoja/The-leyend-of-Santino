@@ -111,7 +111,7 @@ const FX = (() => {
   });
   const tajoM = new THREE.Mesh(geoTajo, matTajo); tajoM.visible = false; tajoM.frustumCulled = false; tajoM.renderOrder = 5; scene.add(tajoM);
   let tajoT = -1;
-  function tajo() { tajoT = 0; matTajo.uniforms.arco.value = P.crayon ? 1 : 0; }
+  function tajo() { tajoT = 0; const T = COSAS.TAJO[COSAS.cualEspada()], u = matTajo.uniforms; u.arco.value = T?.arco || 0; u.c1.value.set(T?.c?.[0] ?? 0xfff6c8); u.c2.value.set(T?.c?.[1] ?? 0xffc93a); }
 
   // -- motas en el aire: polen afuera, polvo dorado en la cueva
   const NM = 90, motas = new Float32Array(NM * 3), semillas = [];

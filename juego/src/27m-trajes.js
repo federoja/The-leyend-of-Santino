@@ -69,10 +69,10 @@ const TRAJES = (() => {
     if (vivo.pin) vivo.pin.visible = !t.modo;
     if (!t.piezas) return;
     const poner = () => { if (visto !== t.id) return; for (const n of t.piezas) { if (!puestas.has(n)) { const p = enganchar(n); if (p) puestas.set(n, p); } if (puestas.has(n)) puestas.get(n).visible = true; } if (vivo.remolino && !puestas.has(t.piezas[0])) vivo.remolino.visible = true; };
-    if (moldes.size) poner(); else bajar().then(poner);
+    if (t.piezas.every((n) => moldes.has(n))) poner(); else bajar().then(poner); // en moldes también están los gorros del kiosco
   }
   // En la salita (la introducción y el epílogo) siempre está vestido de Santino.
-  const actual = () => cine.lugar === "sala" ? "aventura" : tiene(P.traje) ? P.traje : "aventura";
+  const actual = () => cine.lugar === "sala" ? "aventura" : tienda.abierta && tienda.traje ? tienda.traje : tiene(P.traje) ? P.traje : "aventura";
   function elegir(id) {
     if (!tiene(id)) return false;
     P.traje = id; vestirse(uno(actual())); guardar(); return true;
@@ -116,9 +116,11 @@ const TRAJES = (() => {
     #ropero .perchas .puesto em { background:#257550; }
     #ropero p { margin:calc(var(--u)*.9) 0 0; min-height:calc(var(--u)*2.9); text-align:center; font-weight:800; font-size:calc(var(--u)*2.3); line-height:1.2; }
     #ropero #cerrar-ropero { position:absolute; top:2%; right:1.4%; border:2px solid #ffda86; border-radius:50%; background:#a6412c; color:#fff; font-size:calc(var(--u)*2.7); padding:0; width:1.65em; height:1.65em; font-weight:800; }
+    #ropero #ropero-cosas { position:absolute; left:1.6%; top:2%; display:flex; align-items:center; gap:.35em; padding:.15em .8em .15em .3em; border:2px solid #ffda86; border-radius:2em; background:#2f7fc4; color:#fff; font-weight:800; font-size:calc(var(--u)*2.1); }
+    #ropero #ropero-cosas[hidden] { display:none; } #ropero-cosas i { width:1.7em; height:1.7em; background:url(hud/k_gorra.webp) center / contain no-repeat; }
     #p-botones { gap:calc(var(--k)*15px); }
   </style>`);
-  document.body.insertAdjacentHTML("beforeend", `<div id="ropero" role="dialog" aria-label="Trajes" hidden><div class="mueble"><h2>Mis trajes</h2><button id="cerrar-ropero" aria-label="Cerrar">×</button><div class="perchas"></div><p role="status"></p></div></div>`);
+  document.body.insertAdjacentHTML("beforeend", `<div id="ropero" role="dialog" aria-label="Trajes" hidden><div class="mueble"><h2>Mis trajes</h2><button id="ropero-cosas" aria-label="Mis cosas del kiosco"><i></i>Mis cosas</button><button id="cerrar-ropero" aria-label="Cerrar">×</button><div class="perchas"></div><p role="status"></p></div></div>`);
   const pan = document.getElementById("ropero"), perchas = pan.querySelector(".perchas"), txt = pan.querySelector("p");
   let abierto = false, sel = 0;
   function pintar() {
@@ -137,11 +139,15 @@ const TRAJES = (() => {
   const mover = (d) => { sel = (sel + d + LISTA.length) % LISTA.length; pintar(); };
   function abrir() {
     if (abierto || !PAUSA.abierta) return;
-    abierto = true; sel = Math.max(0, LISTA.findIndex((t) => t.id === P.traje)); document.getElementById("pausa-pan").style.visibility = "hidden"; pan.hidden = false; pintar();
+    abierto = true; botonCosas.hidden = !puedeCosas(); sel = Math.max(0, LISTA.findIndex((t) => t.id === P.traje)); document.getElementById("pausa-pan").style.visibility = "hidden"; pan.hidden = false; pintar();
     leer(P.trajes.length ? "Elegí un traje." : "Tocá un traje para saber cómo ganarlo.");
   }
+  // las cosas compradas se cambian en el mismo mostrador del kiosco, desde cualquier lado
+  const botonCosas = pan.querySelector("#ropero-cosas"), puedeCosas = () => misCosas() && !KER.juego && !JEFE.activo && !batalla && !AVION.volando && !enCueva;
+  function cosas() { if (!puedeCosas()) return; cerrar(); PAUSA.cerrar(); abrirTienda(true); }
   function cerrar() { if (!abierto) return; abierto = false; pan.hidden = true; document.getElementById("pausa-pan").style.visibility = ""; callar(); tocarSon("ui_cerrar"); soltarControles(); }
   pan.addEventListener("click", (e) => {
+    if (e.target.closest("#ropero-cosas")) return cosas();
     const b = e.target.closest("[data-t]");
     if (b) tocar(+b.dataset.t); else if (e.target === pan || e.target.id === "cerrar-ropero") cerrar();
   });
@@ -151,7 +157,7 @@ const TRAJES = (() => {
     const paso = { ArrowRight: 1, KeyD: 1, ArrowLeft: -1, KeyA: -1, ArrowDown: 5, KeyS: 5, ArrowUp: -5, KeyW: -5 }[e.code];
     if (paso) mover(paso); else if (["Enter", "Space", "KeyJ"].includes(e.code)) tocar(sel); else if (["Escape", "KeyP"].includes(e.code)) cerrar();
   }, true);
-  function mando(r) { if (r(1) || r(9)) cerrar(); else if (r(0)) tocar(sel); else if (r(15)) mover(1); else if (r(14)) mover(-1); else if (r(13)) mover(5); else if (r(12)) mover(-5); }
-  return { LISTA, tick, esperar: (s) => (proximo += s), elegir, abrir, cerrar, tocar, mando, falta, tiene, puestas, bajar, actual, vestirse, uno, get abierta() { return abierto; }, sin: (k) => !!uno(actual()).sin?.includes(k) };
+  function mando(r) { if (r(1) || r(9)) cerrar(); else if (r(3)) cosas(); else if (r(0)) tocar(sel); else if (r(15)) mover(1); else if (r(14)) mover(-1); else if (r(13)) mover(5); else if (r(12)) mover(-5); }
+  return { LISTA, contorno, moldes, enganchar, hueso, material, borde: bordeTraje, tick, esperar: (s) => (proximo += s), elegir, abrir, cerrar, tocar, mando, falta, tiene, puestas, bajar, actual, vestirse, uno, get abierta() { return abierto; }, sin: (k) => !!uno(actual()).sin?.includes(k) };
 })();
 window.__TRAJES = TRAJES;

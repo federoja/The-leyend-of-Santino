@@ -35,8 +35,7 @@ const pistaDada = {};
 function aplicarObjetos() {
   elMapa.classList.toggle("oculto", !P.mapa);
   espada.visible = escudo.visible = P.espada; MORRAL.ver();
-  hoja.material = toon(P.crayon ? 0xff5a3c : 0xe8c07a);
-  if (espada.userData.base) espada.scale.setScalar(espada.userData.base * (P.crayon ? 1.35 : 1));
+  hoja.material = toon(P.crayon ? 0xff5a3c : 0xe8c07a); // hasta que llega el modelo del kiosco (27p-cosas.js)
   J.maxVidas = 5 + (P.capa ? 1 : 0) + P.corExtra;
   J.vidas = Math.min(J.vidas, J.maxVidas);
   for (const k in REGALOS) {
@@ -111,56 +110,133 @@ async function entregar(k) {
 }
 
 // ---------- kiosco: se compra con monedas ----------
-const tienda = { abierta: false, sel: 0, desde: 0 };
-const elTienda = document.getElementById("tienda"), elItems = document.getElementById("t-items"), elTMsg = document.getElementById("t-msg");
+// El primer toque elige y cuenta qué es; se compra con el botón grande. El local en 3D está en 27q-kiosco.js.
+const tienda = { abierta: false, sel: 0, desde: 0, est: 0, mias: false, prueba: null, traje: "" };
+const elTienda = document.getElementById("tienda"), elTMsg = document.getElementById("t-msg"), elTNom = document.getElementById("t-nom"), elTFoto = document.getElementById("t-foto");
+const elComprar = document.getElementById("t-comprar"), elEstantes = [...document.querySelectorAll("#t-est button")];
+const ESTANTES = ["Poderes y espadas.", "Ropa para vos.", "Cosas para Kira y Lola.", "¡Juguetes!"];
+// est: estante. m: modelo de kiosco.glb. ranura: dónde se pone (una cosa por ranura, en P.puesto)
+const cosa = (id, est, m, nombre, precio, texto, ranura, mas) => ({ id, est, m, nombre, precio, texto, ranura, agotado: () => P.cosas.includes(id), dar: () => { P.cosas.push(id); }, ...mas });
+const conEspada = { nopuede: () => (P.espada ? "" : "Primero conseguí la espada de papá.") }, conCapa = { nopuede: () => (P.capa ? "" : "Primero conseguí la capa de la abuela.") };
 const ARTICULOS = [
-  { img: "it_alfajor", ic: "🍪", nombre: "Alfajor", precio: 5, texto: "Te cura todos los corazones", agotado: () => false,
+  { id: "alfajor", est: 0, m: "Alfajor", nombre: "Alfajor", precio: 5, texto: "Un alfajor. Te cura todos los corazones.", agotado: () => false,
     nopuede: () => (J.vidas >= J.maxVidas ? "Ya tenés todos los corazones." : ""), dar: () => { J.vidas = J.maxVidas; } },
-  { img: "it_iman", ic: "🧲", nombre: "Imán", precio: 15, texto: "Las monedas vienen solas", agotado: () => P.iman, dar: () => { P.iman = true; } },
-  { img: "it_zapas", ic: "👟", nombre: "Zapatillas", precio: 20, texto: "Corrés más rápido", agotado: () => P.zapas, dar: () => { P.zapas = true; } },
-  { img: "it_corazon", ic: "❤️", nombre: "Corazón", precio: 25, texto: "Un corazón más para siempre", agotado: () => P.corExtra >= 2 + ((P.secretos || []).length >= 3 ? 1 : 0), dar: () => { P.corExtra++; J.vidas = 99; } },
-  { img: "it_crayon", ic: "🖍️", nombre: "Espada de crayón", precio: 30, texto: "Pega más fuerte y más lejos", agotado: () => P.crayon,
-    nopuede: () => (P.espada ? "" : "Primero conseguí la espada de papá."), dar: () => { P.crayon = true; } },
-  { img: "it_botas", ic: "🥾", nombre: "Botas saltarinas", precio: 25, texto: "Saltás más alto", agotado: () => P.botas, dar: () => { P.botas = true; } },
-  { img: "it_brujula", ic: "🧭", nombre: "Brújula", precio: 20, texto: "Una luz marca las figuritas", agotado: () => P.brujula, dar: () => { P.brujula = true; } },
-  { img: "it_hueso", ic: "🦴", nombre: "Hueso", precio: 20, texto: "Kira y Lola pelean mejor", agotado: () => P.hueso, dar: () => { P.hueso = true; } },
-  { img: "tr_dino", ic: "🦖", nombre: "Traje de dinosaurio", precio: 40, texto: "¡Con capucha y cola!", agotado: () => !!P.dino, dar: () => { P.dino = true; } },
-  { img: "estrella", ic: "⭐", nombre: "Vender estrellas", precio: 0, texto: "10 estrellas por 50 monedas", agotado: () => false,
+  { id: "corazon", est: 0, m: "Corazon", nombre: "Corazón", precio: 25, texto: "Un corazón más, para siempre.", agotado: () => P.corExtra >= 2 + ((P.secretos || []).length >= 3 ? 1 : 0), dar: () => { P.corExtra++; J.vidas = 99; } },
+  { id: "iman", est: 0, m: "Iman", nombre: "Imán", precio: 15, texto: "Con el imán, las monedas vienen solas.", agotado: () => P.iman, dar: () => { P.iman = true; } },
+  { id: "zapas", est: 0, m: "Zapas", nombre: "Zapatillas", precio: 20, texto: "Con estas zapatillas corrés más rápido.", agotado: () => P.zapas, dar: () => { P.zapas = true; } },
+  { id: "botas", est: 0, m: "Botas", nombre: "Botas saltarinas", precio: 25, texto: "Con las botas saltarinas saltás más alto.", agotado: () => P.botas, dar: () => { P.botas = true; } },
+  { id: "brujula", est: 0, m: "Brujula", nombre: "Brújula", precio: 20, texto: "La brújula marca con una luz dónde están las figuritas.", agotado: () => P.brujula, dar: () => { P.brujula = true; } },
+  { id: "crayon", est: 0, m: "EspCrayon", nombre: "Espada de crayón", precio: 30, texto: "La espada de crayón pega más fuerte y más lejos.", ranura: "espada", agotado: () => P.crayon, dar: () => { P.crayon = true; }, ...conEspada },
+  cosa("madera", 0, "EspMadera", "Espada de colores", 60, "Una espada de madera pintada de colores.", "espada", conEspada),
+  cosa("caramelo", 0, "EspCaramelo", "Espada de caramelo", 80, "La espada de caramelo. ¡Pero no la muerdas!", "espada", conEspada),
+  cosa("estrellas", 0, "EspEstrellas", "Espada de estrellas", 120, "La espada de estrellas. Deja chispitas doradas.", "espada", conEspada),
+  cosa("arco", 0, "EspArco", "Espada arcoíris", 150, "La espada arcoíris. ¡La más linda de todas!", "espada", conEspada),
+  { id: "vender", est: 0, m: "Bolsa", nombre: "Vender estrellas", precio: 0, texto: "¿Me vendés estrellas? Te doy 50 monedas por 10 estrellas.", agotado: () => false,
     nopuede: () => (J.estrellas >= 10 ? "" : `Estrellas fugaces... ¡qué lindas! Pero te las compro de a diez, pibe. Tenés ${J.estrellas}.`),
-    dar: () => { J.estrellas -= 10; P.nEst = J.estrellas; P.monedas += 50; }, hecho: () => `¡Trato hecho, maestro! 10 estrellas por 50 monedas. Ahora tenés ${P.monedas} monedas.` },
+    dar: () => { J.estrellas -= 10; P.nEst = J.estrellas; P.monedas += 50; }, hecho: "¡Trato hecho, maestro! Acá tenés 50 monedas." },
+  { id: "dino", est: 1, m: "Dino", nombre: "Traje de dinosaurio", precio: 40, texto: "El traje de dinosaurio, con capucha y cola.", traje: "dino", agotado: () => !!P.dino, dar: () => { P.dino = true; } },
+  cosa("gorra", 1, "Gorra", "Gorra", 30, "Una gorra azul con una estrella.", "cabeza"),
+  cosa("lentes", 1, "Lentes", "Anteojos de estrella", 40, "Anteojos de sol con forma de estrella.", "ojos"),
+  cosa("flores", 1, "Flores", "Corona de flores", 50, "Una corona de flores de la pradera.", "cabeza"),
+  cosa("verde", 1, "CapaVerde", "Capa del bosque", 60, "Una capa verde, como el bosque.", "capa", conCapa),
+  cosa("noche", 1, "CapaAzul", "Capa de la noche", 60, "Una capa azul, con la luna y las estrellas.", "capa", conCapa),
+  cosa("iris", 1, "CapaArco", "Capa arcoíris", 80, "Una capa con todos los colores del arcoíris.", "capa", conCapa),
+  { id: "hueso", est: 2, m: "Hueso", nombre: "Hueso", precio: 20, texto: "Un hueso. Con él, Kira y Lola pelean mejor.", agotado: () => P.hueso, dar: () => { P.hueso = true; } },
+  cosa("panuelo", 2, "Panuelo", "Pañuelos rojos", 30, "Un pañuelo rojo para Kira y otro para Lola.", "cuello"),
+  cosa("mono", 2, "Mono", "Moños", 35, "Un moño rosa para cada perrita.", "copete"),
+  cosa("gorrito", 2, "Gorrito", "Gorritos de fiesta", 45, "Gorritos de cumpleaños para Kira y Lola.", "copete"),
+  cosa("collar", 2, "Collar", "Collares de colores", 60, "Collares con bolitas de colores y un cascabel.", "cuello"),
+  cosa("pelota", 3, "Pelota", "Pelota", 25, "Una pelota. La pateás, y Kira te la trae.", "juguete"),
+  cosa("chasqui", 3, "Chasqui", "Chasquibum", 30, "Chasquibum. Lo tirás al piso y hace ¡pum!", "juguete"),
+  cosa("burbujero", 3, "Burbujero", "Burbujero", 35, "Un burbujero, para llenar todo de burbujas.", "juguete"),
+  cosa("barrilete", 3, "Barrilete", "Barrilete", 50, "Un barrilete. Si corrés, vuela más alto.", "juguete"),
+  cosa("estela", 3, "Estela", "Estela arcoíris", 300, "El premio más grande del kiosco. ¡Cuando corrés, dejás un arcoíris!", "estela"),
 ];
+const listaTienda = () => ARTICULOS.filter((a) => (tienda.mias ? a.ranura && a.agotado() : true) && a.est === tienda.est);
+const elegidoTienda = () => listaTienda()[tienda.sel];
+const puesta = (a) => a.id === "crayon" ? P.crayon && (!P.puesto.espada || P.puesto.espada === "crayon") : P.puesto[a.ranura] === a.id;
+const misCosas = () => ARTICULOS.some((a) => a.ranura && a.agotado());
+// lo que muestra la ficha de abajo; el estante en 3D se pinta solo
 function pintarTienda() {
-  document.getElementById("t-monedas").innerHTML = `<i class="mon"></i> ${P.monedas}`;
-  elItems.innerHTML = ARTICULOS.map((a, i) =>
-    `<div class="it${i === tienda.sel ? " sel" : ""}${a.agotado() ? " agotado" : ""}" data-i="${i}"><u style="background-image:url(hud/${a.img}.webp)"></u>${a.nombre}<small>${a.texto}</small><em>${a.agotado() ? "✔ Ya lo tenés" : (a.precio ? `<i class="mon"></i> ` + a.precio : `<i class="estr"></i> × 10`)}</em></div>`).join("");  const sel = elItems.querySelector(".sel"); if (sel) sel.scrollIntoView({ block: "nearest", inline: "center" });
+  const a = elegidoTienda(), l = listaTienda(); document.getElementById("t-monedas").innerHTML = `<i class="mon"></i> ${P.monedas}`;
+  elEstantes.forEach((b, i) => { b.classList.toggle("sel", i === tienda.est); b.setAttribute("aria-selected", i === tienda.est); b.hidden = tienda.mias && !ARTICULOS.some((q) => q.est === i && q.ranura && q.agotado()); });
+  if (!a) return;
+  elTNom.textContent = a.nombre; elTFoto.style.backgroundImage = `url(hud/k_${a.id}.webp)`; elTFoto.hidden = COSAS.lista;
+  const ya = a.agotado(), falta = a.precio - P.monedas, no = !ya && a.nopuede?.(); let clase = "", html;
+  if (ya && a.ranura) { const si = puesta(a); clase = si ? "sacar" : "poner"; html = si ? (a.id === "crayon" ? "✔ En la mano" : "✔ Sacar") : a.ranura === "juguete" || a.ranura === "espada" ? "Usar" : "Poner"; if (si && a.id === "crayon") clase += " no"; }
+  else if (ya) { clase = "ya no"; html = "✔ Ya es tuyo"; }
+  else if (!a.precio) { clase = no ? "no" : ""; html = `<i class="estr"></i> 10 <b>➜</b> <i class="mon"></i> 50`; }
+  else { clase = no || falta > 0 ? "no" : ""; html = `<i class="mon"></i> ${a.precio}`; }
+  elComprar.className = clase; elComprar.innerHTML = html; elComprar.setAttribute("aria-label", ya ? elComprar.textContent : a.precio ? `Comprar por ${a.precio} monedas` : "Vender 10 estrellas");
+  elComprar.style.setProperty("--va", !ya && a.precio ? Math.min(1, P.monedas / a.precio) : 1);
+  document.getElementById("t-ant").hidden = document.getElementById("t-sig").hidden = l.length < 2;
 }
-function avisoTienda(texto) { elTMsg.textContent = texto; voz(texto, 0.85, 1); }
-function abrirTienda() {
-  tienda.abierta = true; tienda.desde = performance.now(); elTienda.classList.add("abierta");
-  pintarTienda();
-  avisoTienda(P.monedas ? `¡Buenas, Santino! Tenés ${P.monedas} monedas. ¿Qué vas a llevar?` : "¡Buenas, Santino! Acá se paga con monedas. Las conseguís limpiando borrones y sacudiendo arbustos.");
+function avisoTienda(texto) { elTMsg.textContent = texto; voz(texto, 0.85, 1, tienda.mias ? "Chispa" : "Kiosquero"); }
+// lo elegido se prueba: lo usa Santino (o las perras) antes de comprarlo
+function probar() { const a = elegidoTienda(); tienda.prueba = a?.ranura && a.ranura !== "juguete" && a.ranura !== "estela" ? { [a.ranura]: a.id } : null; tienda.traje = a?.traje || (a?.ranura && COSAS.choca(a.ranura, TRAJES.uno(P.traje)) ? "aventura" : ""); }
+function elegirTienda(i, hablar = true) {
+  const l = listaTienda(); if (!l.length) return; tienda.sel = (i + l.length) % l.length; probar(); pintarTienda();
+  if (hablar) { tocarSon("ui_toque"); avisoTienda(elegidoTienda().texto); }
 }
-function cerrarTienda() { tienda.abierta = false; elTienda.classList.remove("abierta"); callar(); }
-function comprar(i) {
-  const a = ARTICULOS[i]; if (!a) return;
-  tienda.sel = i;
-  const no = a.agotado() ? "Eso ya lo tenés, campeón." : a.nopuede ? a.nopuede() : "";
-  if (no) { sonido.mal(); avisoTienda(no); }
-  else if (P.monedas < a.precio) { sonido.mal(); const f = a.precio - P.monedas; avisoTienda(`Sale ${a.precio} monedas y tenés ${P.monedas}. Te ${f === 1 ? "falta 1 moneda" : "faltan " + f + " monedas"}.`); }
+function elegirEstante(i) {
+  const hay = elEstantes.map((b, k) => k).filter((k) => !elEstantes[k].hidden); if (!hay.includes(i)) return;
+  tienda.est = i; tienda.sel = 0; probar(); pintarTienda(); KIOSCO.acomodar(true); tocarSon("ui_abrir"); avisoTienda(ESTANTES[i]);
+}
+const moverEstante = (d) => { const hay = [0, 1, 2, 3].filter((k) => !elEstantes[k].hidden); elegirEstante(hay[(hay.indexOf(tienda.est) + d + hay.length) % hay.length]); };
+function abrirTienda(mias = false) {
+  soltarControles(); tienda.mias = mias; tienda.abierta = true; tienda.desde = performance.now(); tienda.sel = 0;
+  tienda.est = mias ? ARTICULOS.find((a) => a.ranura && a.agotado()).est : 0;
+  document.body.classList.add("enkiosco"); elTienda.classList.add("abierta"); elTienda.classList.toggle("mias", mias); probar(); pintarTienda(); KIOSCO.abrir();
+  avisoTienda(mias ? "¿Qué te ponés hoy? Elegí de tus cosas." : P.monedas ? "¡Buenas, Santino! ¿Qué vas a llevar?" : "¡Buenas, Santino! Acá se paga con monedas. Las conseguís limpiando borrones y sacudiendo arbustos.");
+}
+function cerrarTienda() {
+  if (!tienda.abierta) return;
+  KIOSCO.cerrar(); tienda.abierta = false; tienda.prueba = null; tienda.traje = ""; elTienda.classList.remove("abierta"); document.body.classList.remove("enkiosco"); callar(); COSAS.vestir(); pintarEstrellas(); pintarVidas(); soltarControles();
+}
+const GRACIAS = { espada: "¡Qué espada, maestro! ¡Cuidala!", cabeza: "¡Te queda bárbaro!", ojos: "¡Te queda bárbaro!", capa: "¡Te queda bárbaro!", cuello: "¡Mirá qué lindas quedaron!", copete: "¡Mirá qué lindas quedaron!",
+  juguete: "¡A jugar! Usalo con el botón del juguete.", estela: "¡Nadie la había comprado nunca! ¡Salí a correr!" };
+function ponerse(a, si) {
+  P.puesto[a.ranura] = si ? a.id : ""; if (si && a.ranura === "juguete") P.usoJuguete = false;
+  if (si && COSAS.choca(a.ranura, TRAJES.uno(P.traje))) TRAJES.elegir("aventura"); // un gorro reemplaza al del traje
+}
+function comprar(i = tienda.sel) {
+  if (i !== tienda.sel) return elegirTienda(i);
+  const a = elegidoTienda(); if (!a) return;
+  const no = a.nopuede ? a.nopuede() : "";
+  if (a.agotado()) {
+    if (!a.ranura) { sonido.mal(); avisoTienda("Eso ya lo tenés, campeón."); }
+    else if (puesta(a) && a.id === "crayon") avisoTienda(a.texto);
+    else { const si = !puesta(a); ponerse(a, si); guardar(); tocarSon(si ? "ui_abrir" : "ui_cerrar"); if (si) KIOSCO.festejar(a.est !== 2); else tienda.prueba = null; avisoTienda(si ? "¡Listo!" : "Te lo guardo."); }
+  } else if (no) { sonido.mal(); avisoTienda(no); }
+  else if (P.monedas < a.precio) { sonido.mal(); elComprar.classList.remove("nones"); void elComprar.offsetWidth; elComprar.classList.add("nones"); avisoTienda("Todavía no te alcanza. ¡Juntá más monedas y volvé!"); }
   else {
-    P.monedas -= a.precio; a.dar(); guardar(); aplicarObjetos(); sonido.fiesta();
-    if (a.hecho) avisoTienda(a.hecho()); else avisoTienda(`¡Compraste ${a.nombre.toLowerCase()}! Te ${P.monedas === 1 ? "queda 1 moneda" : "quedan " + P.monedas + " monedas"}.`);
+    P.monedas -= a.precio; a.dar(); if (a.ranura) ponerse(a, true); guardar(); aplicarObjetos(); COSAS.vestir(); sonido.fiesta(); KIOSCO.festejar(a.est !== 2);
+    avisoTienda(a.hecho || GRACIAS[a.ranura] || "¡Es tuyo! ¡Que lo disfrutes!");
   }
-  pintarTienda();
+  pintarTienda(); KIOSCO.marcar();
 }
-elItems.addEventListener("pointerdown", (e) => { const it = e.target.closest(".it"); if (it) comprar(+it.dataset.i); });
-alTocar(document.getElementById("t-salir"), () => cerrarTienda());
+{
+  // deslizar cambia de objeto; tocar uno lo elige
+  let baja = null;
+  elTienda.addEventListener("pointerdown", (e) => { baja = e.target === elTienda ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null; });
+  elTienda.addEventListener("pointerup", (e) => {
+    if (!baja || baja.id !== e.pointerId) return; const dx = e.clientX - baja.x; baja = null;
+    if (Math.abs(dx) > 45) return elegirTienda(tienda.sel + (dx < 0 ? 1 : -1));
+    const i = KIOSCO.tocado(e.clientX, e.clientY); if (i >= 0) elegirTienda(i);
+  });
+  const lista = () => performance.now() - tienda.desde > 350;
+  alTocar(document.getElementById("t-salir"), () => cerrarTienda()); alTocar(elComprar, () => lista() && comprar());
+  alTocar(document.getElementById("t-ant"), () => elegirTienda(tienda.sel - 1)); alTocar(document.getElementById("t-sig"), () => elegirTienda(tienda.sel + 1));
+  elEstantes.forEach((b, i) => alTocar(b, () => elegirEstante(i)));
+  addEventListener("keydown", (e) => { if (!tienda.abierta || e.repeat) return; if (e.code === "ArrowUp" || e.code === "KeyW") moverEstante(-1); else if (e.code === "ArrowDown" || e.code === "KeyS") moverEstante(1); });
+}
 function entradaTienda() {
-  if (pulso.izq) { tienda.sel = (tienda.sel + ARTICULOS.length - 1) % ARTICULOS.length; pintarTienda(); }
-  if (pulso.der) { tienda.sel = (tienda.sel + 1) % ARTICULOS.length; pintarTienda(); }
+  if (pulso.izq) elegirTienda(tienda.sel - 1);
+  if (pulso.der) elegirTienda(tienda.sel + 1);
+  if (pulso.kira) moverEstante(-1); else if (pulso.lola) moverEstante(1); // Q y E, o los gatillos del control
   if (performance.now() - tienda.desde > 350) {
     if (pulso.atras) cerrarTienda();
-    else if (pulso.salto || pulso.ataque) comprar(tienda.sel);
+    else if (pulso.salto || pulso.ataque) comprar();
   }
 }
 

@@ -37,7 +37,7 @@ const DIST = { lejos: 195, nenes: 110, detalle: 24, bordes: 12 };
 const GUARDADO = PRUEBA ? "santino-prueba" : "santino-aventura-v3";
 const P = { intro: false, espada: false, mochila: false, mapa: false, capa: false, reloj: false, est: [], mad: [], manz: [], ladron: [],
   cavado: false, lana: false, piedras: false, monedas: 0, corExtra: 0, zapas: false, crayon: false, iman: false, fin1: false, vioMoneda: false, bonoEst: false, tut: false, papaHablo: false,
-  tormenta: false, nEst: 0, vioEstrella: false, zonas: [], martinaHablo: false, vocales: [], lapiz: false };
+  tormenta: false, nEst: 0, vioEstrella: false, zonas: [], martinaHablo: false, vocales: [], lapiz: false, cosas: [], puesto: {} };
 // Visita jugable independiente de la historia y del tutorial.
 if(VISITA&&!VISITA_CINE)Object.assign(P,{
   intro:true,tut:true,avisoCapa:true,papaHablo:true,espada:true,mochila:true,mapa:true,capa:true,reloj:true,fin1:true,

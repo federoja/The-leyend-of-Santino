@@ -50,6 +50,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   .tabla.grande { width: calc(var(--u) * 58); height: calc(var(--u) * 19); font-size: calc(var(--u) * 7.6); }
   .tabla.con { width: 100%; height: calc(var(--u) * 11); display: grid; grid-template-columns: calc(var(--u) * 8.2) 1fr; align-items: center; justify-items: start; column-gap: calc(var(--u) * 1.6); padding: 0 calc(var(--u) * 5); box-sizing: border-box; text-align: left; font-size: calc(var(--u) * 3.9); text-decoration: none; }
   .tabla.con img { width: calc(var(--u) * 7.4); height: calc(var(--u) * 7.4); object-fit: cover; border-radius: 50%; border: calc(var(--u) * .4) solid #ffdf94; box-sizing: border-box; background: #ffc961; }
+  .tabla.con .ico { width: calc(var(--u) * 8.6); height: calc(var(--u) * 8.6); margin-left: calc(var(--u) * -.6); border: 0; background: none; } /* ya traen su aro dorado */
   .tabla.con small { display: block; }
   .tabla b { position: absolute; right: calc(var(--u) * -.8); top: calc(var(--u) * -2); font-size: calc(var(--u) * 5); text-shadow: none; } .tabla b[hidden] { display: none; }
   #m-continuar:disabled { display: none; }
@@ -102,19 +103,8 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   @keyframes brilla { from { opacity: .15; transform: scale(.6) rotate(0); } to { opacity: 1; transform: scale(1.3) rotate(40deg); } }
   .mon { display: inline-block; flex: none; width: .95em; height: .95em; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3a0, #ffc21a 60%, #e09a00); border: 2px solid #a86a00; vertical-align: -0.15em; box-sizing: border-box; }
   /* kiosco */
-  #tienda { position: fixed; inset: 0; z-index: 8; display: none; place-items: center; background: rgba(20,30,60,.55); pointer-events: auto; font-family: "Trebuchet MS", sans-serif; }
-  #tienda.abierta { display: grid; }
-  #tienda .caja { background: #fff8e6; border: 5px solid #fff; border-radius: 26px; padding: 12px 18px 14px; box-shadow: 0 8px 0 rgba(0,0,0,.3); color: #3a2c1a; text-align: center; max-width: 94vw; }
-  #tienda h2 { margin: 0 0 8px; font-size: 22px; display: flex; justify-content: space-between; gap: 30px; }
-  #t-items { display: flex; gap: 8px; justify-content: center; }
-  #t-items .it { width: 108px; padding: 8px 4px; border-radius: 18px; background: #fff; border: 4px solid #e6d3a8; font-weight: bold; font-size: 13px; line-height: 1.2; }
-  #t-items .it.sel { border-color: #ef5a4a; transform: translateY(-4px); }
-  #t-items .it.agotado { opacity: .45; }
-  #t-items .it u { display: block; font-size: 38px; text-decoration: none; }
-  #t-items .it small { display: block; font-weight: normal; font-size: 11px; min-height: 28px; }
-  #t-items .it em { display: inline-block; margin-top: 4px; font-style: normal; background: #ffd23a; border-radius: 12px; padding: 2px 10px; font-size: 15px; }
-  #t-msg { min-height: 22px; margin: 10px 0 8px; font-weight: bold; font-size: 16px; }
-  #t-salir { font: bold 18px "Trebuchet MS", sans-serif; color: #fff; background: #4aa8ef; border: 3px solid #fff; border-radius: 22px; padding: 6px 30px; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+  #tienda { position: fixed; inset: 0; z-index: 8; display: none; pointer-events: auto; touch-action: none; user-select: none; font-family: "Trebuchet MS", sans-serif; }
+  #tienda.abierta { display: block; }
 </style>`);
 document.body.insertAdjacentHTML("beforeend", `
   <div id="inicio">
@@ -131,9 +121,9 @@ document.body.insertAdjacentHTML("beforeend", `
         <button class="tabla grande" data-accion="jugar" data-voz="Jugar" id="m-jugar">JUGAR</button>
       </div>
       <div class="col der">
-        <button class="tabla con" id="ver-galeria" data-voz="Videos e imágenes"><img src="galeria/mini/colina.webp" alt=""><span>VIDEOS<small>E IMÁGENES</small></span><b hidden>⭐</b></button>
-        <a class="tabla con" id="album-elenco" href="personajes.html?v=detalle6" data-voz="Personajes"><img src="hud/ret_santino.webp" alt=""><span>PERSONAJES</span></a>
-        <a class="tabla con" id="ver-cuento" href="?cine" data-voz="Ver el cuento" aria-label="Ver cuento sin guardar la partida"><img src="hud/ret_chispa.webp" alt=""><span>VER CUENTO</span></a>
+        <button class="tabla con" id="ver-galeria" data-voz="Videos e imágenes"><img class="ico" src="hud/mn_videos.webp" alt=""><span>VIDEOS<small>E IMÁGENES</small></span><b hidden>⭐</b></button>
+        <a class="tabla con" id="album-elenco" href="personajes.html?v=detalle6" data-voz="Personajes"><img class="ico" src="hud/mn_personajes.webp" alt=""><span>PERSONAJES</span></a>
+        <a class="tabla con" id="ver-cuento" href="?cine" data-voz="Ver el cuento" aria-label="Ver cuento sin guardar la partida"><img class="ico" src="hud/mn_cuento.webp" alt=""><span>VER CUENTO</span></a>
         <button class="tabla con" data-accion="opciones" data-voz="Opciones"><img src="hud/bt_opciones.webp" alt=""><span>OPCIONES</span></button>
       </div>
     </div>
@@ -163,10 +153,10 @@ document.body.insertAdjacentHTML("beforeend", `
   <div id="rotulo"></div>
   <div id="saltar">Saltar ⏭</div>
   <div id="niebla"><div class="humo"><i></i><i></i><i></i><i></i><i></i></div></div>
-  <div id="tienda"><div class="caja">
-    <h2><span>🛒 Kiosco</span><span id="t-monedas"></span></h2>
-    <div id="t-items"></div><p id="t-msg"></p><button id="t-salir"><img src="hud/bt_volver.webp" alt="">Salir</button>
-  </div></div>`);
+  <div id="tienda" role="dialog" aria-label="Kiosco"><i id="t-foto" hidden></i>
+    <button id="t-salir" aria-label="Salir del kiosco"></button><div id="t-est" role="tablist"><button role="tab" aria-label="Poderes y espadas"><i style="background-image:url(hud/k_crayon.webp)"></i></button><button role="tab" aria-label="Ropa"><i style="background-image:url(hud/k_gorra.webp)"></i></button><button role="tab" aria-label="Kira y Lola"><i style="background-image:url(hud/ret_kira.webp)"></i></button><button role="tab" aria-label="Juguetes"><i style="background-image:url(hud/k_pelota.webp)"></i></button></div><span id="t-monedas"></span>
+    <div id="t-ficha"><button id="t-ant" aria-label="Anterior"></button><div><b id="t-nom"></b><p id="t-msg"></p></div><button id="t-comprar"></button><button id="t-sig" aria-label="Siguiente"></button></div>
+  </div>`);
 const hud = document.getElementById("hud");
 hud.insertAdjacentHTML("beforeend", `<div id="mensaje"></div><div id="dialogo"><u class="ret"></u><b></b><span></span><i>▶</i></div>`);
 hud.style.visibility = "hidden";

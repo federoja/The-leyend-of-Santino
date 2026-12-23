@@ -68,30 +68,33 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   #dialogo b { top: calc(var(--k) * -34px); left: calc(var(--k) * 6px); background: url(hud/etiqueta_nombre.webp) center / 100% 100% no-repeat; border: 0; border-radius: 0; color: #4a2a10; padding: calc(var(--k) * 5px) calc(var(--k) * 26px); font-size: calc(var(--k) * 15px); }
   #dialogo i { color: #b5651d; right: calc(var(--k) * 4px); bottom: calc(var(--k) * -6px); }
   /* kiosco */
-  #tienda .caja { position: relative; background: none; box-shadow: none; border-radius: 0; border: solid transparent; border-width: calc(var(--k) * 30px); border-image: url(hud/tienda_panel.webp) 64 fill / calc(var(--k) * 30px) stretch; padding: calc(var(--k) * 4px) calc(var(--k) * 8px) calc(var(--k) * 2px); color: #fff6dc; filter: drop-shadow(0 6px 6px rgba(0,0,0,.4)); }
-  #tienda h2 { font-size: calc(var(--k) * 20px); margin: calc(var(--k) * -26px) 0 calc(var(--k) * 10px); text-shadow: 0 2px 0 #3a1e08; }
-  #tienda h2 span:first-child { background: url(hud/placa_oro2.webp) center / 100% 100% no-repeat; color: #5a3414; text-shadow: 0 1px 0 #fff3b0; padding: calc(var(--k) * 4px) calc(var(--k) * 28px); }
-  #t-x { position: absolute; right: calc(var(--k) * -32px); top: calc(var(--k) * -32px); width: calc(var(--k) * 40px); height: calc(var(--k) * 40px); border-radius: 50%; cursor: pointer; }
-  #t-items { gap: calc(var(--k) * 8px); justify-content: flex-start; overflow-x: auto; max-width: 94vw; padding: calc(var(--k) * 8px) calc(var(--k) * 6px); scrollbar-width: none; }
-  #t-items::-webkit-scrollbar { display: none; }
-  #t-items .it { flex: none; }
-  #t-items .it { width: calc(var(--k) * 104px); padding: calc(var(--k) * 10px) calc(var(--k) * 6px) calc(var(--k) * 8px); border: 0; border-radius: 0; background: url(hud/tarjeta.webp) center / 100% 100% no-repeat; color: #fff6dc; font-size: calc(var(--k) * 13px); text-shadow: 0 1px 0 #3a1e08; transition: transform .15s; }
-  #t-items .it.sel { background-image: url(hud/tarjeta_on.webp); color: #5a3414; text-shadow: 0 1px 0 #fff3b0; transform: translateY(calc(var(--k) * -5px)) scale(1.06); filter: drop-shadow(0 0 8px rgba(255,214,90,.9)); }
-  #t-items .it.agotado { opacity: .5; filter: grayscale(.6); }
-  #t-items .it u { width: calc(var(--k) * 58px); height: calc(var(--k) * 58px); margin: 0 auto calc(var(--k) * 4px); font-size: 0; background: center / contain no-repeat; }
-  #t-items .it small { font-size: calc(var(--k) * 10px); min-height: calc(var(--k) * 36px); line-height: 1.15; opacity: .95; }
-  #t-items .it em { background: rgba(60,30,10,.55); color: #fff6dc; font-size: calc(var(--k) * 14px); }
-  #t-items .it.sel em { background: rgba(255,255,255,.55); color: #5a3414; }
-  #t-msg { font-size: calc(var(--k) * 15px); color: #fff6dc; text-shadow: 0 1px 0 #3a1e08; }
-  #t-salir { display: inline-flex; align-items: center; gap: .4em; } #t-salir img { height: 1.7em; margin: -.3em 0; }
-  #t-salir { background: url(hud/placa_oro.webp) center / 100% 100% no-repeat; border: 0; box-shadow: none; color: #5a3414; text-shadow: 0 1px 0 #fff3b0; font-size: calc(var(--k) * 17px); padding: calc(var(--k) * 7px) calc(var(--k) * 34px); }
+  #tienda button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  body.enkiosco #hud { display: none !important; }
+  #tienda [hidden] { display: none !important; }
+  #t-salir { position: absolute; left: max(calc(var(--k) * 12px), env(safe-area-inset-left)); top: calc(var(--k) * 10px); width: calc(var(--k) * 58px); height: calc(var(--k) * 58px); background: url(hud/bt_volver.webp) center / contain no-repeat !important; }
+  #t-est { position: absolute; left: 50%; top: calc(var(--k) * 8px); transform: translateX(-50%); display: flex; gap: calc(var(--k) * 9px); }
+  #t-est button { width: calc(var(--k) * 62px); height: calc(var(--k) * 56px); border-radius: calc(var(--k) * 16px); background: #fff3d3; border: calc(var(--k) * 3px) solid #8d4e2a; box-shadow: 0 3px 0 #5a2f12; display: grid; place-items: center; }
+  #t-est i { width: 88%; height: 88%; background: center / contain no-repeat; }
+  #t-est .sel { background: #ffc93f; border-color: #fff6dc; outline: calc(var(--k) * 2px) solid #8d4e2a; transform: translateY(calc(var(--k) * 4px)) scale(1.1); }
+  #t-monedas { position: absolute; right: max(calc(var(--k) * 14px), env(safe-area-inset-right)); top: calc(var(--k) * 14px); padding: calc(var(--k) * 5px) calc(var(--k) * 16px); border-radius: 99px; background: #5a2f12e8; border: calc(var(--k) * 2.5px) solid #ffc93f; color: #fff6dc; font-weight: bold; font-size: calc(var(--k) * 21px); }
+  #t-ficha { position: absolute; left: 27%; right: max(calc(var(--k) * 14px), env(safe-area-inset-right)); bottom: max(calc(var(--k) * 10px), env(safe-area-inset-bottom)); min-height: calc(var(--k) * 84px); box-sizing: border-box; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: calc(var(--k) * 10px); padding: calc(var(--k) * 8px) calc(var(--k) * 10px);
+    background: linear-gradient(#fffae5, #ffedbf); border: calc(var(--k) * 4px) solid #8d4e2a; border-radius: calc(var(--k) * 24px); box-shadow: 0 4px 0 #482935, inset 0 0 0 2px #d79849; color: #522f25; }
+  #t-nom { display: block; font-size: calc(var(--k) * 21px); line-height: 1.1; } #t-msg { margin: calc(var(--k) * 3px) 0 0; font-size: calc(var(--k) * 14.5px); line-height: 1.2; font-weight: 600; }
+  #tienda #t-comprar.sacar:not(.no) { background: linear-gradient(#f3a35c, #d9793f); outline-color: #7a3a18; box-shadow: 0 5px 0 #7a3a18; text-shadow: 0 2px 0 #7a3a18; }
+  #t-ficha > div { grid-column: 2; } #tienda #t-comprar { grid-column: 3; }
+  #t-ant, #t-sig { width: calc(var(--k) * 44px); height: calc(var(--k) * 58px); border-radius: calc(var(--k) * 14px); background: #d9793f !important; box-shadow: 0 3px 0 #7a3a18; display: grid; place-items: center; }
+  #t-ant::before, #t-sig::before { content: ""; width: 0; height: 0; border: calc(var(--k) * 12px) solid transparent; } #t-ant::before { border-right-color: #fff6dc; margin-left: calc(var(--k) * -12px); } #t-sig::before { border-left-color: #fff6dc; margin-right: calc(var(--k) * -12px); }
+  #tienda #t-comprar { position: relative; overflow: hidden; min-width: calc(var(--k) * 128px); height: calc(var(--k) * 60px); padding: 0 calc(var(--k) * 15px); border-radius: calc(var(--k) * 18px); background: linear-gradient(#6fd266, #3f9d49); border: calc(var(--k) * 3px) solid #fff6dc; outline: calc(var(--k) * 2px) solid #2c6b34; box-shadow: 0 5px 0 #2c6b34; color: #fff; font-weight: bold; font-size: calc(var(--k) * 25px); text-shadow: 0 2px 0 #2c6b34; white-space: nowrap; }
+  #tienda #t-comprar.no { background: linear-gradient(90deg, #d9a64a calc(var(--va) * 100%), #b9a68c 0); outline-color: #7a5b35; box-shadow: 0 5px 0 #7a5b35; text-shadow: 0 2px 0 #7a5b35; }
+  #tienda #t-comprar.ya, #tienda #t-comprar.sacar.no { background: #a9b98c; } #tienda #t-comprar.poner { background: linear-gradient(#5fbdf2, #2f7fc4); outline-color: #1f5486; box-shadow: 0 5px 0 #1f5486; text-shadow: 0 2px 0 #1f5486; } #tienda #t-comprar.ya, #tienda #t-comprar.sacar { font-size: calc(var(--k) * 19px); }
+  #tienda button:active { transform: translateY(2px) scale(.96); } #t-comprar.nones { animation: tNones .4s; } @keyframes tNones { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+  #tienda .mon, #tienda .estr { width: 1.15em; height: 1.15em; vertical-align: -.22em; } #t-foto { position: absolute; left: 50%; top: 42%; width: 30vh; height: 30vh; transform: translate(-50%, -50%); background: center / contain no-repeat; pointer-events: none; }
+  @media (max-aspect-ratio: 3/2) { #t-ficha { left: calc(var(--k) * 14px); } }
 </style>`);
 // todo el HUD crece o se achica con la pantalla (la medida base es el iPhone apaisado)
 function escalaHud() { document.documentElement.style.setProperty("--k", Math.max(0.8, Math.min(1.9, innerHeight / 393, innerWidth / 852)).toFixed(3)); }
 escalaHud(); addEventListener("resize", escalaHud);
 document.getElementById("mapa").insertAdjacentHTML("afterend", `<div id="mapa-aro"></div>`);
-document.querySelector("#tienda .caja").insertAdjacentHTML("afterbegin", `<div id="t-x"></div>`);
-alTocar(document.getElementById("t-x"), () => cerrarTienda());
 
 // ---------- pausa, "mis objetos", premios y signos de "!" ----------
 document.head.insertAdjacentHTML("beforeend", `<style>
@@ -100,8 +103,6 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   #dialogo.con-ret .ret { display: block; }
   #dialogo.con-ret b { left: calc(var(--k) * 30px); }
   #objetivo .obj-ic { display: inline-block; flex: none; width: calc(var(--k) * 24px); height: calc(var(--k) * 24px); margin: calc(var(--k) * -6px) 0; background: center / contain no-repeat; filter: drop-shadow(0 1px 1px rgba(0,0,0,.3)); }
-  #t-ret { position: absolute; left: calc(var(--k) * -44px); top: calc(var(--k) * -48px); width: calc(var(--k) * 76px); height: calc(var(--k) * 76px); background: url(hud/ret_kiosquero.webp) center / contain no-repeat; filter: drop-shadow(0 3px 3px rgba(0,0,0,.4)); z-index: 2; }
-  #tienda h2 span:first-child { margin-left: calc(var(--k) * 22px); }
   #b-pausa { right: calc(var(--k) * 172px); top: calc(var(--k) * 12px); width: calc(var(--k) * 44px); height: calc(var(--k) * 44px); background-image: url(hud/bt_pausa.webp); background-position: center; background-size: contain; background-repeat: no-repeat; }
   #pausa-pan { position: fixed; inset: 0; z-index: 8; display: none; place-items: center; background: rgba(20,30,60,.55); pointer-events: auto; font-family: "Trebuchet MS", sans-serif; color: #fff6dc; text-shadow: 0 1px 0 #3a1e08; }
   #pausa-pan.abierta { display: grid; }
@@ -153,13 +154,12 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   #corazones.pierde { animation: hudTiembla .45s ease-out, hudRojo .6s ease-out; }
   #corazones i.gana { animation: hudGana .5s cubic-bezier(.3,1.6,.5,1); }
   #pausa-pan.abierta, #tienda.abierta { animation: hudFunde .2s ease-out; }
-  #pausa-pan.abierta .caja, #tienda.abierta .caja { animation: hudCaja .32s cubic-bezier(.3,1.45,.5,1); }
+  #pausa-pan.abierta .caja, #tienda.abierta #t-ficha { animation: hudCaja .32s cubic-bezier(.3,1.45,.5,1); }
   #dialogo { animation: hudSube .3s cubic-bezier(.3,1.35,.5,1); }
 </style>`);
 // vuelve a disparar una animación de CSS aunque ya esté puesta
 function latir(el, clase, ms = 650) { if (!el) return; el.classList.remove(clase); void el.offsetWidth; el.classList.add(clase); clearTimeout(el["_" + clase]); el["_" + clase] = setTimeout(() => el.classList.remove(clase), ms); }
 document.getElementById("hud").insertAdjacentHTML("beforeend", `<div class="btn" id="b-pausa"></div>`);
-document.querySelector("#tienda .caja").insertAdjacentHTML("afterbegin", `<div id="t-ret"></div>`);
 document.body.insertAdjacentHTML("beforeend", `
   <div id="pausa-pan"><div class="caja"><div id="p-x"></div>
     <h2><span>Pausa</span></h2>

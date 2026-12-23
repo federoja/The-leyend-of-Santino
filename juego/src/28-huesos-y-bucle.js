@@ -452,6 +452,7 @@ renderer.setAnimationLoop(() => {
   if (VIDEO.cubierto) { MUSICA.tick(); return; } // con un video tapando todo no se dibuja el mundo
   PAUSA.tick(); raton.tick(real); RUTA.tick();
   if (PAUSA.abierta) return;
+  if(tienda.abierta){KIOSCO.tick(real,t);return;} // el mundo espera quieto mientras se elige
   if(CASAS.activa){CASAS.tick(dt,t);return;}
   CASAS.anunciar();
   tickAvisos(t);
@@ -487,7 +488,7 @@ renderer.setAnimationLoop(() => {
   if(PASEO)actualizarPaseo?.(real);
   nubeAmiga.tick(t);DUN.animarRelojes(t,real);
   scene.userData.tormentaTorre.visible=!P.final;
-  AVION.tick(dt,t); TRAJES.tick(t); LETRAS.tick(t);
+  AVION.tick(dt,t); TRAJES.tick(t); COSAS.tick(dt,t); LETRAS.tick(t);
   ponerCamara(real, t);
   JEFE.despejar(real);
   PAISAJES.tick(t);
@@ -601,7 +602,7 @@ const COMPACTAR = { hechas: 0, mb: 0, async todo() {
 } };
 if(PRUEBA)window.__juego.companeros = NENES.filter(n=>typeof MODELO_DE[n.userData.nombre]==="string");
 if(PRUEBA)window.__juego.bosqueTest={alturas:{suelo,hT,CAMINITOS},
-  CORRER,palanca,flor,flores,imagenFirme,COMPACTAR,FIRMES,KAYKIT,acciones,tirar,HABLA,cargarVoz,despertarAudio,PANTALLA,LAGUNA,PUEBLO,CASAS,MESAS,SENDEROS,AVION,TRAJES,LETRAS,MORRAL,VIDEO,GALERIA,hablarVecino,RECREO,MONTES,PASARELA,omitir:LLEGADA.omitir,lugarEstable,completarDiez,
+  CORRER,palanca,flor,flores,imagenFirme,COMPACTAR,FIRMES,KAYKIT,acciones,tirar,HABLA,cargarVoz,despertarAudio,PANTALLA,LAGUNA,PUEBLO,CASAS,MESAS,SENDEROS,AVION,TRAJES,COSAS,KIOSCO,ARTICULOS,tienda,elegirTienda,elegirEstante,comprar,abrirTienda,cerrarTienda,listaTienda,CAPA,santino,LETRAS,MORRAL,VIDEO,GALERIA,hablarVecino,RECREO,MONTES,PASARELA,omitir:LLEGADA.omitir,lugarEstable,completarDiez,
   siguiente:sigLinea, aplicar:aplicarActos,puente:PUENTE,
   camino(){
     let muestras=0;
