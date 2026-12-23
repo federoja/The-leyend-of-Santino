@@ -24,6 +24,8 @@
 // Sin esto se descubre en tandas, una después de otra. La prueba "El adelanto" avisa si algo de acá ya no se usa.
 window.__LIVIANO = /[?&]liviano=1/.test(location.search) || (navigator.deviceMemory !== undefined && navigator.deviceMemory <= 4) ||
   ((/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) && devicePixelRatio < 3);
+// En cualquier celular los perros y los árboles van a 1024 (copias _m): se decide una sola vez, acá.
+window.__CELU = window.__LIVIANO || (matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600);
 window.__ADELANTO = {
   "": "aldea.glb dibujante.glb compas.glb familia.glb insignias.glb acciones.glb",
   "../vista-previa/modelos": "santino_r.glb?v=atlas2&pose=3 seno_r.glb?v=atlas2&pose=4 martina_r.glb?v=atlas2 alena_r.glb?v=atlas2&pose=4 chispa_j.glb?v=atlas2 santino_quieto.glb animaciones_ual.glb",
@@ -37,7 +39,7 @@ window.__ADELANTO = {
   "../vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/blue": "platform_4x4x4_blue.bin diamond_blue.bin diamond_blue.gltf platform_4x4x4_blue.gltf",
   "../vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/green": "platform_4x4x4_green.bin platform_4x4x4_green.gltf"
 };
-window.__ADELANTO["../vista-previa/modelos"] += " kira_tripo§.glb?v=atlas2 lola_tripo§.glb?v=atlas2 bosque_a_j§.glb?v=atlas2 bosque_b_j§.glb?v=atlas2".replaceAll("§", window.__LIVIANO ? "_m" : "");
+window.__ADELANTO["../vista-previa/modelos"] += " kira_tripo§.glb?v=atlas2 lola_tripo§.glb?v=atlas2 bosque_a_j§.glb?v=atlas2 bosque_b_j§.glb?v=atlas2".replaceAll("§", window.__CELU ? "_m" : "");
 {
   const pedir = (rel, href) => { const l = document.createElement("link"); l.rel = rel; l.href = href; if (rel === "preload") { l.as = "fetch"; l.fetchPriority = "low"; } /* primero el programa: con eso ya aparece la tapa */ l.crossOrigin = "anonymous"; document.head.append(l); };
   for (const m of ["../vendor/three-r187/build/three.core.min.js", "../vendor/three-r187/build/three.module.min.js", "../vendor/three-r187/examples/jsm/loaders/GLTFLoader.js", "../vendor/three-r187/examples/jsm/utils/BufferGeometryUtils.js", "../vendor/three-r187/examples/jsm/libs/meshopt_decoder.module.js", "elenco.js?v=detalle6", "../vendor/three-r187/examples/jsm/postprocessing/UnrealBloomPass.js", "../vendor/three-r187/examples/jsm/utils/SkeletonUtils.js", "perritas.js", "../vendor/three-r187/examples/jsm/postprocessing/EffectComposer.js", "../vendor/three-r187/examples/jsm/geometries/RoundedBoxGeometry.js", "../vendor/three-r187/examples/jsm/postprocessing/MaskPass.js", "reanimar.js", "../vendor/three-r187/examples/jsm/postprocessing/Pass.js", "../vendor/three-r187/examples/jsm/postprocessing/RenderPass.js", "../vendor/three-r187/examples/jsm/postprocessing/ShaderPass.js", "../vendor/three-r187/examples/jsm/shaders/LuminosityHighPassShader.js", "../vendor/three-r187/examples/jsm/shaders/CopyShader.js"]) pedir("modulepreload", m);

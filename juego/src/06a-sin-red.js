@@ -2,7 +2,7 @@
 // juego/sw.js guarda lo que se va usando. Con el botón de Opciones se baja todo: primero el juego y al final los videos.
 // Cuando sale una versión nueva, quien ya lo tenía guardado baja solo lo que cambió, sin tocar nada.
 const SINRED = (() => {
-  const VERSION = document.querySelector('meta[name="version"]')?.content || "", PESO = (document.querySelector('meta[name="peso"]')?.content || "").split(" ")[window.__LIVIANO ? 0 : 1];
+  const VERSION = document.querySelector('meta[name="version"]')?.content || "", PESO = document.querySelector('meta[name="peso"]')?.content || "";
   const enCasa = /^(localhost|127\.)/.test(location.hostname) && !/[?&]sinred/.test(location.search); // al desarrollar no se guarda nada
   const puede = "serviceWorker" in navigator && "caches" in window && window.isSecureContext && !PRUEBA && !PASEO && !VISITA && !enCasa;
   const CAJA = "santino-sin-red", RAIZ = new URL("../", location.href.split(/[?#]/)[0]).href;
@@ -24,7 +24,7 @@ const SINRED = (() => {
       if (!callado) navigator.storage?.persist?.().catch(() => {});
       const l = await (await fetch("archivos.json?t=" + Date.now(), { cache: "no-store" })).json();
       if (l.v !== VERSION || !await decirle("hola")) return fase("vieja");
-      const c = await caches.open(CAJA), ya = new Set((await c.keys()).map((k) => k.url)), todos = l.archivos.filter((a) => a[3] === "" || a[3] === "v" || a[3] === (window.__LIVIANO ? "l" : "n"));
+      const c = await caches.open(CAJA), ya = new Set((await c.keys()).map((k) => k.url)), todos = l.archivos; // siempre todo: si se eligiera según el aparato y la cuenta no coincide, sin internet no abre
       const faltan = []; for (const [ruta, h, bytes] of todos) { const u = RAIZ + encodeURI(ruta) + "?h=" + h; est.total += bytes; if (ya.has(u)) est.hecho += bytes; else faltan.push([u, bytes]); }
       let i = 0, error = null, pintado = 0;
       const bajar = async () => {

@@ -933,6 +933,8 @@ async function correr() {
     const lista = await (await fetch("archivos.json")).json(), hay = new Set(lista.archivos.map((a) => a[0])), raiz = new URL("../", location.href).href;
     const pedidos = new Set([...window.__PEDIDOS, ...performance.getEntriesByType("resource").map((e) => e.name)].filter((u) => u.startsWith(raiz)).map((u) => decodeURI(u.slice(raiz.length).split(/[?#]/)[0])));
     const faltan = [...pedidos].filter((r) => !hay.has(r) && !/^juego\/(|index\.html|prueba\.js|archivos\.json|sw\.js)$/.test(r));
+    // las dos versiones de los perros y los árboles se bajan siempre: un celular nuevo usa las chicas y la compu las grandes
+    for (const m of ["kira_tripo", "lola_tripo", "bosque_a_j", "bosque_b_j"]) for (const s of ["", "_m"]) if (!lista.archivos.some((a) => a[0] === `vista-previa/modelos/${m}${s}.glb` && a[3] === "")) faltan.push(m + s);
     return [!faltan.length && pedidos.size > 60 && document.querySelector('meta[name="version"]').content === lista.v, faltan.length ? "faltan: " + faltan.slice(0, 6).join(", ") + " (herramientas/sinred_modelos.txt)" : pedidos.size + " archivos"];
   });
   await paso("La partida de Santino quedó igual", async () => [localStorage.getItem("santino-aventura-v3") === deSantino && !!localStorage.getItem("santino-prueba"), ""]);

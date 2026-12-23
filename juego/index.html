@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, viewport-fit=cover, user-scalable=no">
 <title>The Legend of Santino</title>
-<meta name="version" content="19554d332b4f"><meta name="peso" content="141 142">
+<meta name="version" content="c7b74e07ffce"><meta name="peso" content="143">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-180.png">
@@ -24,6 +24,8 @@
 // Sin esto se descubre en tandas, una después de otra. La prueba "El adelanto" avisa si algo de acá ya no se usa.
 window.__LIVIANO = /[?&]liviano=1/.test(location.search) || (navigator.deviceMemory !== undefined && navigator.deviceMemory <= 4) ||
   ((/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) && devicePixelRatio < 3);
+// En cualquier celular los perros y los árboles van a 1024 (copias _m): se decide una sola vez, acá.
+window.__CELU = window.__LIVIANO || (matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600);
 window.__ADELANTO = {
   "": "aldea.glb dibujante.glb compas.glb familia.glb insignias.glb acciones.glb",
   "../vista-previa/modelos": "santino_r.glb?v=atlas2&pose=3 seno_r.glb?v=atlas2&pose=4 martina_r.glb?v=atlas2 alena_r.glb?v=atlas2&pose=4 chispa_j.glb?v=atlas2 santino_quieto.glb animaciones_ual.glb",
@@ -37,7 +39,7 @@ window.__ADELANTO = {
   "../vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/blue": "platform_4x4x4_blue.bin diamond_blue.bin diamond_blue.gltf platform_4x4x4_blue.gltf",
   "../vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/green": "platform_4x4x4_green.bin platform_4x4x4_green.gltf"
 };
-window.__ADELANTO["../vista-previa/modelos"] += " kira_tripo§.glb?v=atlas2 lola_tripo§.glb?v=atlas2 bosque_a_j§.glb?v=atlas2 bosque_b_j§.glb?v=atlas2".replaceAll("§", window.__LIVIANO ? "_m" : "");
+window.__ADELANTO["../vista-previa/modelos"] += " kira_tripo§.glb?v=atlas2 lola_tripo§.glb?v=atlas2 bosque_a_j§.glb?v=atlas2 bosque_b_j§.glb?v=atlas2".replaceAll("§", window.__CELU ? "_m" : "");
 {
   const pedir = (rel, href) => { const l = document.createElement("link"); l.rel = rel; l.href = href; if (rel === "preload") { l.as = "fetch"; l.fetchPriority = "low"; } /* primero el programa: con eso ya aparece la tapa */ l.crossOrigin = "anonymous"; document.head.append(l); };
   for (const m of ["../vendor/three-r187/build/three.core.min.js", "../vendor/three-r187/build/three.module.min.js", "../vendor/three-r187/examples/jsm/loaders/GLTFLoader.js", "../vendor/three-r187/examples/jsm/utils/BufferGeometryUtils.js", "../vendor/three-r187/examples/jsm/libs/meshopt_decoder.module.js", "elenco.js?v=detalle6", "../vendor/three-r187/examples/jsm/postprocessing/UnrealBloomPass.js", "../vendor/three-r187/examples/jsm/utils/SkeletonUtils.js", "perritas.js", "../vendor/three-r187/examples/jsm/postprocessing/EffectComposer.js", "../vendor/three-r187/examples/jsm/geometries/RoundedBoxGeometry.js", "../vendor/three-r187/examples/jsm/postprocessing/MaskPass.js", "reanimar.js", "../vendor/three-r187/examples/jsm/postprocessing/Pass.js", "../vendor/three-r187/examples/jsm/postprocessing/RenderPass.js", "../vendor/three-r187/examples/jsm/postprocessing/ShaderPass.js", "../vendor/three-r187/examples/jsm/shaders/LuminosityHighPassShader.js", "../vendor/three-r187/examples/jsm/shaders/CopyShader.js"]) pedir("modulepreload", m);
@@ -1637,7 +1639,7 @@ addEventListener("pointerdown", e => {
 // juego/sw.js guarda lo que se va usando. Con el botón de Opciones se baja todo: primero el juego y al final los videos.
 // Cuando sale una versión nueva, quien ya lo tenía guardado baja solo lo que cambió, sin tocar nada.
 const SINRED = (() => {
-  const VERSION = document.querySelector('meta[name="version"]')?.content || "", PESO = (document.querySelector('meta[name="peso"]')?.content || "").split(" ")[window.__LIVIANO ? 0 : 1];
+  const VERSION = document.querySelector('meta[name="version"]')?.content || "", PESO = document.querySelector('meta[name="peso"]')?.content || "";
   const enCasa = /^(localhost|127\.)/.test(location.hostname) && !/[?&]sinred/.test(location.search); // al desarrollar no se guarda nada
   const puede = "serviceWorker" in navigator && "caches" in window && window.isSecureContext && !PRUEBA && !PASEO && !VISITA && !enCasa;
   const CAJA = "santino-sin-red", RAIZ = new URL("../", location.href.split(/[?#]/)[0]).href;
@@ -1659,7 +1661,7 @@ const SINRED = (() => {
       if (!callado) navigator.storage?.persist?.().catch(() => {});
       const l = await (await fetch("archivos.json?t=" + Date.now(), { cache: "no-store" })).json();
       if (l.v !== VERSION || !await decirle("hola")) return fase("vieja");
-      const c = await caches.open(CAJA), ya = new Set((await c.keys()).map((k) => k.url)), todos = l.archivos.filter((a) => a[3] === "" || a[3] === "v" || a[3] === (window.__LIVIANO ? "l" : "n"));
+      const c = await caches.open(CAJA), ya = new Set((await c.keys()).map((k) => k.url)), todos = l.archivos; // siempre todo: si se eligiera según el aparato y la cuenta no coincide, sin internet no abre
       const faltan = []; for (const [ruta, h, bytes] of todos) { const u = RAIZ + encodeURI(ruta) + "?h=" + h; est.total += bytes; if (ya.has(u)) est.hecho += bytes; else faltan.push([u, bytes]); }
       let i = 0, error = null, pintado = 0;
       const bajar = async () => {
@@ -2092,7 +2094,7 @@ loader.setMeshoptDecoder(MeshoptDecoder);
 // (las copias _m las arma herramientas/achicar_texturas.py) y calidad baja de arranque
 const LIVIANO = window.__LIVIANO; // se decide en 00-cabeza.html, que ya adelanta los modelos de cada modo
 // En cualquier celular alcanza con 1024: en esa pantalla no se nota y ocupa la cuarta parte.
-const CELU = LIVIANO || (matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600);
+const CELU = window.__CELU; // también en 00-cabeza.html
 const CON_LIVIANO = new Set(["kira_tripo", "lola_tripo", "bosque_a_j", "bosque_b_j"]);
 function texturaGLB(file) {
   const pose = file.endsWith("_r") && revisionPose(file.slice(0,-2));

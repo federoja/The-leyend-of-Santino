@@ -10,7 +10,6 @@ RAIZ = Path(__file__).resolve().parent.parent
 JUEGO = RAIZ / "juego"
 AFUERA = {"index.html", "sw.js", "archivos.json", "prueba.js", "prueba-anim.html", "visor.html"}
 TEXTO = {".html", ".js", ".json", ".gltf", ".css", ".webmanifest", ".svg", ".txt"}
-SOLO = {"kira_tripo": "n", "lola_tripo": "n", "bosque_a_j": "n", "bosque_b_j": "n"}  # con _m son los del modo liviano
 
 
 def huella(p: Path) -> str:
@@ -20,12 +19,8 @@ def huella(p: Path) -> str:
 
 
 def grupo(ruta: str) -> str:
-    """v: video (se baja al final) · l / n: solo del modo liviano / solo del normal · "": siempre"""
-    if ruta.endswith(".mp4"): return "v"
-    n = Path(ruta).stem
-    if n in SOLO: return SOLO[n]
-    if n.endswith("_m") and n[:-2] in SOLO: return "l"
-    return ""
+    """v: video (se baja al final) · "": lo demás"""
+    return "v" if ruta.endswith(".mp4") else ""
 
 
 def lista() -> list:
@@ -44,6 +39,6 @@ def aplicar(index: bytes) -> tuple[bytes, bytes]:
     """Devuelve index.html con la versión y el peso puestos, y archivos.json."""
     a = lista()
     v = hashlib.sha1("".join(x[0] + x[1] for x in a).encode() + index.replace(b"\r\n", b"\n")).hexdigest()[:12]
-    mb = lambda g: str(round(sum(x[2] for x in a if x[3] in ("", "v", g)) / 1e6))
-    index = index.replace(b"__VERSION__", v.encode(), 1).replace(b"__PESO__", f"{mb('l')} {mb('n')}".encode(), 1)
+    mb = str(round(sum(x[2] for x in a) / 1e6))
+    index = index.replace(b"__VERSION__", v.encode(), 1).replace(b"__PESO__", mb.encode(), 1)
     return index, json.dumps({"v": v, "archivos": a}, ensure_ascii=False, separators=(",", ":")).encode()

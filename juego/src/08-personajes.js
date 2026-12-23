@@ -16,7 +16,7 @@ loader.setMeshoptDecoder(MeshoptDecoder);
 // (las copias _m las arma herramientas/achicar_texturas.py) y calidad baja de arranque
 const LIVIANO = window.__LIVIANO; // se decide en 00-cabeza.html, que ya adelanta los modelos de cada modo
 // En cualquier celular alcanza con 1024: en esa pantalla no se nota y ocupa la cuarta parte.
-const CELU = LIVIANO || (matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600);
+const CELU = window.__CELU; // también en 00-cabeza.html
 const CON_LIVIANO = new Set(["kira_tripo", "lola_tripo", "bosque_a_j", "bosque_b_j"]);
 function texturaGLB(file) {
   const pose = file.endsWith("_r") && revisionPose(file.slice(0,-2));
