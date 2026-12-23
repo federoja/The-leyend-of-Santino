@@ -22,7 +22,9 @@ function leerDatos(clave) {
   } catch {}
   return {};
 }
-const OP = Object.assign({ musica: true, voz: true, sonidos: true, dif: 1, calidad: "auto" }, leerDatos(CLAVE_OP));
+const OP = Object.assign({ musica: true, voz: true, sonidos: true, dif: 0, calidad: "auto" }, leerDatos(CLAVE_OP));
+// Santino tiene 5 años: se arranca en Fácil. El Normal que venía puesto de antes también pasa a Fácil, salvo que alguien lo haya elegido.
+if (OP.dif === 1 && !OP.difElegida) OP.dif = 0;
 // dificultad: 0 fácil, 1 normal, 2 difícil
 const DIFS = [["FÁCIL", "Fácil"], ["NORMAL", "Normal"], ["DIFÍCIL", "Difícil"]];
 const dificultad = () => (OP.dif === 0 ? 0 : OP.dif === 2 ? 2 : 1);

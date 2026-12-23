@@ -10,6 +10,8 @@ function lugarEstable(x,z) {
   if(typeof MESETA!=="undefined" && P.lapiz && Math.hypot(x-MESETA[0],z-MESETA[1])<22 &&
      !(P.numRobados&&!P.jefeMontana&&Math.hypot(x-141,z+199)<13))
     return !colisiones.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+.38);
+  // Antes se llegaba al pueblo a pie sin haber terminado el capítulo 4: esas partidas siguen desde el lugar que les toca.
+  if (!P.campana && hBase(x,z)<-6.9 && TIERRAS.some(t=>t.id==="pueblo"&&Math.hypot(x-t.c[0],z-t.c[1])<t.r+5)) return false;
   if (!Number.isFinite(x) || !Number.isFinite(z) || Math.hypot(x,z)>410 ||
       hT(x,z)<-6.1 || aguaEn(x,z) || pisoEn(x,z)>-90 || puenteEn(x,z)>-90 || enPuente(x,z)) return false;
   return !colisiones.some(c => (x-c.x)**2 + (z-c.z)**2 < (c.r+0.37)**2);

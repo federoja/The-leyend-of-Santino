@@ -74,6 +74,8 @@ function pintarObjetivo(txt) {
     elObjetivo.innerHTML='<span class="fichero" aria-label="'+txt+'">Vocales '+fichas+'</span>';
     return;
   }
+  // un objetivo muy largo se achica un poco para no llegar hasta los corazones
+  elObjetivo.style.setProperty("--largo", Math.min(1, 41 / txt.length).toFixed(3));
   const hay = ICONO_OBJ.find(([re]) => re.test(txt));
   if (!hay) { elObjetivo.textContent = txt; return; }
   const resto = txt.replace(/^\S+\s/, "");

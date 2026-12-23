@@ -26,9 +26,10 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   @keyframes logo { from { transform: translateX(-50%) translateY(0); } to { transform: translateX(-50%) translateY(calc(var(--u) * -1.2)); } }
   .m-pantalla { position: absolute; left: 50%; top: calc(var(--u) * 46.5); transform: translateX(-50%); display: none; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.1); }
   .m-pantalla.ver { display: flex; animation: entra .35s ease-out; }
-  #m-opciones [data-accion=volver] { grid-column: 1 / -1; justify-self: center; }
-  #m-opciones.ver { display: grid; grid-template-columns: repeat(3, auto); gap: calc(var(--u) * 1.6) calc(var(--u) * 2.4); top: calc(var(--u) * 54); }
-  #m-opciones .tabla { width: calc(var(--u) * 41); height: calc(var(--u) * 12); }
+
+  #m-opciones.ver { display: grid; grid-template-columns: repeat(4, auto); gap: calc(var(--u) * 2.4) calc(var(--u) * 2); top: calc(var(--u) * 58); }
+  .tabla[hidden] { display: none !important; }
+  #m-opciones .tabla { width: calc(var(--u) * 40); height: calc(var(--u) * 12); }
   @keyframes entra { from { opacity: 0; transform: translateX(-50%) translateY(calc(var(--u) * 2)); } }
   .tabla { position: relative; width: calc(calc(var(--u) * 10.6) * 2.9); height: calc(var(--u) * 10.6); border: 0; padding: 0; background: url(menu/tabla1.webp) center / 100% 100% no-repeat; color: #fff6dc; font: bold calc(var(--u) * 4.6) "Trebuchet MS", sans-serif; line-height: 1; text-shadow: 0 calc(var(--u) * .3) 0 #5a3414, 0 0 calc(var(--u) * .4) #5a3414; cursor: pointer; transition: transform .15s, filter .15s; display: flex; flex-direction: column; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; outline: none; }
   .tabla small { font-size: calc(var(--u) * 2.5); letter-spacing: calc(var(--u) * .1); opacity: .9; margin-top: calc(var(--u) * .4); }
@@ -133,6 +134,7 @@ document.body.insertAdjacentHTML("beforeend", `
       <button class="tabla chica" data-op="sonidos"></button>
       <button class="tabla chica" data-dif="1"></button>
       <button class="tabla chica" data-cal="1"></button>
+      <button class="tabla chica" data-sinred hidden></button>
       <button class="tabla chica" data-accion="creditos" data-voz="Créditos">CRÉDITOS</button>
       <button class="tabla chica" data-accion="volver" data-voz="Volver">VOLVER</button>
     </div>

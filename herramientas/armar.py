@@ -11,23 +11,29 @@ Uso:  python herramientas/armar.py          (arma el juego)
 import sys
 from pathlib import Path
 
+import sinred
+
 JUEGO = Path(__file__).resolve().parent.parent / "juego"
 SRC = JUEGO / "src"
 
 
-def armar() -> bytes:
+def armar() -> tuple[bytes, bytes]:
     orden = [l.strip() for l in (SRC / "orden.txt").read_text(encoding="utf-8").splitlines()]
     orden = [l for l in orden if l and not l.startswith("#")]
-    return b"".join((SRC / nombre).read_bytes() for nombre in orden)
+    return sinred.aplicar(b"".join((SRC / nombre).read_bytes() for nombre in orden))
 
 
 def main() -> None:
-    nuevo = armar()
+    nuevo, lista = armar()
+    destino_lista = JUEGO / "archivos.json"
+    lista_vieja = destino_lista.read_bytes() if destino_lista.exists() else b""
     destino = JUEGO / "index.html"
     viejo = destino.read_bytes() if destino.exists() else b""
     if "--ver" in sys.argv:
-        print("al día" if nuevo == viejo else "DESACTUALIZADO: corré herramientas/armar.py")
-        sys.exit(0 if nuevo == viejo else 1)
+        igual = nuevo == viejo and lista == lista_vieja
+        print("al día" if igual else "DESACTUALIZADO: corré herramientas/armar.py")
+        sys.exit(0 if igual else 1)
+    destino_lista.write_bytes(lista)
     if nuevo == viejo:
         print("index.html ya estaba al día")
         return

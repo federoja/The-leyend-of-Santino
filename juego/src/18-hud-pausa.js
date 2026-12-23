@@ -10,14 +10,19 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   /* retrato, corazones, energia y monedas */
   #vida { top: calc(var(--k) * 10px); left: calc(var(--k) * 40px); padding-left: calc(var(--k) * 70px); min-height: calc(var(--k) * 66px); }
   #vida::before { content: ""; position: absolute; left: 0; top: 0; width: calc(var(--k) * 64px); height: calc(var(--k) * 64px); background: url(hud/ret_santino.webp) center / contain no-repeat; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
-  #corazones { gap: calc(var(--k) * 1px); }
-  #corazones i { width: calc(var(--k) * 27px); height: calc(var(--k) * 25px); background: url(hud/cor_lleno.webp) center / contain no-repeat; filter: drop-shadow(0 1px 1px rgba(0,0,0,.4)); }
+  /* de a cuatro por fila: con cinco o más en una sola, el cartel del objetivo tapaba los últimos */
+  #corazones { gap: 0 calc(var(--k) * 1px); flex-wrap: wrap; width: calc(var(--k) * 108px); }
+  #corazones i { flex: none; width: calc(var(--k) * 26px); height: calc(var(--k) * 22px); background: url(hud/cor_lleno.webp) center / contain no-repeat; filter: drop-shadow(0 1px 1px rgba(0,0,0,.4)); }
   #corazones i.oro { background-image: url(hud/cor_oro.webp); }
   #corazones i.no { background-image: url(hud/cor_vacio.webp); opacity: .85; }
   #corazones i.medio { background-image: url(hud/cor_medio.webp); }
   #energia { position: relative; margin-top: calc(var(--k) * 3px); width: calc(var(--k) * 140px); height: calc(var(--k) * 24px); border: 0; border-radius: 0; box-shadow: none; overflow: visible; background: url(hud/barra_marco.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
   #energia i { position: absolute; left: 13%; top: 30%; height: 40%; max-width: 74%; border-radius: 99px; background: linear-gradient(#d8ff8a, #6cd23a 55%, #3e9e22); box-shadow: inset 0 1px 0 rgba(255,255,255,.6); }
   #energia i { width: calc(74% * var(--e, 1)) !important; }
+  /* la energía va última y se esconde cuando está llena: así no deja un hueco ni ocupa lugar porque sí */
+  #vida { display: flex; flex-direction: column; align-items: flex-start; }
+  #energia { order: 3; transition: opacity .4s; }
+  #energia.llena { opacity: 0; }
   #figuritas { margin-top: calc(var(--k) * 4px); gap: calc(var(--k) * 5px); background: none; border: solid transparent; border-width: calc(var(--k) * 6px) calc(var(--k) * 12px); border-image: url(hud/placa_madera.webp) 18 30 fill / calc(var(--k) * 6px) calc(var(--k) * 12px) stretch; border-radius: 0; padding: 0 calc(var(--k) * 4px); color: #fff6dc; text-shadow: 0 1px 0 #4a2a10; font-size: calc(var(--k) * 15px); }
   .mon { width: 1.15em; height: 1.15em; border: 0; border-radius: 0; background: url(hud/moneda.webp) center / contain no-repeat; vertical-align: -0.25em; }
   .estr { display: inline-block; width: 1.15em; height: 1.15em; background: url(hud/estrella.webp) center / contain no-repeat; vertical-align: -0.25em; }
@@ -102,6 +107,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   #dialogo.con-ret { padding-left: calc(var(--k) * 34px); }
   #dialogo.con-ret .ret { display: block; }
   #dialogo.con-ret b { left: calc(var(--k) * 30px); }
+  #objetivo > span:not(.fichero) { font-size: calc(1em * var(--largo, 1)); }
   #objetivo .obj-ic { display: inline-block; flex: none; width: calc(var(--k) * 24px); height: calc(var(--k) * 24px); margin: calc(var(--k) * -6px) 0; background: center / contain no-repeat; filter: drop-shadow(0 1px 1px rgba(0,0,0,.3)); }
   #b-pausa { right: calc(var(--k) * 172px); top: calc(var(--k) * 12px); width: calc(var(--k) * 44px); height: calc(var(--k) * 44px); background-image: url(hud/bt_pausa.webp); background-position: center; background-size: contain; background-repeat: no-repeat; }
   #pausa-pan { position: fixed; inset: 0; z-index: 8; display: none; place-items: center; background: rgba(20,30,60,.55); pointer-events: auto; font-family: "Trebuchet MS", sans-serif; color: #fff6dc; text-shadow: 0 1px 0 #3a1e08; }
@@ -131,6 +137,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   #p-objetos div { height: calc(var(--k) * 50px); }
   #p-ops div { background: url(hud/placa_madera.webp) center / 100% 100% no-repeat; padding: calc(var(--k) * 7px) calc(var(--k) * 18px); font-weight: bold; font-size: calc(var(--k) * 15px); cursor: pointer; }
   #p-ops div.apag { filter: grayscale(.7) brightness(.8); }
+  #p-ops div.sel { outline: calc(var(--k) * 3px) solid #ffd65a; outline-offset: calc(var(--k) * -1px); border-radius: calc(var(--k) * 12px); }
   #premio { position: fixed; left: 50%; top: 42%; z-index: 7; width: calc(var(--k) * 220px); height: calc(var(--k) * 220px); transform: translate(-50%, -50%) scale(0); transition: transform .45s cubic-bezier(.3,1.6,.5,1), opacity .5s; pointer-events: none; display: grid; place-items: center; }
   #premio.ver { transform: translate(-50%, -50%) scale(1); }
   #premio.chau { opacity: 0; }
@@ -208,7 +215,7 @@ const PAUSA = (() => {
     ["llaveGrande", "ob_llave", "La llave grande"]];
   const NOM = { musica: "Música", voz: "Voces", sonidos: "Sonidos" };
   const botones = [...document.querySelectorAll("#p-botones div")];
-  const est = { abierta: false, sel: 0, antes: [] };
+  const est = { abierta: false, sel: 0, antes: [], op: -1 }; // op: el ajuste elegido con teclas o control; -1 es la fila de botones
   const msg = (t) => { elMsg.textContent = t; voz(t, 1.1, 1); };
   function pintar() {
     document.getElementById("p-cuenta").innerHTML =
@@ -217,16 +224,26 @@ const PAUSA = (() => {
     for (const d of elOps.children) { if (d.dataset.dif) { d.textContent = `Juego: ${DIFS[dificultad()][1]}`; continue; } if (d.dataset.cal) { d.textContent = `Imagen: ${NOMBRE_CALIDAD[OP.calidad]}`; continue; } const k = d.dataset.op; d.textContent = `${NOM[k]}: ${OP[k] ? "sí" : "no"}`; d.classList.toggle("apag", !OP[k]); }
     const elAlb = document.getElementById("p-album");
     if (typeof MAS !== "undefined") elAlb.innerHTML = MAS.FIGUS.map(([k], i) => (P.figus || []).includes(k) ? `<div data-f="${i}" style="background-image:url(hud/ret_${k}.webp)"></div>` : `<div class="no" data-f="${i}">?</div>`).join("");
-    botones.forEach((b, i) => b.classList.toggle("sel", i === est.sel));
+    if (!elOps.classList.contains("ver")) est.op = -1;
+    botones.forEach((b, i) => b.classList.toggle("sel", i === est.sel)); [...elOps.children].forEach((d, i) => d.classList.toggle("sel", i === est.op));
   }
   function abrir() {
     soltarControles(); recordarLugar(true);
     tocarSon("ui_abrir");
-    est.abierta = true; est.sel = 0; elOps.classList.remove("ver"); document.getElementById("p-album").classList.remove("ver"); elObj.style.display = ""; pintar(); pan.classList.add("abierta");
+    est.abierta = true; est.sel = 0; est.op = -1; elOps.classList.remove("ver"); document.getElementById("p-album").classList.remove("ver"); elObj.style.display = ""; pintar(); pan.classList.add("abierta");
     const n = COSAS.filter(([k]) => P[k]).length;
     msg(n ? `Pausa. Ya juntaste ${n} ${n === 1 ? "cosa" : "cosas"}. Tocá una para ver qué es.` : "Pausa. Todavía no juntaste ningún objeto.");
   }
   function cerrar() { if (est.abierta) tocarSon("ui_cerrar"); est.abierta = false; pan.classList.remove("abierta"); callar(); if (typeof sinPulsos === "function") sinPulsos(); for (const k in pulso) pulso[k] = false; }
+  function ajustar(op) {
+    if (op.dataset.cal) { const orden = ["auto", 0, 1, 2]; elegirCalidad(orden[(orden.indexOf(OP.calidad) + 1) % 4]); pintar(); msg(`Imagen: ${NOMBRE_CALIDAD[OP.calidad]}`); return; }
+    if (op.dataset.dif) { OP.dif = (dificultad() + 1) % 3; OP.difElegida = true; guardarOP(); pintar(); msg(`Juego: ${DIFS[dificultad()][1]}`); return; }
+    const k = op.dataset.op; OP[k] = !OP[k]; guardarOP(); pintar(); msg(`${NOM[k]}: ${OP[k] ? "sí" : "no"}`);
+  }
+  // con teclas o control: al abrir Opciones se pasa a la fila de ajustes; arriba o B vuelven a los botones
+  function mover(d) { if (est.op >= 0) est.op = (est.op + d + elOps.children.length) % elOps.children.length; else est.sel = (est.sel + d + botones.length) % botones.length; pintar(); }
+  function fila(abajo) { if (elOps.classList.contains("ver")) { est.op = abajo ? Math.max(0, est.op) : -1; pintar(); } }
+  function aceptar() { if (est.op >= 0) { ajustar(elOps.children[est.op]); return; } const a = botones[est.sel].dataset.a; hacer(a); if (a === "opciones") fila(true); }
   function hacer(a) {
     if (a === "seguir") cerrar();
     else if (a === "ruta") RUTA.abrir();
@@ -241,20 +258,21 @@ const PAUSA = (() => {
     if (e.target.id === "p-x") { cerrar(); return; }
     const o = e.target.closest("#p-objetos div"), b = e.target.closest("#p-botones div"), op = e.target.closest("#p-ops div"), fg = e.target.closest("#p-album div");
     if (fg) { const f = MAS.FIGUS[+fg.dataset.f]; msg((P.figus || []).includes(f[0]) ? `La figurita de ${f[1]}.` : "Esta figurita todavía no la encontraste."); return; }
-    if (op && op.dataset.cal) { const orden = ["auto", 0, 1, 2]; elegirCalidad(orden[(orden.indexOf(OP.calidad) + 1) % 4]); pintar(); msg(`Imagen: ${NOMBRE_CALIDAD[OP.calidad]}`); return; }
-    if (op && op.dataset.dif) { OP.dif = (dificultad() + 1) % 3; guardarOP(); pintar(); msg(`Juego: ${DIFS[dificultad()][1]}`); return; }
+    est.op = -1; // con el dedo o el mouse no hace falta marcar cuál está elegido
+    if (op) { ajustar(op); return; }
     if (o) { const c = COSAS[+o.dataset.i]; msg(P[c[0]] ? c[2] : "Esto todavía no lo encontraste."); }
     else if (b) { est.sel = botones.indexOf(b); pintar(); hacer(b.dataset.a); }
-    else if (op) { const k = op.dataset.op; OP[k] = !OP[k]; guardarOP(); pintar(); msg(`${NOM[k]}: ${OP[k] ? "sí" : "no"}`); }
   });
   addEventListener("keydown", (e) => {
     if (!est.abierta) return;
-    if (e.code === "ArrowRight" || e.code === "KeyD") { est.sel = (est.sel + 1) % botones.length; pintar(); }
-    else if (e.code === "ArrowLeft" || e.code === "KeyA") { est.sel = (est.sel + botones.length - 1) % botones.length; pintar(); }
+    if (e.code === "ArrowRight" || e.code === "KeyD") mover(1);
+    else if (e.code === "ArrowLeft" || e.code === "KeyA") mover(-1);
+    else if (e.code === "ArrowDown" || e.code === "KeyS") fila(true);
+    else if (e.code === "ArrowUp" || e.code === "KeyW") fila(false);
     else if (e.code === "Enter" || e.code === "Space" || e.code === "KeyJ") {
       // La misma tecla no debe pulsar el primer botón del diálogo que se acaba de abrir.
       e.preventDefault();
-      if (!e.repeat) hacer(botones[est.sel].dataset.a);
+      if (!e.repeat) aceptar();
     }
   });
   function tick() {
@@ -265,8 +283,9 @@ const PAUSA = (() => {
     }
     // el Start del control abre y cierra la pausa (se lee aca, aparte del resto de los botones)
     const gp = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find((g) => g && g.connected);
-    const b = gp ? gp.buttons.map((x) => x.pressed) : [], r = (i) => b[i] && !est.antes[i];
+    const b = gp ? gp.buttons.map((x) => x.pressed) : [], antes = est.antes, r = (i) => b[i] && !antes[i]; // los de antes se apartan primero: r se usa más abajo
     est.antes = b;
+    if (gp && (est.abierta || FOTO.abierta || RUTA.abierta || TRAJES.abierta)) mando.antes = b; // el botón que cierra una pantalla no tiene que hacer saltar ni rodar a Santino
     if (FOTO.abierta) { FOTO.mando(r); return; }
     if (RUTA.abierta) { RUTA.mandoRuta(r); return; }
     if (TRAJES.abierta) { TRAJES.mando(r); return; }
@@ -278,10 +297,12 @@ const PAUSA = (() => {
     }
     if (!est.abierta || !gp) return;
     // con el control: B cierra, la cruz elige, A aprieta
-    if (r(1)) cerrar();
-    else if (r(15)) { est.sel = (est.sel + 1) % botones.length; pintar(); }
-    else if (r(14)) { est.sel = (est.sel + botones.length - 1) % botones.length; pintar(); }
-    else if (r(0)) hacer(botones[est.sel].dataset.a);
+    if (r(1)) { if (est.op >= 0) hacer("opciones"), pintar(); else cerrar(); }
+    else if (r(15)) mover(1);
+    else if (r(14)) mover(-1);
+    else if (r(13)) fila(true);
+    else if (r(12)) fila(false);
+    else if (r(0)) aceptar();
   }
   return { tick, abrir, cerrar, get abierta() { return est.abierta; } };
 })();

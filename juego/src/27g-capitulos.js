@@ -56,6 +56,7 @@ const RUTA = (() => {
     #hud.conmapa #ir-ruta img { display:none; }
     #hud.conmapa #ir-ruta span { min-width:calc(var(--k)*92px); }
     #hud.conmapa #mapa-aro {pointer-events:auto;cursor:pointer}
+    #ir-ruta { transition:opacity .5s; } #ir-ruta.guardado { opacity:0; pointer-events:none; }
     body.cine #ir-ruta {display:none}
     #pagina {position:fixed;z-index:8;pointer-events:none;left:50%;top:10%;transform:translateX(-50%);text-align:center;color:white;text-shadow:0 3px 5px #291327; width:max-content;max-width:85%;transition:opacity .4s;}
     #pagina b {font-size:clamp(11px,1.6vw,18px);text-transform:uppercase;letter-spacing:.17em;display:inline-block;background:#382530eb;border-radius:22px;color:#ffdb83;padding:.22em 1.1em;border:1px solid #ffcc70;}
@@ -173,6 +174,8 @@ const RUTA = (() => {
     const i=actual();
     boton.hidden=!jugando||enCueva||pausa||cine.activa||dlg.abierto||tienda.abierta||!!KER.juego||!!JEFE.activo||DUN.dentro||!!batalla;
     if(boton.hidden) return;
+    // el cartelito del capítulo se ve unos segundos cuando cambia y después deja lugar; en Pausa siempre está Capítulos
+    const ahora=performance.now(); if(tick.id!==i){tick.id=i;tick.hasta=ahora+8000;} boton.classList.toggle("guardado",ahora>tick.hasta);
     hud.classList.toggle("conmapa",!!P.mapa);
     if(anterior!==i || boton.dataset.fin!==String(P.final)) {
       boton.querySelector("img").src=foto(i);

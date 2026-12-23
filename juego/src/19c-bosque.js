@@ -100,8 +100,7 @@ halo.position.set(o.x,suelo(o.x,o.z)+.074,o.z);
     const noche=AMBIENTES.find(a=>a.id==="bosque")?.w||0;
     color.emissive.setRGB(.014+.029*noche,.007+.018*noche,.009+.02*noche);
     for(const {o,halo} of coronas){
-      halo.visible=o.m.visible||P.vocales.includes(o.l);
-      halo.material.color.set(o.m.visible?o.col:0xffdf76);
+      halo.visible=o.m.visible;
       if(o.m.visible && (PASEO||cine.activa))o.m.rotation.y=Math.atan2(x-o.x,z-o.z);
     }
     brillos.count=0;
@@ -130,5 +129,5 @@ halo.position.set(o.x,suelo(o.x,o.z)+.074,o.z);
     bip([523,587,659,784,880][i],.22,"sine",.072,.25);
     if(P.vocales.length===5)sonido.fiesta();
   }
-  return {tick,festejar};
+  return {tick,festejar,coronas};
 })();

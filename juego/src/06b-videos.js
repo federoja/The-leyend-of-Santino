@@ -26,6 +26,7 @@ const VIDEO = (() => {
     <div id="v-espera" hidden>🎬 Cargando…</div>
     <div id="v-portada" hidden><img src="menu/logo.webp" alt="The Legend of Santino"><button type="button">▶ ¡Tocá para empezar!</button></div>
     <button type="button" id="v-oir" hidden>🔊 Tocá para escuchar</button><button type="button" id="v-saltar" hidden>Saltar ⏭</button>`;
+  if (window.__apertura) { const w = window.__apertura; w.disablePictureInPicture = true; caja.querySelector("video").replaceWith(w); } // ya la empezó a bajar 00-cabeza.html
   document.body.append(caja);
   const v = caja.querySelector("video"), portada = caja.querySelector("#v-portada"), bSaltar = caja.querySelector("#v-saltar"), bOir = caja.querySelector("#v-oir"), espera = caja.querySelector("#v-espera");
   const ESPERA = 7000, TRABADO = 4500; // lo máximo que se espera a que arranque, o a que siga si se cortó
@@ -33,6 +34,7 @@ const VIDEO = (() => {
   const AL_ENCONTRAR = new Set(["garabato", "borron", "trompo", "nube"]);    // el menú los abre al encontrarse con cada uno, se vea o no el video
   const intentados = new Set(); // si uno falló no se vuelve a esperar hasta la próxima vez que se abra el juego
   let cerrar = null, cubierto = false, habilitado = false, empezar = null, puesto = "";
+  if (window.__apertura) puesto = "apertura";
   const api = { forzar: false, carpeta: "videos/" };
 
   // con el primer toque se habilita la etiqueta: los videos de los jefes arrancan solos, sin un toque en ese momento
@@ -66,7 +68,7 @@ const VIDEO = (() => {
     const r = (innerWidth / innerHeight) / (v.videoWidth / v.videoHeight);
     v.style.transition = "transform 2.5s ease-in-out"; v.style.transform = `scale(${Math.max(r, 1 / r).toFixed(4)})`; lados.classList.add("fuera"); bSaltar.hidden = true;
   }
-  const cargar = (nombre) => { if (puesto === nombre) return; puesto = nombre; v.src = api.carpeta + nombre + ".mp4"; };
+  const cargar = (nombre) => { if (puesto === nombre) return; puesto = nombre; v.src = SINRED.video(api.carpeta + nombre + ".mp4"); };
   const soltar = () => { puesto = ""; v.pause(); v.removeAttribute("src"); try { v.load(); } catch (e) {} }; // libera la memoria
   function volumen(juego, musica = juego) { // con un video se apagan el ambiente y los efectos; la música queda bajita si el video no trae
     const m = mezcla(); if (!m) return;
@@ -80,7 +82,7 @@ const VIDEO = (() => {
   // elegido: lo pidió desde el menú. Se ve "Cargando…" enseguida y se espera más, porque no hay otra escena para seguir
   // tema: qué música del juego dejar de fondo si en ese lugar no suena ninguna
   api.ver = async (nombre, { tapado = null, elegido = false, tema = "", alMenu = false } = {}) => {
-    const conMusica = CON_MUSICA.has(nombre), arranque = elegido ? 20000 : ESPERA, corte = elegido ? 15000 : TRABADO;
+    const conMusica = CON_MUSICA.has(nombre), arranque = elegido || alMenu ? 20000 : ESPERA, /* la apertura baja junto con los modelos */ corte = elegido ? 15000 : TRABADO;
     let visto = false, temaAntes = null;
     const hacer = () => { const f = tapado; tapado = null; if (f) f(visto); };
     if (cerrar || PASEO || (PRUEBA && !api.forzar)) { hacer(); return "falla"; }
@@ -125,7 +127,7 @@ const VIDEO = (() => {
     hacer(); v.pause(); bSaltar.hidden = bOir.hidden = espera.hidden = true;
     cubierto = false; if (visto) { volumen(1); if (temaAntes !== null) escenaMusica = temaAntes; await esperar(80); } // el juego dibuja un cuadro antes de que se levante el telón
     caja.classList.remove("ver"); await esperar(visto || elegido ? 380 : 0);
-    soltar(); caja.hidden = portada.hidden = lados.hidden = true; v.style.transition = v.style.transform = ""; lados.classList.remove("fuera"); bSaltar.hidden = false; cerrar = null; teclas.clear(); sinPulsos();
+    soltar(); caja.hidden = portada.hidden = lados.hidden = true; v.style.transition = v.style.transform = ""; lados.classList.remove("fuera"); bSaltar.hidden = false; cerrar = null; try { teclas.clear(); sinPulsos(); } catch {} // la apertura puede terminar antes de que existan los controles
     return como;
   };
   api.falta = (nombre) => !(PRUEBA && !api.forzar) && !PASEO && !VISITA && !P.videos?.includes(nombre) && !intentados.has(nombre);
@@ -158,7 +160,7 @@ const VIDEO = (() => {
     v.addEventListener("error", falta, { once: true });
     cargar("apertura");
     caja.hidden = portada.hidden = false; caja.classList.add("ver");
-    empezar = async () => { empezar = null; v.removeEventListener("error", falta); MENU.despertar(); portada.querySelector("button").textContent = "Cargando…"; await abrirApertura(); };
+    empezar = async () => { empezar = null; v.removeEventListener("error", falta); if (!audio) try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} despertarAudio(); portada.querySelector("button").textContent = "Cargando…"; await abrirApertura(); };
   };
   portada.addEventListener("click", () => empezar?.());
 

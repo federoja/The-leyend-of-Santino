@@ -7,6 +7,11 @@ const MONTES=await (async()=>{
   const radio=(x,z)=>Math.hypot(x-142,z+192);
   function borde(x,z){
     const r=radio(x,z),s=avance(x,z);
+    // Al pie de la montaña la roca sobresale del borde de arriba: abajo se frena contra ella en vez de meterse adentro.
+    if(r<27.3&&!enPaso(x,z)&&hT(x,z)>-6.9&&suelo(J.x,J.z)+J.alto<COTA-1.2){
+      const X=142+(x-142)*27.3/r,Z=-192+(z+192)*27.3/r;
+      if(hT(X,Z)>-6.9)return [X,Z];
+    }
     if(enPaso(J.x,J.z)&&s>.1&&r>23.1){
       const u=lateral(x,z),sobran=u-Math.max(-1.31,Math.min(1.31,u));
       return [x-dz*sobran,z+dx*sobran];

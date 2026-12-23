@@ -1,0 +1,148 @@
+# Lo que el juego usa de vista-previa y vendor (lo de juego/ se agrega solo). Si falta algo, avisa el paso
+# "Sin internet" de prueba.js.
+vendor/three-r187/build/three.core.min.js
+vendor/three-r187/build/three.module.min.js
+vendor/three-r187/examples/jsm/geometries/RoundedBoxGeometry.js
+vendor/three-r187/examples/jsm/libs/meshopt_decoder.module.js
+vendor/three-r187/examples/jsm/loaders/GLTFLoader.js
+vendor/three-r187/examples/jsm/postprocessing/EffectComposer.js
+vendor/three-r187/examples/jsm/postprocessing/MaskPass.js
+vendor/three-r187/examples/jsm/postprocessing/Pass.js
+vendor/three-r187/examples/jsm/postprocessing/RenderPass.js
+vendor/three-r187/examples/jsm/postprocessing/ShaderPass.js
+vendor/three-r187/examples/jsm/postprocessing/UnrealBloomPass.js
+vendor/three-r187/examples/jsm/shaders/CopyShader.js
+vendor/three-r187/examples/jsm/shaders/LuminosityHighPassShader.js
+vendor/three-r187/examples/jsm/utils/BufferGeometryUtils.js
+vendor/three-r187/examples/jsm/utils/SkeletonUtils.js
+vista-previa/modelos/abuela_r.glb
+vista-previa/modelos/abuelo_r.glb
+vista-previa/modelos/alena_r.glb
+vista-previa/modelos/animaciones_ual.glb
+vista-previa/modelos/asset kaykit/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/chest_gold.bin
+vista-previa/modelos/asset kaykit/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/chest_gold.gltf
+vista-previa/modelos/asset kaykit/KayKit_Dungeon_Pack_1.1_FREE/Assets/gltf/dungeon_texture.png
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Bush_1_A_Color1.bin
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Bush_1_A_Color1.gltf
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Bush_1_C_Color1.bin
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Bush_1_C_Color1.gltf
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Bush_2_A_Color1.bin
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Bush_2_A_Color1.gltf
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Bush_2_C_Color1.bin
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Bush_2_C_Color1.gltf
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Bush_3_A_Color1.bin
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Bush_3_A_Color1.gltf
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Bush_4_A_Color1.bin
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Bush_4_A_Color1.gltf
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Grass_2_C_Color1.bin
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Grass_2_C_Color1.gltf
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Rock_1_C_Color1.bin
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Rock_1_C_Color1.gltf
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Rock_1_J_Color1.bin
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Rock_1_J_Color1.gltf
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Rock_2_A_Color1.bin
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Rock_2_A_Color1.gltf
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Rock_2_B_Color1.bin
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Rock_2_B_Color1.gltf
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Rock_3_A_Color1.bin
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Rock_3_A_Color1.gltf
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Rock_3_C_Color1.bin
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Rock_3_C_Color1.gltf
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Tree_2_C_Color1.bin
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Tree_2_C_Color1.gltf
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Tree_4_A_Color1.bin
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/Tree_4_A_Color1.gltf
+vista-previa/modelos/asset kaykit/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf/forest_texture.png
+vista-previa/modelos/asset kaykit/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/neutral/fence_wood_straight.bin
+vista-previa/modelos/asset kaykit/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/neutral/fence_wood_straight.gltf
+vista-previa/modelos/asset kaykit/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/buildings/neutral/hexagons_medieval.png
+vista-previa/modelos/asset kaykit/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/barrel.bin
+vista-previa/modelos/asset kaykit/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/barrel.gltf
+vista-previa/modelos/asset kaykit/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/crate_A_big.bin
+vista-previa/modelos/asset kaykit/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/crate_A_big.gltf
+vista-previa/modelos/asset kaykit/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/hexagons_medieval.png
+vista-previa/modelos/asset kaykit/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/sack.bin
+vista-previa/modelos/asset kaykit/KayKit_Medieval_Hexagon_Pack_1.0_FREE/Assets/gltf/decoration/props/sack.gltf
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/blue/diamond_blue.bin
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/blue/diamond_blue.gltf
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/blue/flag_A_blue.bin
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/blue/flag_A_blue.gltf
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/blue/platform_4x4x4_blue.bin
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/blue/platform_4x4x4_blue.gltf
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/blue/platformer_texture.png
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/green/flag_A_green.bin
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/green/flag_A_green.gltf
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/green/platform_4x4x4_green.bin
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/green/platform_4x4x4_green.gltf
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/green/platformer_texture.png
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/red/diamond_red.bin
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/red/diamond_red.gltf
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/red/flag_A_red.bin
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/red/flag_A_red.gltf
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/red/platform_6x6x1_red.bin
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/red/platform_6x6x1_red.gltf
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/red/platformer_texture.png
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/yellow/diamond_yellow.bin
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/yellow/diamond_yellow.gltf
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/yellow/flag_A_yellow.bin
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/yellow/flag_A_yellow.gltf
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/yellow/platform_4x4x1_yellow.bin
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/yellow/platform_4x4x1_yellow.gltf
+vista-previa/modelos/asset kaykit/KayKit_Platformer_Pack_1.0_FREE/Assets/gltf/yellow/platformer_texture.png
+vista-previa/modelos/asset kaykit/KayKit_ResourceBits_1.0_FREE/Assets/gltf/Wood_Log_Stack.bin
+vista-previa/modelos/asset kaykit/KayKit_ResourceBits_1.0_FREE/Assets/gltf/Wood_Log_Stack.gltf
+vista-previa/modelos/asset kaykit/KayKit_ResourceBits_1.0_FREE/Assets/gltf/Wood_Planks_Stack_Medium.bin
+vista-previa/modelos/asset kaykit/KayKit_ResourceBits_1.0_FREE/Assets/gltf/Wood_Planks_Stack_Medium.gltf
+vista-previa/modelos/asset kaykit/KayKit_ResourceBits_1.0_FREE/Assets/gltf/resource_bits_texture.png
+vista-previa/modelos/borron_coraza_j.glb
+vista-previa/modelos/borron_gigante_j.glb
+vista-previa/modelos/borron_grande_j.glb
+vista-previa/modelos/borron_j.glb
+vista-previa/modelos/borron_ladron_j.glb
+vista-previa/modelos/borron_saltarin_j.glb
+vista-previa/modelos/borron_tinta_j.glb
+vista-previa/modelos/bosque_a_j.glb
+vista-previa/modelos/bosque_a_j_m.glb
+vista-previa/modelos/bosque_b_j.glb
+vista-previa/modelos/bosque_b_j_m.glb
+vista-previa/modelos/chica_algodon_mascara.png
+vista-previa/modelos/chica_algodon_r.glb
+vista-previa/modelos/chica_anteojos_mascara.png
+vista-previa/modelos/chica_anteojos_r.glb
+vista-previa/modelos/chica_guardapolvo_mascara.png
+vista-previa/modelos/chica_guardapolvo_r.glb
+vista-previa/modelos/chica_pochoclo_mascara.png
+vista-previa/modelos/chica_pochoclo_r.glb
+vista-previa/modelos/chico_anteojos_mascara.png
+vista-previa/modelos/chico_anteojos_r.glb
+vista-previa/modelos/chico_buzo_mascara.png
+vista-previa/modelos/chico_buzo_r.glb
+vista-previa/modelos/chico_gorra_mascara.png
+vista-previa/modelos/chico_gorra_r.glb
+vista-previa/modelos/chico_guardapolvo_mascara.png
+vista-previa/modelos/chico_guardapolvo_r.glb
+vista-previa/modelos/chico_rubio_mascara.png
+vista-previa/modelos/chico_rubio_r.glb
+vista-previa/modelos/chispa_j.glb
+vista-previa/modelos/garabato_j.glb
+vista-previa/modelos/golem_j.glb
+vista-previa/modelos/kiosquero_r.glb
+vista-previa/modelos/kira_tripo.glb
+vista-previa/modelos/kira_tripo_m.glb
+vista-previa/modelos/lennon_r.glb
+vista-previa/modelos/lola_tripo.glb
+vista-previa/modelos/lola_tripo_m.glb
+vista-previa/modelos/mama_r.glb
+vista-previa/modelos/martina_r.glb
+vista-previa/modelos/michi_j.glb
+vista-previa/modelos/neytan_r.glb
+vista-previa/modelos/nube_j.glb
+vista-previa/modelos/papa_r.glb
+vista-previa/modelos/puesto_j.glb
+vista-previa/modelos/ramiro_r.glb
+vista-previa/modelos/santino_quieto.glb
+vista-previa/modelos/santino_r.glb
+vista-previa/modelos/seno_r.glb
+vista-previa/modelos/tio_r.glb
+vista-previa/modelos/tobias_r.glb
+vista-previa/modelos/trompo_j.glb

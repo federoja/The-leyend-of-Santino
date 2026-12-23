@@ -601,7 +601,8 @@ const COMPACTAR = { hechas: 0, mb: 0, async todo() {
   }
 } };
 if(PRUEBA)window.__juego.companeros = NENES.filter(n=>typeof MODELO_DE[n.userData.nombre]==="string");
-if(PRUEBA)window.__juego.bosqueTest={alturas:{suelo,hT,CAMINITOS},
+if(PRUEBA)window.__juego.pintarVidas=pintarVidas;
+if(PRUEBA)window.__juego.bosqueTest={alturas:{suelo,hT,CAMINITOS},PART,coronas:BOSQUE?.coronas,
   CORRER,palanca,flor,flores,imagenFirme,COMPACTAR,FIRMES,KAYKIT,acciones,tirar,HABLA,cargarVoz,despertarAudio,PANTALLA,LAGUNA,PUEBLO,CASAS,MESAS,SENDEROS,AVION,TRAJES,COSAS,KIOSCO,ARTICULOS,tienda,elegirTienda,elegirEstante,comprar,abrirTienda,cerrarTienda,listaTienda,CAPA,santino,LETRAS,MORRAL,VIDEO,GALERIA,hablarVecino,RECREO,MONTES,PASARELA,omitir:LLEGADA.omitir,lugarEstable,completarDiez,
   siguiente:sigLinea, aplicar:aplicarActos,puente:PUENTE,
   camino(){
@@ -621,5 +622,6 @@ if(PRUEBA)window.__juego.bosqueTest={alturas:{suelo,hT,CAMINITOS},
 if (PRUEBA || PASEO || VISITA) await PORLUGAR.todo();
 { const c = document.getElementById("carga"); if (c) { c.classList.add("sale"); setTimeout(() => c.remove(), 700); } }
 PORLUGAR.preparado = new Promise((r) => setTimeout(() => LUZ.preparar().then(r), 60));
+PORLUGAR.preparado.then(() => setTimeout(SINRED.arrancar, 1500));
 if (CELU) PORLUGAR.preparado.then(() => setTimeout(() => COMPACTAR.todo(), 900));
 if (PRUEBA) import("./prueba.js?" + Date.now()).catch((e) => console.error("prueba", e));

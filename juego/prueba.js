@@ -15,7 +15,7 @@ if (!sessionStorage.getItem(FASE)) {
     intro: true, tut: true, papaHablo: true, espada: true, mochila: true, mapa: true, capa: true, reloj: true,
     zonas: ["bosque", "valle", "montes", "pueblo", "laguna", "torre"],
   }));
-  localStorage.setItem("santino-prueba-opciones", JSON.stringify({ musica: false, voz: false, sonidos: false, dif: 1, calidad: "auto" }));
+  localStorage.setItem("santino-prueba-opciones", JSON.stringify({ musica: false, voz: false, sonidos: false, dif: 1, difElegida: true, calidad: "auto" }));
   sessionStorage.setItem(FASE, "1");
   sessionStorage.setItem("santino-directo", "1");
   location.reload();
@@ -431,7 +431,7 @@ async function correr() {
       await ir(o.x,o.z,o.sx,o.sz,360);
     }
     const guardado=JSON.parse(localStorage.getItem("santino-prueba"));
-    return [P.vocales.length===5&&new Set(P.vocales).size===5&&guardado.vocales?.length===5&&g.acto2.letras.every(o=>!o.m.visible),P.vocales.join(" ")];
+    return [P.vocales.length===5&&new Set(P.vocales).size===5&&guardado.vocales?.length===5&&g.acto2.letras.every(o=>!o.m.visible)&&g.bosqueTest.coronas.length===5&&g.bosqueTest.coronas.every(c=>!c.halo.visible),P.vocales.join(" ")];
   });
   await paso("San-ti-no y recompensa de Martina",async()=>{
     const antes=P.monedas;
@@ -601,6 +601,12 @@ async function correr() {
     CORRER.poner(false);
     return [!v[0]&&v[1]&&!v[2],v.join(", ")];
   });
+  await paso("En Fácil corre sin cansarse y la energía llena no se ve",async()=>{
+    const antes=g.OP.dif,gasto=[];
+    for(const d of [1,0]){g.OP.dif=d;J.energia=1;J.cansado=false;await ir(0,5,0,-20,500);g.teclas.add("KeyW");g.teclas.add("ShiftLeft");await esperar(1300);gasto.push(+(1-J.energia).toFixed(2));g.teclas.delete("KeyW");g.teclas.delete("ShiftLeft");await esperar(300);}
+    const llena=document.getElementById("energia").classList.contains("llena");g.OP.dif=antes;J.energia=1;
+    return [gasto[0]>.05&&gasto[1]===0&&llena,"Normal gasta "+gasto[0]+", Fácil "+gasto[1]];
+  });
   await paso("Los pompones de un borrón se van solos",async()=>{
     const {flor,flores}=g.bosqueTest;for(let i=0;i<14;i++)flor(g.J.x+3,g.J.z);
     const hay=flores.length,grupos=flores.map(f=>f.g);await esperar(5200);
@@ -629,6 +635,36 @@ async function correr() {
     const antes=g.P.monedas;g.J.junta=0;g.bosqueTest.tirar("moneda",g.J.x+.5,g.J.z);let max=0;
     for(let i=0;i<150&&(g.P.monedas===antes||g.J.junta>0||!max);i++){max=Math.max(max,g.J.junta||0);await esperar(20);}
     return [max>.3&&g.P.monedas>antes&&g.J.junta===0,"gesto "+max.toFixed(2)+", monedas +"+(g.P.monedas-antes)];
+  });
+  await paso("Por fases: a pie no se llega al pueblo", async () => {
+    const { hT } = g.bosqueTest.alturas, listo = new Set(["0,-30", "-150,-206"]), cola = [[0, -30], [-150, -206]];
+    while (cola.length) {
+      const [x, z] = cola.pop();
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const X = x + a, Z = z + b, k = X + "," + Z;
+        if (!listo.has(k) && Math.hypot(X, Z) < 420 && hT(X, Z) > -6.9) { listo.add(k); cola.push([X, Z]); }
+      }
+    }
+    const antes = P.campana; P.campana = false; const temprano = g.bosqueTest.lugarEstable(-190, -44);
+    P.campana = true; const despues = g.bosqueTest.lugarEstable(-190, -44); P.campana = antes;
+    return [listo.size > 50000 && !listo.has("-215,-45") && !listo.has("262,-48") && !temprano && despues, `${listo.size} m² recorridos, ${temprano} → ${despues}`];
+  });
+  await paso("Al pie de la montaña la roca frena a Santino", async () => {
+    const antes = P.lapiz; P.lapiz = true; await ir(137, -160, 137, -190, 400); g.teclas.add("KeyW"); await esperar(2600); g.teclas.delete("KeyW");
+    const r = Math.hypot(J.x - 142, J.z + 192), z = J.z; P.lapiz = antes; return [r > 27 && z < -162, `a ${r.toFixed(1)} m del centro`];
+  });
+  await paso("La capa va prendida al pecho y las luces no se arrastran", async () => {
+    const { santino, CAPA, PART } = g.bosqueTest, pecho = santino.getObjectByName("Spine02"), V = santino.position.constructor;
+    P.capa = true; await ir(-139, -209, -150, -206, 2500);
+    const cuello = () => { santino.updateWorldMatrix(true, true); return pecho.worldToLocal(CAPA.malla.localToWorld(new V(0, 0.735, -0.02))); };
+    const luces = () => { const q = PART.pts.position, r = []; for (let i = 0; i < PART.N; i++) r.push([PART.pos[i * 3] + q.x, PART.pos[i * 3 + 2] + q.z]); return r; };
+    const c0 = cuello(), x0 = J.x, z0 = J.z; let capa = 0, luz = 0, a = luces(); g.teclas.add("KeyW");
+    for (let i = 0; i < 45; i++) {
+      await new Promise((r) => requestAnimationFrame(r)); capa = Math.max(capa, cuello().distanceTo(c0) * pecho.getWorldScale(new V()).x);
+      const b = luces(); for (let k = 0; k < b.length; k++) { const d = Math.hypot(b[k][0] - a[k][0], b[k][1] - a[k][1]); if (d < 20) luz = Math.max(luz, d); } a = b;
+    }
+    g.teclas.delete("KeyW"); const camino = Math.hypot(J.x - x0, J.z - z0);
+    return [camino > 1 && PART.modo === "luciernagas" && capa < 0.01 && luz < 0.15, `caminó ${camino.toFixed(1)} m, capa ${capa.toFixed(3)}, luces ${luz.toFixed(3)}`];
   });
   await paso("Todas las zonas llegaron completas",async()=>{
     const faltan=g.PORLUGAR.cola.map(e=>e.nombre), sin=g.companeros.filter(n=>!n.userData.modelo).map(n=>n.userData.nombre);
@@ -748,6 +784,33 @@ async function correr() {
     return [trajo && d < 3, "a " + d.toFixed(1) + " m"];
   });
   Object.assign(P, antesK);
+  await paso("El cartel del objetivo no tapa los corazones", async () => {
+    await libre(); const antes = J.maxVidas, el = document.getElementById("corazones"), cartel = document.getElementById("objetivo"), perras = document.getElementById("perras"), malos = [];
+    const vista = cartel.style.visibility; cartel.style.visibility = "visible";
+    for (const n of [5, 6, 8]) {
+      J.maxVidas = n; g.pintarVidas(); const c = cartel.getBoundingClientRect(), i = [...el.children].map((x) => x.getBoundingClientRect());
+      if (i.length !== n || i.some((r) => r.right > c.left && r.left < c.right && r.bottom > c.top && r.top < c.bottom)) malos.push(n + " corazones");
+      if (document.getElementById("figuritas").getBoundingClientRect().bottom > perras.getBoundingClientRect().top + 1) malos.push(n + ": toca a las perras");
+    }
+    J.maxVidas = antes; g.pintarVidas(); cartel.style.visibility = vista; return [!malos.length, malos.join(", ")];
+  });
+  await paso("Control: Start abre la pausa, la cruz elige y B cierra", async () => {
+    await libre();
+    const pad = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) }, pan = document.getElementById("pausa-pan"), abierta = () => pan.classList.contains("abierta");
+    const boton = async (i) => { pad.buttons[i].pressed = true; await esperar(160); pad.buttons[i].pressed = false; await esperar(160); }, elegido = () => document.querySelector("#p-botones .sel")?.dataset.a;
+    navigator.getGamepads = () => [pad];
+    try {
+      await boton(9); if (!abierta()) return [false, "Start no la abre"];
+      const antes = elegido(); await boton(15); const despues = elegido(); if (antes === despues) return [false, "la cruz no elige"];
+      for (let i = 0; i < 9 && elegido() !== "opciones"; i++) await boton(15);
+      await boton(0); const ajuste = () => document.querySelector("#p-ops .sel"); await boton(15);
+      const texto = ajuste()?.textContent; await boton(0); const otro = ajuste()?.textContent; await boton(0);
+      if (!texto || texto === otro || ajuste()?.textContent !== texto) return [false, "ajustes: " + [texto, otro, ajuste()?.textContent].join(" / ")];
+      await boton(1); if (!abierta() || ajuste()) return [false, "B en los ajustes no vuelve a los botones"];
+      await boton(1); if (abierta()) return [false, "B no la cierra"];
+      return [J.alto < 0.1, antes + " → " + despues];
+    } finally { delete navigator.getGamepads; }
+  });
   await paso("Calles del pueblo sin obstáculos",async()=>{
     const marcas=new Set();let total=0;
     for(const tramo of villa.calles)for(let j=1;j<tramo.length;j++){
@@ -865,6 +928,12 @@ async function correr() {
   await paso("El adelanto no baja nada de más", async () => {
     const sobra = Object.entries(window.__ADELANTO).flatMap(([c, l]) => l.split(" ").filter((n) => !window.__PEDIDOS.has(new URL((c ? c + "/" : "") + n, location.href).href)));
     return [!sobra.length && window.__PEDIDOS.size > 20, sobra.length ? "no se usan: " + sobra.join(", ") : ""];
+  });
+  await paso("Sin internet: la lista tiene todo lo que se pidió", async () => {
+    const lista = await (await fetch("archivos.json")).json(), hay = new Set(lista.archivos.map((a) => a[0])), raiz = new URL("../", location.href).href;
+    const pedidos = new Set([...window.__PEDIDOS, ...performance.getEntriesByType("resource").map((e) => e.name)].filter((u) => u.startsWith(raiz)).map((u) => decodeURI(u.slice(raiz.length).split(/[?#]/)[0])));
+    const faltan = [...pedidos].filter((r) => !hay.has(r) && !/^juego\/(|index\.html|prueba\.js|archivos\.json|sw\.js)$/.test(r));
+    return [!faltan.length && pedidos.size > 60 && document.querySelector('meta[name="version"]').content === lista.v, faltan.length ? "faltan: " + faltan.slice(0, 6).join(", ") + " (herramientas/sinred_modelos.txt)" : pedidos.size + " archivos"];
   });
   await paso("La partida de Santino quedó igual", async () => [localStorage.getItem("santino-aventura-v3") === deSantino && !!localStorage.getItem("santino-prueba"), ""]);
   await paso("Sin errores en toda la prueba", async () => [errores.length === 0, errores.slice(0, 2).join(" | ")]);

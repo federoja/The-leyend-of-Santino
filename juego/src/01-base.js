@@ -38,6 +38,8 @@ function hTierra(x, z) {
     const k = smooth(t.r, t.r * 0.62, d);
     let y = -9.5 + (t.alto + 9.5) * k;
     y += (2.6 * Math.sin(x * 0.045 + 1.3) * Math.cos(z * 0.05 - 0.7) + 1.2 * Math.sin(x * 0.11 + z * 0.08)) * k * smooth(t.plano, t.plano + 22, d);
+    // Un canal separa al pueblo del bosque y de la pradera: se llega por el puente o en el avión, nunca a pie por la costa.
+    if (t.id === "pueblo" && d > 55) y += (-9.5 - y) * smooth(-8.8, -7.8, hBase(x, z)) * smooth(55, 68, d);
     if (t.hoyo) y -= 3.6 * smooth(t.hoyo[2] + 4, t.hoyo[2] - 6, hip(x - t.hoyo[0], z - t.hoyo[1]));
     h = Math.max(h, y);
   }

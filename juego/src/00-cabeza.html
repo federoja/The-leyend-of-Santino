@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, viewport-fit=cover, user-scalable=no">
 <title>The Legend of Santino</title>
+<meta name="version" content="__VERSION__"><meta name="peso" content="__PESO__">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-180.png">
@@ -17,6 +18,7 @@
 { "imports": { "three": "../vendor/three-r187/build/three.module.min.js", "three/addons/": "../vendor/three-r187/examples/jsm/" } }
 </script>
 <link rel="preload" as="image" href="hud/carga.webp" fetchpriority="high">
+<link rel="preload" as="image" href="menu/logo.webp"><link rel="preload" as="image" href="menu/fondo.jpg">
 <script>
 // Adelanto: pide de una vez, apenas abre la página, lo que el juego va a necesitar para arrancar.
 // Sin esto se descubre en tandas, una después de otra. La prueba "El adelanto" avisa si algo de acá ya no se usa.
@@ -37,9 +39,15 @@ window.__ADELANTO = {
 };
 window.__ADELANTO["../vista-previa/modelos"] += " kira_tripo§.glb?v=atlas2 lola_tripo§.glb?v=atlas2 bosque_a_j§.glb?v=atlas2 bosque_b_j§.glb?v=atlas2".replaceAll("§", window.__LIVIANO ? "_m" : "");
 {
-  const pedir = (rel, href) => { const l = document.createElement("link"); l.rel = rel; l.href = href; if (rel === "preload") l.as = "fetch"; l.crossOrigin = "anonymous"; document.head.append(l); };
+  const pedir = (rel, href) => { const l = document.createElement("link"); l.rel = rel; l.href = href; if (rel === "preload") { l.as = "fetch"; l.fetchPriority = "low"; } /* primero el programa: con eso ya aparece la tapa */ l.crossOrigin = "anonymous"; document.head.append(l); };
   for (const m of ["../vendor/three-r187/build/three.core.min.js", "../vendor/three-r187/build/three.module.min.js", "../vendor/three-r187/examples/jsm/loaders/GLTFLoader.js", "../vendor/three-r187/examples/jsm/utils/BufferGeometryUtils.js", "../vendor/three-r187/examples/jsm/libs/meshopt_decoder.module.js", "elenco.js?v=detalle6", "../vendor/three-r187/examples/jsm/postprocessing/UnrealBloomPass.js", "../vendor/three-r187/examples/jsm/utils/SkeletonUtils.js", "perritas.js", "../vendor/three-r187/examples/jsm/postprocessing/EffectComposer.js", "../vendor/three-r187/examples/jsm/geometries/RoundedBoxGeometry.js", "../vendor/three-r187/examples/jsm/postprocessing/MaskPass.js", "reanimar.js", "../vendor/three-r187/examples/jsm/postprocessing/Pass.js", "../vendor/three-r187/examples/jsm/postprocessing/RenderPass.js", "../vendor/three-r187/examples/jsm/postprocessing/ShaderPass.js", "../vendor/three-r187/examples/jsm/shaders/LuminosityHighPassShader.js", "../vendor/three-r187/examples/jsm/shaders/CopyShader.js"]) pedir("modulepreload", m);
   if (/[?&]prueba/.test(location.search)) { const f = window.fetch; window.__PEDIDOS = new Set(); window.fetch = function (u) { window.__PEDIDOS.add(new URL(u.url || u, location.href).href); return f.apply(this, arguments); }; }
+  // La primera vez se ve la apertura: se pide antes que los modelos, si no queda última en la fila y tarda en arrancar.
+  try {
+    if (!/[?&](prueba|paseo|mision|cine|visita)/.test(location.search) && !JSON.parse(localStorage.getItem("santino-opciones") || "{}").apertura) {
+      const v = window.__apertura = document.createElement("video"); v.preload = "auto"; v.playsInline = true; v.setAttribute("webkit-playsinline", ""); v.src = "videos/apertura.mp4";
+    }
+  } catch {}
   if (!/[?&](paseo|mision|cine)/.test(location.search)) for (const [carpeta, nombres] of Object.entries(window.__ADELANTO)) for (const n of nombres.split(" ")) pedir("preload", (carpeta ? carpeta + "/" : "") + n);
 }
 </script>

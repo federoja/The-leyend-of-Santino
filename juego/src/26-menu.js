@@ -34,7 +34,7 @@ const MENU = (() => {
   let ahora = "principal", sel = 0;
   document.getElementById("m-continuar").disabled = !P.intro;
   if (P.intro) { const b = document.getElementById("m-jugar"); b.className = "tabla"; b.innerHTML = "NUEVA<small>DESDE EL PRINCIPIO</small>"; b.dataset.voz = "Empezar una aventura nueva"; }
-  const botones = () => [...document.getElementById(pantallas[ahora]).querySelectorAll(".tabla")].filter((b) => !b.disabled);
+  const botones = () => [...document.getElementById(pantallas[ahora]).querySelectorAll(".tabla")].filter((b) => !b.disabled && !b.hidden);
   const despertar = () => { if (!audio) try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} despertarAudio(); };
   function pintarOpciones() {
     for (const b of document.querySelectorAll("[data-op]")) {
@@ -43,8 +43,10 @@ const MENU = (() => {
       b.dataset.voz = `${NOMBRES[k][1]}: ${si ? "sí" : "no"}`;
     }
     for (const b of document.querySelectorAll("button[data-cal]")) { const n = NOMBRE_CALIDAD[OP.calidad]; b.innerHTML = `IMAGEN: ${OP.calidad === "auto" ? "AUTO" : n.toUpperCase()}<small>${{ auto: "SE ACOMODA SOLA", 0: "LA MÁS LINDA", 1: "EQUILIBRADA", 2: "LA MÁS RÁPIDA" }[OP.calidad]}</small>`; b.dataset.voz = `Imagen: ${n}`; }
+    { const b = document.querySelector("[data-sinred]"), [a, c] = SINRED.cartel(); b.hidden = !SINRED.puede; b.innerHTML = `${a}<small>${c}</small>`; }
     for (const b of document.querySelectorAll("button[data-dif]")) { const d = DIFS[dificultad()]; b.innerHTML = `JUEGO: ${d[0]}<small>${["MÁS CORAZONES Y AYUDA", "COMO SIEMPRE", "PARA LOS MÁS GRANDES"][dificultad()]}</small>`; b.dataset.voz = `Juego: ${d[1]}`; }
   }
+  SINRED.alCambiar(() => { if (ahora === "opciones" && !iniciado) pintarOpciones(); });
   function marcar(i, decirlo = true) {
     const bs = botones(); if (!bs.length) return;
     sel = (i + bs.length) % bs.length;
@@ -80,7 +82,8 @@ const MENU = (() => {
     if (b.href) { location.href = b.href; return; }
     const acc = b.dataset.accion;
     if (b.dataset.cal) { const orden = ["auto", 0, 1, 2]; elegirCalidad(orden[(orden.indexOf(OP.calidad) + 1) % 4]); pintarOpciones(); marcar(sel, false); voz(b.dataset.voz); return; }
-    if (b.dataset.dif) { OP.dif = (dificultad() + 1) % 3; guardarOP(); pintarOpciones(); marcar(sel, false); voz(b.dataset.voz); return; }
+    if ("sinred" in b.dataset) { if (SINRED.est.fase !== "listo") SINRED.guardar(); return; }
+    if (b.dataset.dif) { OP.dif = (dificultad() + 1) % 3; OP.difElegida = true; guardarOP(); pintarOpciones(); marcar(sel, false); voz(b.dataset.voz); return; }
     if (b.dataset.op) { OP[b.dataset.op] = !OP[b.dataset.op]; guardarOP(); pintarOpciones(); marcar(sel, false); voz(b.dataset.voz); return; }
     if (acc === "continuar") { voz("¡A jugar!"); arrancar(); }
     else if (acc === "jugar") {
@@ -145,7 +148,7 @@ try {
     for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, MENU.despertar, { once: true });
   }
 } catch (e) {}
-if (!iniciado) VIDEO.portada();
+// la tapa se abre antes, en 07a-tapa.js
 
 addEventListener("resize", () => {
   renderer.setSize(innerWidth, innerHeight);
@@ -273,7 +276,7 @@ function actualizar(dt, t) {
   if(LAGUNA.saltando)LAGUNA.volar(libre?dt:0);
   if(DUN.subida)DUN.moverSalto(libre?dt:0);
   // energia
-  if (J.corre) { J.energia -= (P.zapas ? 0.07 : 0.11) * dt; if (J.energia <= 0) { J.energia = 0; J.cansado = true; } }
+  if (J.corre && dificultad() !== 0) { J.energia -= (P.zapas ? 0.07 : 0.11) * dt; if (J.energia <= 0) { J.energia = 0; J.cansado = true; } }
   else { J.energia = Math.min(1, J.energia + 0.3 * dt); if (J.energia > 0.35) J.cansado = false; }
   // boton rojo: hablar, comprar o dar un espadazo
   if (pulso.ataque && libre && !enCueva) {
@@ -418,7 +421,7 @@ function actualizar(dt, t) {
     if (s.tomada > 0) {
       s.tomada = Math.min(1, s.tomada + dt * 2.2);
       s.m.position.y = s.y + s.tomada * 1.6; s.m.rotation.y += dt * 18; s.m.scale.setScalar(1 - s.tomada);
-      if (s.tomada === 1) { s.m.visible = false; s.vuelve = 16 + Math.random() * 22; }
+      if (s.tomada === 1) { s.m.visible = false; s.vuelve = 120 + Math.random() * 80; /* se venden a 5 monedas: si caen seguido, el kiosco se vacía en un rato */ }
       continue;
     }
     s.m.rotation.y = t * 1.6; s.m.position.y = s.y + Math.sin(t * 2 + s.x) * 0.1;
@@ -578,6 +581,7 @@ function actualizar(dt, t) {
 
   // --- interfaz ---
   elEnergia.style.setProperty("--e", J.energia.toFixed(3));
+  elEnergia.parentElement.classList.toggle("llena", J.energia > 0.985);
   elEnergia.style.filter = J.cansado ? "hue-rotate(-70deg)" : "";
   if (P.mapa && !enCueva && t >= (pintarMapa.proximo || 0)) {
     pintarMapa.proximo = t + 1/18;

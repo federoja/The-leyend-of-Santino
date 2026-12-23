@@ -150,7 +150,7 @@ async function hablarVecino(v) {
   }
 }
 // borrones de las afueras del pueblo
-[[-150, -20, 1.0, "comun"], [-160, -75, 0.9, "tinta"], [-200, -110, 1.0, "saltarin"], [-265, -95, 1.0, "coraza"], [-280, -20, 1.6, "grande"],
+[[-172, -20, 1.0, "comun"], [-160, -75, 0.9, "tinta"], [-200, -110, 1.0, "saltarin"], [-265, -95, 1.0, "coraza"], [-280, -20, 1.6, "grande"],
  [-240, 20, 0.9, "tinta"], [-185, 15, 1.0, "saltarin"]].forEach(([x, z, s, clase]) => { borron(x, z, s); prepararBorron(borrones[borrones.length - 1], clase); });
 
 // El muelle, la isla y el agua se construyen en 19f-laguna.
@@ -197,22 +197,35 @@ const PART = (() => {
   gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.45, "rgba(255,255,255,.85)"); gr.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
   const tex = new THREE.CanvasTexture(c), geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   const mat = new THREE.PointsMaterial({ map: tex, size: 0.28, transparent: true, opacity: 0, depthWrite: false, fog: false });
+  // cerca del borde de la nube se apagan: al caminar aparecen y desaparecen de a poco
+  const bajo = { value: 0 }, alto = { value: 18 };
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.bajo = bajo; s.uniforms.alto = alto;
+    s.vertexShader = "uniform float bajo, alto; varying float vBorde;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n  vBorde = smoothstep(25.0, 19.0, max(abs(position.x), abs(position.z))) * smoothstep(bajo, bajo + 0.8, position.y) * smoothstep(alto, alto - 1.2, position.y);");
+    s.fragmentShader = "varying float vBorde;\n" + s.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n  diffuseColor.a *= vBorde;");
+  };
   const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = 3; scene.add(pts);
   const COL = { nieve: 0xffffff, luciernagas: 0xfff27a, burbujas: 0xd8f4ff, petalos: 0xffb3d6 };
+  const dentro = (v, a, b) => { const l = b - a; return a + ((((v - a) % l) + l) % l); };
+  let ax = null, ay = 0, az2 = 0; // dónde estaba Santino
   return { pts, mat, pos, fase, N, modo: "", tick(modo, w, dt, t) {
     mat.opacity += ((modo ? w * 0.9 : 0) - mat.opacity) * Math.min(1, dt * 3);
-    pts.visible = mat.opacity > 0.02; if (!pts.visible) return;
+    pts.visible = mat.opacity > 0.02; if (!pts.visible) { ax = null; return; }
     if (modo && modo !== this.modo) { this.modo = modo; mat.color.set(COL[modo]); mat.size = modo === "luciernagas" ? 0.3 : modo === "burbujas" ? 0.34 : modo === "petalos" ? 0.24 : 0.22; mat.blending = modo === "luciernagas" ? THREE.AdditiveBlending : THREE.NormalBlending; mat.needsUpdate = true; }
     const m = this.modo;
-    pts.position.set(Math.round(J.x), suelo(J.x, J.z) - 2, Math.round(J.z));
+    // La nube viaja con Santino, pero cada lucecita se queda en su lugar del mundo: se le descuenta lo que él caminó.
+    // La altura sigue al piso de a poco, para que un escalón no las haga saltar a todas.
+    const piso = suelo(J.x, J.z) - 2, lejos = ax === null || Math.hypot(J.x - ax, J.z - az2) > 20; if (lejos) { ax = J.x; az2 = J.z; ay = piso; }
+    const y2 = ay + (piso - ay) * (1 - Math.exp(-2.5 * dt)), mx = J.x - ax, my = y2 - ay, mz = J.z - az2; ax = J.x; ay = y2; az2 = J.z;
+    pts.position.set(J.x, ay, J.z);
+    const y0 = m === "luciernagas" ? 1 : 0, y1 = m === "luciernagas" ? 7 : 18; bajo.value = y0; alto.value = y1;
     for (let i = 0; i < N; i++) {
       const k = i * 3, f = fase[i];
       if (m === "nieve") { pos[k + 1] -= dt * (1.1 + (f % 1)); pos[k] += Math.sin(t + f) * dt * 0.5; }
-      else if (m === "luciernagas") { pos[k] += Math.sin(t * 0.7 + f) * dt * 0.6; pos[k + 1] += Math.cos(t * 0.9 + f * 2) * dt * 0.4; pos[k + 2] += Math.cos(t * 0.6 + f) * dt * 0.6; if (pos[k + 1] > 7) pos[k + 1] = 1; }
+      else if (m === "luciernagas") { pos[k] += Math.sin(t * 0.7 + f) * dt * 0.6; pos[k + 1] += Math.cos(t * 0.9 + f * 2) * dt * 0.4; pos[k + 2] += Math.cos(t * 0.6 + f) * dt * 0.6; }
       else if (m === "burbujas") { pos[k + 1] += dt * (0.5 + (f % 1) * 0.5); pos[k] += Math.sin(t * 2 + f) * dt * 0.3; }
       else { pos[k + 1] -= dt * 0.6; pos[k] += dt * (0.8 + Math.sin(t + f) * 0.6); pos[k + 2] += Math.cos(t * 0.8 + f) * dt * 0.4; }
-      if (pos[k + 1] < 0) pos[k + 1] += 18; if (pos[k + 1] > 18) pos[k + 1] -= 18;
-      if (pos[k] > 25) pos[k] -= 50; if (pos[k] < -25) pos[k] += 50; if (pos[k + 2] > 25) pos[k + 2] -= 50; if (pos[k + 2] < -25) pos[k + 2] += 50;
+      pos[k] = dentro(pos[k] - mx, -25, 25); pos[k + 1] = dentro(pos[k + 1] - my, y0, y1); pos[k + 2] = dentro(pos[k + 2] - mz, -25, 25);
     }
     pts.geometry.attributes.position.needsUpdate = true;
   } };

@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, viewport-fit=cover, user-scalable=no">
 <title>The Legend of Santino</title>
+<meta name="version" content="19554d332b4f"><meta name="peso" content="141 142">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-180.png">
@@ -17,6 +18,7 @@
 { "imports": { "three": "../vendor/three-r187/build/three.module.min.js", "three/addons/": "../vendor/three-r187/examples/jsm/" } }
 </script>
 <link rel="preload" as="image" href="hud/carga.webp" fetchpriority="high">
+<link rel="preload" as="image" href="menu/logo.webp"><link rel="preload" as="image" href="menu/fondo.jpg">
 <script>
 // Adelanto: pide de una vez, apenas abre la página, lo que el juego va a necesitar para arrancar.
 // Sin esto se descubre en tandas, una después de otra. La prueba "El adelanto" avisa si algo de acá ya no se usa.
@@ -37,9 +39,15 @@ window.__ADELANTO = {
 };
 window.__ADELANTO["../vista-previa/modelos"] += " kira_tripo§.glb?v=atlas2 lola_tripo§.glb?v=atlas2 bosque_a_j§.glb?v=atlas2 bosque_b_j§.glb?v=atlas2".replaceAll("§", window.__LIVIANO ? "_m" : "");
 {
-  const pedir = (rel, href) => { const l = document.createElement("link"); l.rel = rel; l.href = href; if (rel === "preload") l.as = "fetch"; l.crossOrigin = "anonymous"; document.head.append(l); };
+  const pedir = (rel, href) => { const l = document.createElement("link"); l.rel = rel; l.href = href; if (rel === "preload") { l.as = "fetch"; l.fetchPriority = "low"; } /* primero el programa: con eso ya aparece la tapa */ l.crossOrigin = "anonymous"; document.head.append(l); };
   for (const m of ["../vendor/three-r187/build/three.core.min.js", "../vendor/three-r187/build/three.module.min.js", "../vendor/three-r187/examples/jsm/loaders/GLTFLoader.js", "../vendor/three-r187/examples/jsm/utils/BufferGeometryUtils.js", "../vendor/three-r187/examples/jsm/libs/meshopt_decoder.module.js", "elenco.js?v=detalle6", "../vendor/three-r187/examples/jsm/postprocessing/UnrealBloomPass.js", "../vendor/three-r187/examples/jsm/utils/SkeletonUtils.js", "perritas.js", "../vendor/three-r187/examples/jsm/postprocessing/EffectComposer.js", "../vendor/three-r187/examples/jsm/geometries/RoundedBoxGeometry.js", "../vendor/three-r187/examples/jsm/postprocessing/MaskPass.js", "reanimar.js", "../vendor/three-r187/examples/jsm/postprocessing/Pass.js", "../vendor/three-r187/examples/jsm/postprocessing/RenderPass.js", "../vendor/three-r187/examples/jsm/postprocessing/ShaderPass.js", "../vendor/three-r187/examples/jsm/shaders/LuminosityHighPassShader.js", "../vendor/three-r187/examples/jsm/shaders/CopyShader.js"]) pedir("modulepreload", m);
   if (/[?&]prueba/.test(location.search)) { const f = window.fetch; window.__PEDIDOS = new Set(); window.fetch = function (u) { window.__PEDIDOS.add(new URL(u.url || u, location.href).href); return f.apply(this, arguments); }; }
+  // La primera vez se ve la apertura: se pide antes que los modelos, si no queda última en la fila y tarda en arrancar.
+  try {
+    if (!/[?&](prueba|paseo|mision|cine|visita)/.test(location.search) && !JSON.parse(localStorage.getItem("santino-opciones") || "{}").apertura) {
+      const v = window.__apertura = document.createElement("video"); v.preload = "auto"; v.playsInline = true; v.setAttribute("webkit-playsinline", ""); v.src = "videos/apertura.mp4";
+    }
+  } catch {}
   if (!/[?&](paseo|mision|cine)/.test(location.search)) for (const [carpeta, nombres] of Object.entries(window.__ADELANTO)) for (const n of nombres.split(" ")) pedir("preload", (carpeta ? carpeta + "/" : "") + n);
 }
 </script>
@@ -159,6 +167,8 @@ function hTierra(x, z) {
     const k = smooth(t.r, t.r * 0.62, d);
     let y = -9.5 + (t.alto + 9.5) * k;
     y += (2.6 * Math.sin(x * 0.045 + 1.3) * Math.cos(z * 0.05 - 0.7) + 1.2 * Math.sin(x * 0.11 + z * 0.08)) * k * smooth(t.plano, t.plano + 22, d);
+    // Un canal separa al pueblo del bosque y de la pradera: se llega por el puente o en el avión, nunca a pie por la costa.
+    if (t.id === "pueblo" && d > 55) y += (-9.5 - y) * smooth(-8.8, -7.8, hBase(x, z)) * smooth(55, 68, d);
     if (t.hoyo) y -= 3.6 * smooth(t.hoyo[2] + 4, t.hoyo[2] - 6, hip(x - t.hoyo[0], z - t.hoyo[1]));
     h = Math.max(h, y);
   }
@@ -1203,9 +1213,10 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   @keyframes logo { from { transform: translateX(-50%) translateY(0); } to { transform: translateX(-50%) translateY(calc(var(--u) * -1.2)); } }
   .m-pantalla { position: absolute; left: 50%; top: calc(var(--u) * 46.5); transform: translateX(-50%); display: none; flex-direction: column; align-items: center; gap: calc(var(--u) * 1.1); }
   .m-pantalla.ver { display: flex; animation: entra .35s ease-out; }
-  #m-opciones [data-accion=volver] { grid-column: 1 / -1; justify-self: center; }
-  #m-opciones.ver { display: grid; grid-template-columns: repeat(3, auto); gap: calc(var(--u) * 1.6) calc(var(--u) * 2.4); top: calc(var(--u) * 54); }
-  #m-opciones .tabla { width: calc(var(--u) * 41); height: calc(var(--u) * 12); }
+
+  #m-opciones.ver { display: grid; grid-template-columns: repeat(4, auto); gap: calc(var(--u) * 2.4) calc(var(--u) * 2); top: calc(var(--u) * 58); }
+  .tabla[hidden] { display: none !important; }
+  #m-opciones .tabla { width: calc(var(--u) * 40); height: calc(var(--u) * 12); }
   @keyframes entra { from { opacity: 0; transform: translateX(-50%) translateY(calc(var(--u) * 2)); } }
   .tabla { position: relative; width: calc(calc(var(--u) * 10.6) * 2.9); height: calc(var(--u) * 10.6); border: 0; padding: 0; background: url(menu/tabla1.webp) center / 100% 100% no-repeat; color: #fff6dc; font: bold calc(var(--u) * 4.6) "Trebuchet MS", sans-serif; line-height: 1; text-shadow: 0 calc(var(--u) * .3) 0 #5a3414, 0 0 calc(var(--u) * .4) #5a3414; cursor: pointer; transition: transform .15s, filter .15s; display: flex; flex-direction: column; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; outline: none; }
   .tabla small { font-size: calc(var(--u) * 2.5); letter-spacing: calc(var(--u) * .1); opacity: .9; margin-top: calc(var(--u) * .4); }
@@ -1310,6 +1321,7 @@ document.body.insertAdjacentHTML("beforeend", `
       <button class="tabla chica" data-op="sonidos"></button>
       <button class="tabla chica" data-dif="1"></button>
       <button class="tabla chica" data-cal="1"></button>
+      <button class="tabla chica" data-sinred hidden></button>
       <button class="tabla chica" data-accion="creditos" data-voz="Créditos">CRÉDITOS</button>
       <button class="tabla chica" data-accion="volver" data-voz="Volver">VOLVER</button>
     </div>
@@ -1370,7 +1382,9 @@ function leerDatos(clave) {
   } catch {}
   return {};
 }
-const OP = Object.assign({ musica: true, voz: true, sonidos: true, dif: 1, calidad: "auto" }, leerDatos(CLAVE_OP));
+const OP = Object.assign({ musica: true, voz: true, sonidos: true, dif: 0, calidad: "auto" }, leerDatos(CLAVE_OP));
+// Santino tiene 5 años: se arranca en Fácil. El Normal que venía puesto de antes también pasa a Fácil, salvo que alguien lo haya elegido.
+if (OP.dif === 1 && !OP.difElegida) OP.dif = 0;
 // dificultad: 0 fácil, 1 normal, 2 difícil
 const DIFS = [["FÁCIL", "Fácil"], ["NORMAL", "Normal"], ["DIFÍCIL", "Difícil"]];
 const dificultad = () => (OP.dif === 0 ? 0 : OP.dif === 2 ? 2 : 1);
@@ -1619,6 +1633,67 @@ addEventListener("pointerdown", e => {
   dlg.clic = dlg.abierto; avanzarDlg();
 }, true);
 
+// ---------- jugar sin internet ----------
+// juego/sw.js guarda lo que se va usando. Con el botón de Opciones se baja todo: primero el juego y al final los videos.
+// Cuando sale una versión nueva, quien ya lo tenía guardado baja solo lo que cambió, sin tocar nada.
+const SINRED = (() => {
+  const VERSION = document.querySelector('meta[name="version"]')?.content || "", PESO = (document.querySelector('meta[name="peso"]')?.content || "").split(" ")[window.__LIVIANO ? 0 : 1];
+  const enCasa = /^(localhost|127\.)/.test(location.hostname) && !/[?&]sinred/.test(location.search); // al desarrollar no se guarda nada
+  const puede = "serviceWorker" in navigator && "caches" in window && window.isSecureContext && !PRUEBA && !PASEO && !VISITA && !enCasa;
+  const CAJA = "santino-sin-red", RAIZ = new URL("../", location.href.split(/[?#]/)[0]).href;
+  const est = { fase: "no", hecho: 0, total: 0 }; // no · baja · listo · falla · lleno · vieja
+  if (puede && OP.sinred === VERSION) est.fase = "listo";
+  let cambio = () => {}, traba = null;
+  const fase = (f) => { est.fase = f; cambio(); };
+  const decirle = (tipo) => new Promise(async (listo) => {
+    const r = await navigator.serviceWorker.ready, c = new MessageChannel(); c.port1.onmessage = (e) => listo(e.data); setTimeout(listo, 20000, false);
+    r.active.postMessage({ tipo, v: VERSION }, [c.port2]);
+  });
+  const despierta = async () => { try { if (est.fase === "baja" && !document.hidden) traba = await navigator.wakeLock?.request("screen"); } catch {} }; // si se apaga la pantalla, el iPhone corta la bajada
+  document.addEventListener("visibilitychange", despierta);
+
+  async function guardar(callado = false) {
+    if (!puede || est.fase === "baja") return;
+    est.hecho = est.total = 0; fase("baja"); despierta();
+    try {
+      if (!callado) navigator.storage?.persist?.().catch(() => {});
+      const l = await (await fetch("archivos.json?t=" + Date.now(), { cache: "no-store" })).json();
+      if (l.v !== VERSION || !await decirle("hola")) return fase("vieja");
+      const c = await caches.open(CAJA), ya = new Set((await c.keys()).map((k) => k.url)), todos = l.archivos.filter((a) => a[3] === "" || a[3] === "v" || a[3] === (window.__LIVIANO ? "l" : "n"));
+      const faltan = []; for (const [ruta, h, bytes] of todos) { const u = RAIZ + encodeURI(ruta) + "?h=" + h; est.total += bytes; if (ya.has(u)) est.hecho += bytes; else faltan.push([u, bytes]); }
+      let i = 0, error = null, pintado = 0;
+      const bajar = async () => {
+        while (i < faltan.length && !error) {
+          const [u, bytes] = faltan[i++];
+          for (let intento = 0; ; intento++) {
+            try { const r = await fetch(u); if (!r.ok) throw new Error(r.status); await c.put(u, r); break; }
+            catch (e) { if (e.name === "QuotaExceededError" || intento >= 3) { error = e; return; } await esperar(1500 * (intento + 1)); }
+          }
+          est.hecho += bytes; if (performance.now() - pintado > 250) { pintado = performance.now(); cambio(); }
+        }
+      };
+      await Promise.all([bajar(), bajar(), bajar()]);
+      if (error) return fase(error.name === "QuotaExceededError" ? "lleno" : "falla");
+      if (!await decirle("completa")) return fase("falla");
+      OP.sinred = VERSION; guardarOP(); fase("listo");
+    } catch { fase("falla"); } finally { traba?.release?.().catch(() => {}); traba = null; }
+  }
+  async function arrancar() {
+    if (!puede) return;
+    try {
+      await navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }); await decirle("hola");
+      if (OP.sinred && OP.sinred !== VERSION && navigator.onLine) guardar(true);
+    } catch (e) { console.warn("No se puede guardar para jugar sin internet", e); }
+  }
+  const cartel = () => {
+    const p = est.total ? Math.min(99, Math.floor(est.hecho / est.total * 100)) : 0;
+    return { no: ["SIN INTERNET", `GUARDAR · ${PESO} MB`], baja: [`GUARDANDO ${p}%`, "NO CIERRES EL JUEGO"], listo: ["SIN INTERNET: SÍ", "YA ESTÁ GUARDADO"],
+      falla: ["SE CORTÓ", "TOCÁ PARA SEGUIR"], lleno: ["NO HAY LUGAR", "LIBERÁ ESPACIO Y PROBÁ"], vieja: ["HAY UNA NUEVA", "CERRÁ Y VOLVÉ A ABRIR"] }[est.fase];
+  };
+  // los videos se ven desde lo guardado solo si está todo: los demás van directo a internet
+  const video = (u) => (puede && est.fase === "listo" && navigator.serviceWorker.controller ? u + "?guardado=1" : u);
+  return { puede, est, guardar, arrancar, cartel, video, VERSION, alCambiar: (f) => (cambio = f) };
+})();
 // ---------- videos cortos: los de la historia y los que se eligen en el menú Videos e imágenes ----------
 // VIDEO.ver(nombre) muestra videos/<nombre>.mp4 y SIEMPRE termina: "fin", "salto" o "falla".
 // VIDEO.historia(nombre) es lo mismo para los momentos de la historia: una sola vez por partida.
@@ -1647,6 +1722,7 @@ const VIDEO = (() => {
     <div id="v-espera" hidden>🎬 Cargando…</div>
     <div id="v-portada" hidden><img src="menu/logo.webp" alt="The Legend of Santino"><button type="button">▶ ¡Tocá para empezar!</button></div>
     <button type="button" id="v-oir" hidden>🔊 Tocá para escuchar</button><button type="button" id="v-saltar" hidden>Saltar ⏭</button>`;
+  if (window.__apertura) { const w = window.__apertura; w.disablePictureInPicture = true; caja.querySelector("video").replaceWith(w); } // ya la empezó a bajar 00-cabeza.html
   document.body.append(caja);
   const v = caja.querySelector("video"), portada = caja.querySelector("#v-portada"), bSaltar = caja.querySelector("#v-saltar"), bOir = caja.querySelector("#v-oir"), espera = caja.querySelector("#v-espera");
   const ESPERA = 7000, TRABADO = 4500; // lo máximo que se espera a que arranque, o a que siga si se cortó
@@ -1654,6 +1730,7 @@ const VIDEO = (() => {
   const AL_ENCONTRAR = new Set(["garabato", "borron", "trompo", "nube"]);    // el menú los abre al encontrarse con cada uno, se vea o no el video
   const intentados = new Set(); // si uno falló no se vuelve a esperar hasta la próxima vez que se abra el juego
   let cerrar = null, cubierto = false, habilitado = false, empezar = null, puesto = "";
+  if (window.__apertura) puesto = "apertura";
   const api = { forzar: false, carpeta: "videos/" };
 
   // con el primer toque se habilita la etiqueta: los videos de los jefes arrancan solos, sin un toque en ese momento
@@ -1687,7 +1764,7 @@ const VIDEO = (() => {
     const r = (innerWidth / innerHeight) / (v.videoWidth / v.videoHeight);
     v.style.transition = "transform 2.5s ease-in-out"; v.style.transform = `scale(${Math.max(r, 1 / r).toFixed(4)})`; lados.classList.add("fuera"); bSaltar.hidden = true;
   }
-  const cargar = (nombre) => { if (puesto === nombre) return; puesto = nombre; v.src = api.carpeta + nombre + ".mp4"; };
+  const cargar = (nombre) => { if (puesto === nombre) return; puesto = nombre; v.src = SINRED.video(api.carpeta + nombre + ".mp4"); };
   const soltar = () => { puesto = ""; v.pause(); v.removeAttribute("src"); try { v.load(); } catch (e) {} }; // libera la memoria
   function volumen(juego, musica = juego) { // con un video se apagan el ambiente y los efectos; la música queda bajita si el video no trae
     const m = mezcla(); if (!m) return;
@@ -1701,7 +1778,7 @@ const VIDEO = (() => {
   // elegido: lo pidió desde el menú. Se ve "Cargando…" enseguida y se espera más, porque no hay otra escena para seguir
   // tema: qué música del juego dejar de fondo si en ese lugar no suena ninguna
   api.ver = async (nombre, { tapado = null, elegido = false, tema = "", alMenu = false } = {}) => {
-    const conMusica = CON_MUSICA.has(nombre), arranque = elegido ? 20000 : ESPERA, corte = elegido ? 15000 : TRABADO;
+    const conMusica = CON_MUSICA.has(nombre), arranque = elegido || alMenu ? 20000 : ESPERA, /* la apertura baja junto con los modelos */ corte = elegido ? 15000 : TRABADO;
     let visto = false, temaAntes = null;
     const hacer = () => { const f = tapado; tapado = null; if (f) f(visto); };
     if (cerrar || PASEO || (PRUEBA && !api.forzar)) { hacer(); return "falla"; }
@@ -1746,7 +1823,7 @@ const VIDEO = (() => {
     hacer(); v.pause(); bSaltar.hidden = bOir.hidden = espera.hidden = true;
     cubierto = false; if (visto) { volumen(1); if (temaAntes !== null) escenaMusica = temaAntes; await esperar(80); } // el juego dibuja un cuadro antes de que se levante el telón
     caja.classList.remove("ver"); await esperar(visto || elegido ? 380 : 0);
-    soltar(); caja.hidden = portada.hidden = lados.hidden = true; v.style.transition = v.style.transform = ""; lados.classList.remove("fuera"); bSaltar.hidden = false; cerrar = null; teclas.clear(); sinPulsos();
+    soltar(); caja.hidden = portada.hidden = lados.hidden = true; v.style.transition = v.style.transform = ""; lados.classList.remove("fuera"); bSaltar.hidden = false; cerrar = null; try { teclas.clear(); sinPulsos(); } catch {} // la apertura puede terminar antes de que existan los controles
     return como;
   };
   api.falta = (nombre) => !(PRUEBA && !api.forzar) && !PASEO && !VISITA && !P.videos?.includes(nombre) && !intentados.has(nombre);
@@ -1779,7 +1856,7 @@ const VIDEO = (() => {
     v.addEventListener("error", falta, { once: true });
     cargar("apertura");
     caja.hidden = portada.hidden = false; caja.classList.add("ver");
-    empezar = async () => { empezar = null; v.removeEventListener("error", falta); MENU.despertar(); portada.querySelector("button").textContent = "Cargando…"; await abrirApertura(); };
+    empezar = async () => { empezar = null; v.removeEventListener("error", falta); if (!audio) try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} despertarAudio(); portada.querySelector("button").textContent = "Cargando…"; await abrirApertura(); };
   };
   portada.addEventListener("click", () => empezar?.());
 
@@ -1898,6 +1975,9 @@ const tweens = [];
 function tw(dur, fn) { return new Promise((res) => tweens.push({ t: 0, dur, fn, res })); }
 const suave = (k) => k * k * (3 - 2 * k);
 
+// La primera vez, la tapa y la apertura se ven apenas llega el programa: los modelos siguen bajando atrás.
+// Si el video termina antes que la carga, queda a la vista "Cargando la aventura".
+VIDEO.portada();
 // ---------- carga por zonas ----------
 // Al arrancar se baja solo lo que se ve cerca. Lo demás (edificios, chicos, monstruos) deja su lugar
 // reservado y llega cuando Santino, la cámara o el próximo objetivo quedan a menos de "r" metros.
@@ -3218,6 +3298,8 @@ function pintarObjetivo(txt) {
     elObjetivo.innerHTML='<span class="fichero" aria-label="'+txt+'">Vocales '+fichas+'</span>';
     return;
   }
+  // un objetivo muy largo se achica un poco para no llegar hasta los corazones
+  elObjetivo.style.setProperty("--largo", Math.min(1, 41 / txt.length).toFixed(3));
   const hay = ICONO_OBJ.find(([re]) => re.test(txt));
   if (!hay) { elObjetivo.textContent = txt; return; }
   const resto = txt.replace(/^\S+\s/, "");
@@ -3280,9 +3362,9 @@ let hoja;
 // Es una malla chica (dos capas con grosor, para que tenga contorno) que se recalcula en cada cuadro.
 // Va colgada del pivote de Santino, a la altura del cuello y por la espalda (en el pivote, adelante es +Z).
 const CAPA = (() => {
-  const COL = 16, FIL = [0,.12,.22,.34,.44,.54,.64,.73,.82,.91,1];
-  // cae pegada a la espalda (Santino ya no lleva mochila) y se abre hacia abajo
-  const CX = 0, CY = 0.665, CZ = -0.02, LARGO = 0.33, R0 = 0.13, R1 = 0.215, A0 = 0.11, A1 = 0.18, ABRE = 1.25, GROSOR = 0.012;
+  const COL = 16, FIL = [0,.05,.1,.16,.24,.36,.48,.61,.74,.87,1];
+  // Nace adentro de la bufanda, abrazada al cuello (RC, AC), se apoya en los hombros (R0, A0) y se abre hacia abajo (R1, A1).
+  const CX = 0, CY = 0.735, CZ = -0.02, LARGO = 0.4, RC = 0.1, AC = 0.085, R0 = 0.155, A0 = 0.15, R1 = 0.215, A1 = 0.18, HOMBRO = 0.16, GROSOR = 0.012;
   const nF = FIL.length, porCapa = (COL + 1) * nF, pos = new Float32Array(porCapa * 2 * 3), col = new Float32Array(porCapa * 2 * 3);
   // El dibujo se estira y se pliega con la tela. El forro tiene otro color.
   const uv = new Float32Array(porCapa * 4);
@@ -3356,16 +3438,24 @@ const CAPA = (() => {
   malla.castShadow = true; malla.frustumCulled = false; malla.add(new THREE.Mesh(geo, outlineMat(0.007)));
   malla.children[0].frustumCulled = false;
   santino.add(malla);
+  // Va prendida al pecho: copia lo que el hueso se movió y giró desde la pose de reposo. Si no, al caminar o saltar
+  // el cuerpo se inclina, la capa se queda atrás y parece que flota.
+  const pecho = santino.getObjectByName("Spine02"), inv = new THREE.Matrix4(), ahora = new THREE.Matrix4(), reposo = new THREE.Matrix4();
+  const medir = (m) => { santino.updateWorldMatrix(true, false); pecho.updateWorldMatrix(true, false); return m.multiplyMatrices(inv.copy(santino.matrixWorld).invert(), pecho.matrixWorld); };
+  if (pecho) { medir(reposo).invert(); malla.matrixAutoUpdate = false; }
+  function prender() { if (!pecho || !malla.visible) return; malla.matrix.multiplyMatrices(medir(ahora), reposo); malla.matrixWorldNeedsUpdate = true; const e = malla.matrix.elements; R.torso = Math.atan2(e[6], e[5]); }
   // el vuelo de la capa es un resorte: se levanta al correr, rebota al frenar y se abre al planear
-  const R = { ang: 0.1, v: 0 };
+  const R = { ang: 0.1, v: 0, torso: 0 };
   function armar(t, flamea) {
     for (let f = 0; f < nF; f++) {
-      const u = FIL[f], radio = R0 + (R1 - R0) * Math.pow(u, 0.8), fondo = A0 + (A1 - A0) * Math.sin(Math.min(1, u / 0.5) * Math.PI / 2);
+      const u = FIL[f], h = smooth(0, HOMBRO, u), k2 = Math.max(0, (u - HOMBRO) / (1 - HOMBRO));
+      const radio = RC + (R0 - RC) * h + (R1 - R0) * Math.pow(k2, 0.8), fondo = AC + (A0 - AC) * h + (A1 - A0) * k2, abre = 1.75 - 0.5 * h, cuadrado = 1 - 0.38 * h;
+      const cuelga = Math.max(-0.35, R.ang - R.torso); // si el cuerpo se inclina hacia adelante, la tela sigue cayendo para abajo
       for (let c = 0; c <= COL; c++) {
-        const fi = (c / COL - 0.5) * 2 * ABRE, cuad = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.62), lado = cuad(Math.sin(fi)), atras = cuad(Math.cos(fi)); // medio cuadrada
-        const ang = R.ang * Math.pow(u, 1.2) + Math.sin(t * 11 - u * 4 + fi * 2) * 0.2 * flamea * u;
+        const fi = (c / COL - 0.5) * 2 * abre, cuad = (v) => Math.sign(v) * Math.pow(Math.abs(v), cuadrado), lado = cuad(Math.sin(fi)), atras = cuad(Math.cos(fi)); // redonda en el cuello, medio cuadrada en la espalda
+        const ang = cuelga * Math.pow(k2, 0.7) + Math.sin(t * 11 - u * 4 + fi * 2) * 0.2 * flamea * k2;
         const baja = LARGO * u, x = CX + lado * radio, zBase = CZ - atras * fondo;
-        const y = CY - baja * Math.cos(ang), z = zBase - baja * Math.sin(ang) * (0.35 + 0.65 * atras);
+        const y = CY - baja * Math.cos(ang), z = zBase - baja * Math.sin(ang) * (0.35 + 0.65 * Math.max(0, atras));
         for (let capa = 0; capa < 2; capa++) {
           const g = capa ? -GROSOR : 0, k = idx(capa, f, c) * 3; // la capa de adentro queda un poquito mas cerca del cuerpo
           pos[k] = x - lado * g; pos[k + 1] = y; pos[k + 2] = z + atras * g;
@@ -3382,9 +3472,9 @@ const CAPA = (() => {
     const quiere = 0.12 + rapido * 0.95 + (J.planea ? 1.15 : 0) + (aire > 0.5 && J.vy < 0 ? 0.45 : 0);
     const paso=Math.min(real,.05);
     R.v += ((quiere - R.ang) * 60 - R.v * 8) * paso; R.ang = Math.max(0, Math.min(1.5, R.ang + R.v * paso));
-    armar(t, Math.min(1, rapido * 1.3 + (J.planea ? 1 : 0)));
+    prender(); armar(t, Math.min(1, rapido * 1.3 + (J.planea ? 1 : 0)));
   }
-  return { tick, malla, pintar };
+  return { tick, malla, pintar, prender };
 })();
 // ---------- el morral de mamá: cuelga cruzado, al costado, y se hamaca al andar ----------
 const MORRAL = (() => {
@@ -6009,14 +6099,19 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   /* retrato, corazones, energia y monedas */
   #vida { top: calc(var(--k) * 10px); left: calc(var(--k) * 40px); padding-left: calc(var(--k) * 70px); min-height: calc(var(--k) * 66px); }
   #vida::before { content: ""; position: absolute; left: 0; top: 0; width: calc(var(--k) * 64px); height: calc(var(--k) * 64px); background: url(hud/ret_santino.webp) center / contain no-repeat; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
-  #corazones { gap: calc(var(--k) * 1px); }
-  #corazones i { width: calc(var(--k) * 27px); height: calc(var(--k) * 25px); background: url(hud/cor_lleno.webp) center / contain no-repeat; filter: drop-shadow(0 1px 1px rgba(0,0,0,.4)); }
+  /* de a cuatro por fila: con cinco o más en una sola, el cartel del objetivo tapaba los últimos */
+  #corazones { gap: 0 calc(var(--k) * 1px); flex-wrap: wrap; width: calc(var(--k) * 108px); }
+  #corazones i { flex: none; width: calc(var(--k) * 26px); height: calc(var(--k) * 22px); background: url(hud/cor_lleno.webp) center / contain no-repeat; filter: drop-shadow(0 1px 1px rgba(0,0,0,.4)); }
   #corazones i.oro { background-image: url(hud/cor_oro.webp); }
   #corazones i.no { background-image: url(hud/cor_vacio.webp); opacity: .85; }
   #corazones i.medio { background-image: url(hud/cor_medio.webp); }
   #energia { position: relative; margin-top: calc(var(--k) * 3px); width: calc(var(--k) * 140px); height: calc(var(--k) * 24px); border: 0; border-radius: 0; box-shadow: none; overflow: visible; background: url(hud/barra_marco.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
   #energia i { position: absolute; left: 13%; top: 30%; height: 40%; max-width: 74%; border-radius: 99px; background: linear-gradient(#d8ff8a, #6cd23a 55%, #3e9e22); box-shadow: inset 0 1px 0 rgba(255,255,255,.6); }
   #energia i { width: calc(74% * var(--e, 1)) !important; }
+  /* la energía va última y se esconde cuando está llena: así no deja un hueco ni ocupa lugar porque sí */
+  #vida { display: flex; flex-direction: column; align-items: flex-start; }
+  #energia { order: 3; transition: opacity .4s; }
+  #energia.llena { opacity: 0; }
   #figuritas { margin-top: calc(var(--k) * 4px); gap: calc(var(--k) * 5px); background: none; border: solid transparent; border-width: calc(var(--k) * 6px) calc(var(--k) * 12px); border-image: url(hud/placa_madera.webp) 18 30 fill / calc(var(--k) * 6px) calc(var(--k) * 12px) stretch; border-radius: 0; padding: 0 calc(var(--k) * 4px); color: #fff6dc; text-shadow: 0 1px 0 #4a2a10; font-size: calc(var(--k) * 15px); }
   .mon { width: 1.15em; height: 1.15em; border: 0; border-radius: 0; background: url(hud/moneda.webp) center / contain no-repeat; vertical-align: -0.25em; }
   .estr { display: inline-block; width: 1.15em; height: 1.15em; background: url(hud/estrella.webp) center / contain no-repeat; vertical-align: -0.25em; }
@@ -6101,6 +6196,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   #dialogo.con-ret { padding-left: calc(var(--k) * 34px); }
   #dialogo.con-ret .ret { display: block; }
   #dialogo.con-ret b { left: calc(var(--k) * 30px); }
+  #objetivo > span:not(.fichero) { font-size: calc(1em * var(--largo, 1)); }
   #objetivo .obj-ic { display: inline-block; flex: none; width: calc(var(--k) * 24px); height: calc(var(--k) * 24px); margin: calc(var(--k) * -6px) 0; background: center / contain no-repeat; filter: drop-shadow(0 1px 1px rgba(0,0,0,.3)); }
   #b-pausa { right: calc(var(--k) * 172px); top: calc(var(--k) * 12px); width: calc(var(--k) * 44px); height: calc(var(--k) * 44px); background-image: url(hud/bt_pausa.webp); background-position: center; background-size: contain; background-repeat: no-repeat; }
   #pausa-pan { position: fixed; inset: 0; z-index: 8; display: none; place-items: center; background: rgba(20,30,60,.55); pointer-events: auto; font-family: "Trebuchet MS", sans-serif; color: #fff6dc; text-shadow: 0 1px 0 #3a1e08; }
@@ -6130,6 +6226,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   #p-objetos div { height: calc(var(--k) * 50px); }
   #p-ops div { background: url(hud/placa_madera.webp) center / 100% 100% no-repeat; padding: calc(var(--k) * 7px) calc(var(--k) * 18px); font-weight: bold; font-size: calc(var(--k) * 15px); cursor: pointer; }
   #p-ops div.apag { filter: grayscale(.7) brightness(.8); }
+  #p-ops div.sel { outline: calc(var(--k) * 3px) solid #ffd65a; outline-offset: calc(var(--k) * -1px); border-radius: calc(var(--k) * 12px); }
   #premio { position: fixed; left: 50%; top: 42%; z-index: 7; width: calc(var(--k) * 220px); height: calc(var(--k) * 220px); transform: translate(-50%, -50%) scale(0); transition: transform .45s cubic-bezier(.3,1.6,.5,1), opacity .5s; pointer-events: none; display: grid; place-items: center; }
   #premio.ver { transform: translate(-50%, -50%) scale(1); }
   #premio.chau { opacity: 0; }
@@ -6207,7 +6304,7 @@ const PAUSA = (() => {
     ["llaveGrande", "ob_llave", "La llave grande"]];
   const NOM = { musica: "Música", voz: "Voces", sonidos: "Sonidos" };
   const botones = [...document.querySelectorAll("#p-botones div")];
-  const est = { abierta: false, sel: 0, antes: [] };
+  const est = { abierta: false, sel: 0, antes: [], op: -1 }; // op: el ajuste elegido con teclas o control; -1 es la fila de botones
   const msg = (t) => { elMsg.textContent = t; voz(t, 1.1, 1); };
   function pintar() {
     document.getElementById("p-cuenta").innerHTML =
@@ -6216,16 +6313,26 @@ const PAUSA = (() => {
     for (const d of elOps.children) { if (d.dataset.dif) { d.textContent = `Juego: ${DIFS[dificultad()][1]}`; continue; } if (d.dataset.cal) { d.textContent = `Imagen: ${NOMBRE_CALIDAD[OP.calidad]}`; continue; } const k = d.dataset.op; d.textContent = `${NOM[k]}: ${OP[k] ? "sí" : "no"}`; d.classList.toggle("apag", !OP[k]); }
     const elAlb = document.getElementById("p-album");
     if (typeof MAS !== "undefined") elAlb.innerHTML = MAS.FIGUS.map(([k], i) => (P.figus || []).includes(k) ? `<div data-f="${i}" style="background-image:url(hud/ret_${k}.webp)"></div>` : `<div class="no" data-f="${i}">?</div>`).join("");
-    botones.forEach((b, i) => b.classList.toggle("sel", i === est.sel));
+    if (!elOps.classList.contains("ver")) est.op = -1;
+    botones.forEach((b, i) => b.classList.toggle("sel", i === est.sel)); [...elOps.children].forEach((d, i) => d.classList.toggle("sel", i === est.op));
   }
   function abrir() {
     soltarControles(); recordarLugar(true);
     tocarSon("ui_abrir");
-    est.abierta = true; est.sel = 0; elOps.classList.remove("ver"); document.getElementById("p-album").classList.remove("ver"); elObj.style.display = ""; pintar(); pan.classList.add("abierta");
+    est.abierta = true; est.sel = 0; est.op = -1; elOps.classList.remove("ver"); document.getElementById("p-album").classList.remove("ver"); elObj.style.display = ""; pintar(); pan.classList.add("abierta");
     const n = COSAS.filter(([k]) => P[k]).length;
     msg(n ? `Pausa. Ya juntaste ${n} ${n === 1 ? "cosa" : "cosas"}. Tocá una para ver qué es.` : "Pausa. Todavía no juntaste ningún objeto.");
   }
   function cerrar() { if (est.abierta) tocarSon("ui_cerrar"); est.abierta = false; pan.classList.remove("abierta"); callar(); if (typeof sinPulsos === "function") sinPulsos(); for (const k in pulso) pulso[k] = false; }
+  function ajustar(op) {
+    if (op.dataset.cal) { const orden = ["auto", 0, 1, 2]; elegirCalidad(orden[(orden.indexOf(OP.calidad) + 1) % 4]); pintar(); msg(`Imagen: ${NOMBRE_CALIDAD[OP.calidad]}`); return; }
+    if (op.dataset.dif) { OP.dif = (dificultad() + 1) % 3; OP.difElegida = true; guardarOP(); pintar(); msg(`Juego: ${DIFS[dificultad()][1]}`); return; }
+    const k = op.dataset.op; OP[k] = !OP[k]; guardarOP(); pintar(); msg(`${NOM[k]}: ${OP[k] ? "sí" : "no"}`);
+  }
+  // con teclas o control: al abrir Opciones se pasa a la fila de ajustes; arriba o B vuelven a los botones
+  function mover(d) { if (est.op >= 0) est.op = (est.op + d + elOps.children.length) % elOps.children.length; else est.sel = (est.sel + d + botones.length) % botones.length; pintar(); }
+  function fila(abajo) { if (elOps.classList.contains("ver")) { est.op = abajo ? Math.max(0, est.op) : -1; pintar(); } }
+  function aceptar() { if (est.op >= 0) { ajustar(elOps.children[est.op]); return; } const a = botones[est.sel].dataset.a; hacer(a); if (a === "opciones") fila(true); }
   function hacer(a) {
     if (a === "seguir") cerrar();
     else if (a === "ruta") RUTA.abrir();
@@ -6240,20 +6347,21 @@ const PAUSA = (() => {
     if (e.target.id === "p-x") { cerrar(); return; }
     const o = e.target.closest("#p-objetos div"), b = e.target.closest("#p-botones div"), op = e.target.closest("#p-ops div"), fg = e.target.closest("#p-album div");
     if (fg) { const f = MAS.FIGUS[+fg.dataset.f]; msg((P.figus || []).includes(f[0]) ? `La figurita de ${f[1]}.` : "Esta figurita todavía no la encontraste."); return; }
-    if (op && op.dataset.cal) { const orden = ["auto", 0, 1, 2]; elegirCalidad(orden[(orden.indexOf(OP.calidad) + 1) % 4]); pintar(); msg(`Imagen: ${NOMBRE_CALIDAD[OP.calidad]}`); return; }
-    if (op && op.dataset.dif) { OP.dif = (dificultad() + 1) % 3; guardarOP(); pintar(); msg(`Juego: ${DIFS[dificultad()][1]}`); return; }
+    est.op = -1; // con el dedo o el mouse no hace falta marcar cuál está elegido
+    if (op) { ajustar(op); return; }
     if (o) { const c = COSAS[+o.dataset.i]; msg(P[c[0]] ? c[2] : "Esto todavía no lo encontraste."); }
     else if (b) { est.sel = botones.indexOf(b); pintar(); hacer(b.dataset.a); }
-    else if (op) { const k = op.dataset.op; OP[k] = !OP[k]; guardarOP(); pintar(); msg(`${NOM[k]}: ${OP[k] ? "sí" : "no"}`); }
   });
   addEventListener("keydown", (e) => {
     if (!est.abierta) return;
-    if (e.code === "ArrowRight" || e.code === "KeyD") { est.sel = (est.sel + 1) % botones.length; pintar(); }
-    else if (e.code === "ArrowLeft" || e.code === "KeyA") { est.sel = (est.sel + botones.length - 1) % botones.length; pintar(); }
+    if (e.code === "ArrowRight" || e.code === "KeyD") mover(1);
+    else if (e.code === "ArrowLeft" || e.code === "KeyA") mover(-1);
+    else if (e.code === "ArrowDown" || e.code === "KeyS") fila(true);
+    else if (e.code === "ArrowUp" || e.code === "KeyW") fila(false);
     else if (e.code === "Enter" || e.code === "Space" || e.code === "KeyJ") {
       // La misma tecla no debe pulsar el primer botón del diálogo que se acaba de abrir.
       e.preventDefault();
-      if (!e.repeat) hacer(botones[est.sel].dataset.a);
+      if (!e.repeat) aceptar();
     }
   });
   function tick() {
@@ -6264,8 +6372,9 @@ const PAUSA = (() => {
     }
     // el Start del control abre y cierra la pausa (se lee aca, aparte del resto de los botones)
     const gp = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find((g) => g && g.connected);
-    const b = gp ? gp.buttons.map((x) => x.pressed) : [], r = (i) => b[i] && !est.antes[i];
+    const b = gp ? gp.buttons.map((x) => x.pressed) : [], antes = est.antes, r = (i) => b[i] && !antes[i]; // los de antes se apartan primero: r se usa más abajo
     est.antes = b;
+    if (gp && (est.abierta || FOTO.abierta || RUTA.abierta || TRAJES.abierta)) mando.antes = b; // el botón que cierra una pantalla no tiene que hacer saltar ni rodar a Santino
     if (FOTO.abierta) { FOTO.mando(r); return; }
     if (RUTA.abierta) { RUTA.mandoRuta(r); return; }
     if (TRAJES.abierta) { TRAJES.mando(r); return; }
@@ -6277,10 +6386,12 @@ const PAUSA = (() => {
     }
     if (!est.abierta || !gp) return;
     // con el control: B cierra, la cruz elige, A aprieta
-    if (r(1)) cerrar();
-    else if (r(15)) { est.sel = (est.sel + 1) % botones.length; pintar(); }
-    else if (r(14)) { est.sel = (est.sel + botones.length - 1) % botones.length; pintar(); }
-    else if (r(0)) hacer(botones[est.sel].dataset.a);
+    if (r(1)) { if (est.op >= 0) hacer("opciones"), pintar(); else cerrar(); }
+    else if (r(15)) mover(1);
+    else if (r(14)) mover(-1);
+    else if (r(13)) fila(true);
+    else if (r(12)) fila(false);
+    else if (r(0)) aceptar();
   }
   return { tick, abrir, cerrar, get abierta() { return est.abierta; } };
 })();
@@ -6697,7 +6808,7 @@ async function hablarVecino(v) {
   }
 }
 // borrones de las afueras del pueblo
-[[-150, -20, 1.0, "comun"], [-160, -75, 0.9, "tinta"], [-200, -110, 1.0, "saltarin"], [-265, -95, 1.0, "coraza"], [-280, -20, 1.6, "grande"],
+[[-172, -20, 1.0, "comun"], [-160, -75, 0.9, "tinta"], [-200, -110, 1.0, "saltarin"], [-265, -95, 1.0, "coraza"], [-280, -20, 1.6, "grande"],
  [-240, 20, 0.9, "tinta"], [-185, 15, 1.0, "saltarin"]].forEach(([x, z, s, clase]) => { borron(x, z, s); prepararBorron(borrones[borrones.length - 1], clase); });
 
 // El muelle, la isla y el agua se construyen en 19f-laguna.
@@ -6744,22 +6855,35 @@ const PART = (() => {
   gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.45, "rgba(255,255,255,.85)"); gr.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
   const tex = new THREE.CanvasTexture(c), geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   const mat = new THREE.PointsMaterial({ map: tex, size: 0.28, transparent: true, opacity: 0, depthWrite: false, fog: false });
+  // cerca del borde de la nube se apagan: al caminar aparecen y desaparecen de a poco
+  const bajo = { value: 0 }, alto = { value: 18 };
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.bajo = bajo; s.uniforms.alto = alto;
+    s.vertexShader = "uniform float bajo, alto; varying float vBorde;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n  vBorde = smoothstep(25.0, 19.0, max(abs(position.x), abs(position.z))) * smoothstep(bajo, bajo + 0.8, position.y) * smoothstep(alto, alto - 1.2, position.y);");
+    s.fragmentShader = "varying float vBorde;\n" + s.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n  diffuseColor.a *= vBorde;");
+  };
   const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = 3; scene.add(pts);
   const COL = { nieve: 0xffffff, luciernagas: 0xfff27a, burbujas: 0xd8f4ff, petalos: 0xffb3d6 };
+  const dentro = (v, a, b) => { const l = b - a; return a + ((((v - a) % l) + l) % l); };
+  let ax = null, ay = 0, az2 = 0; // dónde estaba Santino
   return { pts, mat, pos, fase, N, modo: "", tick(modo, w, dt, t) {
     mat.opacity += ((modo ? w * 0.9 : 0) - mat.opacity) * Math.min(1, dt * 3);
-    pts.visible = mat.opacity > 0.02; if (!pts.visible) return;
+    pts.visible = mat.opacity > 0.02; if (!pts.visible) { ax = null; return; }
     if (modo && modo !== this.modo) { this.modo = modo; mat.color.set(COL[modo]); mat.size = modo === "luciernagas" ? 0.3 : modo === "burbujas" ? 0.34 : modo === "petalos" ? 0.24 : 0.22; mat.blending = modo === "luciernagas" ? THREE.AdditiveBlending : THREE.NormalBlending; mat.needsUpdate = true; }
     const m = this.modo;
-    pts.position.set(Math.round(J.x), suelo(J.x, J.z) - 2, Math.round(J.z));
+    // La nube viaja con Santino, pero cada lucecita se queda en su lugar del mundo: se le descuenta lo que él caminó.
+    // La altura sigue al piso de a poco, para que un escalón no las haga saltar a todas.
+    const piso = suelo(J.x, J.z) - 2, lejos = ax === null || Math.hypot(J.x - ax, J.z - az2) > 20; if (lejos) { ax = J.x; az2 = J.z; ay = piso; }
+    const y2 = ay + (piso - ay) * (1 - Math.exp(-2.5 * dt)), mx = J.x - ax, my = y2 - ay, mz = J.z - az2; ax = J.x; ay = y2; az2 = J.z;
+    pts.position.set(J.x, ay, J.z);
+    const y0 = m === "luciernagas" ? 1 : 0, y1 = m === "luciernagas" ? 7 : 18; bajo.value = y0; alto.value = y1;
     for (let i = 0; i < N; i++) {
       const k = i * 3, f = fase[i];
       if (m === "nieve") { pos[k + 1] -= dt * (1.1 + (f % 1)); pos[k] += Math.sin(t + f) * dt * 0.5; }
-      else if (m === "luciernagas") { pos[k] += Math.sin(t * 0.7 + f) * dt * 0.6; pos[k + 1] += Math.cos(t * 0.9 + f * 2) * dt * 0.4; pos[k + 2] += Math.cos(t * 0.6 + f) * dt * 0.6; if (pos[k + 1] > 7) pos[k + 1] = 1; }
+      else if (m === "luciernagas") { pos[k] += Math.sin(t * 0.7 + f) * dt * 0.6; pos[k + 1] += Math.cos(t * 0.9 + f * 2) * dt * 0.4; pos[k + 2] += Math.cos(t * 0.6 + f) * dt * 0.6; }
       else if (m === "burbujas") { pos[k + 1] += dt * (0.5 + (f % 1) * 0.5); pos[k] += Math.sin(t * 2 + f) * dt * 0.3; }
       else { pos[k + 1] -= dt * 0.6; pos[k] += dt * (0.8 + Math.sin(t + f) * 0.6); pos[k + 2] += Math.cos(t * 0.8 + f) * dt * 0.4; }
-      if (pos[k + 1] < 0) pos[k + 1] += 18; if (pos[k + 1] > 18) pos[k + 1] -= 18;
-      if (pos[k] > 25) pos[k] -= 50; if (pos[k] < -25) pos[k] += 50; if (pos[k + 2] > 25) pos[k + 2] -= 50; if (pos[k + 2] < -25) pos[k + 2] += 50;
+      pos[k] = dentro(pos[k] - mx, -25, 25); pos[k + 1] = dentro(pos[k + 1] - my, y0, y1); pos[k + 2] = dentro(pos[k + 2] - mz, -25, 25);
     }
     pts.geometry.attributes.position.needsUpdate = true;
   } };
@@ -7046,8 +7170,7 @@ halo.position.set(o.x,suelo(o.x,o.z)+.074,o.z);
     const noche=AMBIENTES.find(a=>a.id==="bosque")?.w||0;
     color.emissive.setRGB(.014+.029*noche,.007+.018*noche,.009+.02*noche);
     for(const {o,halo} of coronas){
-      halo.visible=o.m.visible||P.vocales.includes(o.l);
-      halo.material.color.set(o.m.visible?o.col:0xffdf76);
+      halo.visible=o.m.visible;
       if(o.m.visible && (PASEO||cine.activa))o.m.rotation.y=Math.atan2(x-o.x,z-o.z);
     }
     brillos.count=0;
@@ -7076,7 +7199,7 @@ halo.position.set(o.x,suelo(o.x,o.z)+.074,o.z);
     bip([523,587,659,784,880][i],.22,"sine",.072,.25);
     if(P.vocales.length===5)sonido.fiesta();
   }
-  return {tick,festejar};
+  return {tick,festejar,coronas};
 })();
 // Las coordenadas de la baranda, el piso y la guía comparten el mismo eje.
 const MONTES=await (async()=>{
@@ -7087,6 +7210,11 @@ const MONTES=await (async()=>{
   const radio=(x,z)=>Math.hypot(x-142,z+192);
   function borde(x,z){
     const r=radio(x,z),s=avance(x,z);
+    // Al pie de la montaña la roca sobresale del borde de arriba: abajo se frena contra ella en vez de meterse adentro.
+    if(r<27.3&&!enPaso(x,z)&&hT(x,z)>-6.9&&suelo(J.x,J.z)+J.alto<COTA-1.2){
+      const X=142+(x-142)*27.3/r,Z=-192+(z+192)*27.3/r;
+      if(hT(X,Z)>-6.9)return [X,Z];
+    }
     if(enPaso(J.x,J.z)&&s>.1&&r>23.1){
       const u=lateral(x,z),sobran=u-Math.max(-1.31,Math.min(1.31,u));
       return [x-dz*sobran,z+dx*sobran];
@@ -10537,6 +10665,8 @@ function lugarEstable(x,z) {
   if(typeof MESETA!=="undefined" && P.lapiz && Math.hypot(x-MESETA[0],z-MESETA[1])<22 &&
      !(P.numRobados&&!P.jefeMontana&&Math.hypot(x-141,z+199)<13))
     return !colisiones.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+.38);
+  // Antes se llegaba al pueblo a pie sin haber terminado el capítulo 4: esas partidas siguen desde el lugar que les toca.
+  if (!P.campana && hBase(x,z)<-6.9 && TIERRAS.some(t=>t.id==="pueblo"&&Math.hypot(x-t.c[0],z-t.c[1])<t.r+5)) return false;
   if (!Number.isFinite(x) || !Number.isFinite(z) || Math.hypot(x,z)>410 ||
       hT(x,z)<-6.1 || aguaEn(x,z) || pisoEn(x,z)>-90 || puenteEn(x,z)>-90 || enPuente(x,z)) return false;
   return !colisiones.some(c => (x-c.x)**2 + (z-c.z)**2 < (c.r+0.37)**2);
@@ -10651,6 +10781,7 @@ const RUTA = (() => {
     #hud.conmapa #ir-ruta img { display:none; }
     #hud.conmapa #ir-ruta span { min-width:calc(var(--k)*92px); }
     #hud.conmapa #mapa-aro {pointer-events:auto;cursor:pointer}
+    #ir-ruta { transition:opacity .5s; } #ir-ruta.guardado { opacity:0; pointer-events:none; }
     body.cine #ir-ruta {display:none}
     #pagina {position:fixed;z-index:8;pointer-events:none;left:50%;top:10%;transform:translateX(-50%);text-align:center;color:white;text-shadow:0 3px 5px #291327; width:max-content;max-width:85%;transition:opacity .4s;}
     #pagina b {font-size:clamp(11px,1.6vw,18px);text-transform:uppercase;letter-spacing:.17em;display:inline-block;background:#382530eb;border-radius:22px;color:#ffdb83;padding:.22em 1.1em;border:1px solid #ffcc70;}
@@ -10768,6 +10899,8 @@ const RUTA = (() => {
     const i=actual();
     boton.hidden=!jugando||enCueva||pausa||cine.activa||dlg.abierto||tienda.abierta||!!KER.juego||!!JEFE.activo||DUN.dentro||!!batalla;
     if(boton.hidden) return;
+    // el cartelito del capítulo se ve unos segundos cuando cambia y después deja lugar; en Pausa siempre está Capítulos
+    const ahora=performance.now(); if(tick.id!==i){tick.id=i;tick.hasta=ahora+8000;} boton.classList.toggle("guardado",ahora>tick.hasta);
     hud.classList.toggle("conmapa",!!P.mapa);
     if(anterior!==i || boton.dataset.fin!==String(P.final)) {
       boton.querySelector("img").src=foto(i);
@@ -10813,7 +10946,7 @@ const MENU = (() => {
   let ahora = "principal", sel = 0;
   document.getElementById("m-continuar").disabled = !P.intro;
   if (P.intro) { const b = document.getElementById("m-jugar"); b.className = "tabla"; b.innerHTML = "NUEVA<small>DESDE EL PRINCIPIO</small>"; b.dataset.voz = "Empezar una aventura nueva"; }
-  const botones = () => [...document.getElementById(pantallas[ahora]).querySelectorAll(".tabla")].filter((b) => !b.disabled);
+  const botones = () => [...document.getElementById(pantallas[ahora]).querySelectorAll(".tabla")].filter((b) => !b.disabled && !b.hidden);
   const despertar = () => { if (!audio) try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} despertarAudio(); };
   function pintarOpciones() {
     for (const b of document.querySelectorAll("[data-op]")) {
@@ -10822,8 +10955,10 @@ const MENU = (() => {
       b.dataset.voz = `${NOMBRES[k][1]}: ${si ? "sí" : "no"}`;
     }
     for (const b of document.querySelectorAll("button[data-cal]")) { const n = NOMBRE_CALIDAD[OP.calidad]; b.innerHTML = `IMAGEN: ${OP.calidad === "auto" ? "AUTO" : n.toUpperCase()}<small>${{ auto: "SE ACOMODA SOLA", 0: "LA MÁS LINDA", 1: "EQUILIBRADA", 2: "LA MÁS RÁPIDA" }[OP.calidad]}</small>`; b.dataset.voz = `Imagen: ${n}`; }
+    { const b = document.querySelector("[data-sinred]"), [a, c] = SINRED.cartel(); b.hidden = !SINRED.puede; b.innerHTML = `${a}<small>${c}</small>`; }
     for (const b of document.querySelectorAll("button[data-dif]")) { const d = DIFS[dificultad()]; b.innerHTML = `JUEGO: ${d[0]}<small>${["MÁS CORAZONES Y AYUDA", "COMO SIEMPRE", "PARA LOS MÁS GRANDES"][dificultad()]}</small>`; b.dataset.voz = `Juego: ${d[1]}`; }
   }
+  SINRED.alCambiar(() => { if (ahora === "opciones" && !iniciado) pintarOpciones(); });
   function marcar(i, decirlo = true) {
     const bs = botones(); if (!bs.length) return;
     sel = (i + bs.length) % bs.length;
@@ -10859,7 +10994,8 @@ const MENU = (() => {
     if (b.href) { location.href = b.href; return; }
     const acc = b.dataset.accion;
     if (b.dataset.cal) { const orden = ["auto", 0, 1, 2]; elegirCalidad(orden[(orden.indexOf(OP.calidad) + 1) % 4]); pintarOpciones(); marcar(sel, false); voz(b.dataset.voz); return; }
-    if (b.dataset.dif) { OP.dif = (dificultad() + 1) % 3; guardarOP(); pintarOpciones(); marcar(sel, false); voz(b.dataset.voz); return; }
+    if ("sinred" in b.dataset) { if (SINRED.est.fase !== "listo") SINRED.guardar(); return; }
+    if (b.dataset.dif) { OP.dif = (dificultad() + 1) % 3; OP.difElegida = true; guardarOP(); pintarOpciones(); marcar(sel, false); voz(b.dataset.voz); return; }
     if (b.dataset.op) { OP[b.dataset.op] = !OP[b.dataset.op]; guardarOP(); pintarOpciones(); marcar(sel, false); voz(b.dataset.voz); return; }
     if (acc === "continuar") { voz("¡A jugar!"); arrancar(); }
     else if (acc === "jugar") {
@@ -10924,7 +11060,7 @@ try {
     for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, MENU.despertar, { once: true });
   }
 } catch (e) {}
-if (!iniciado) VIDEO.portada();
+// la tapa se abre antes, en 07a-tapa.js
 
 addEventListener("resize", () => {
   renderer.setSize(innerWidth, innerHeight);
@@ -11052,7 +11188,7 @@ function actualizar(dt, t) {
   if(LAGUNA.saltando)LAGUNA.volar(libre?dt:0);
   if(DUN.subida)DUN.moverSalto(libre?dt:0);
   // energia
-  if (J.corre) { J.energia -= (P.zapas ? 0.07 : 0.11) * dt; if (J.energia <= 0) { J.energia = 0; J.cansado = true; } }
+  if (J.corre && dificultad() !== 0) { J.energia -= (P.zapas ? 0.07 : 0.11) * dt; if (J.energia <= 0) { J.energia = 0; J.cansado = true; } }
   else { J.energia = Math.min(1, J.energia + 0.3 * dt); if (J.energia > 0.35) J.cansado = false; }
   // boton rojo: hablar, comprar o dar un espadazo
   if (pulso.ataque && libre && !enCueva) {
@@ -11197,7 +11333,7 @@ function actualizar(dt, t) {
     if (s.tomada > 0) {
       s.tomada = Math.min(1, s.tomada + dt * 2.2);
       s.m.position.y = s.y + s.tomada * 1.6; s.m.rotation.y += dt * 18; s.m.scale.setScalar(1 - s.tomada);
-      if (s.tomada === 1) { s.m.visible = false; s.vuelve = 16 + Math.random() * 22; }
+      if (s.tomada === 1) { s.m.visible = false; s.vuelve = 120 + Math.random() * 80; /* se venden a 5 monedas: si caen seguido, el kiosco se vacía en un rato */ }
       continue;
     }
     s.m.rotation.y = t * 1.6; s.m.position.y = s.y + Math.sin(t * 2 + s.x) * 0.1;
@@ -11357,6 +11493,7 @@ function actualizar(dt, t) {
 
   // --- interfaz ---
   elEnergia.style.setProperty("--e", J.energia.toFixed(3));
+  elEnergia.parentElement.classList.toggle("llena", J.energia > 0.985);
   elEnergia.style.filter = J.cansado ? "hue-rotate(-70deg)" : "";
   if (P.mapa && !enCueva && t >= (pintarMapa.proximo || 0)) {
     pintarMapa.proximo = t + 1/18;
@@ -15838,7 +15975,8 @@ const COMPACTAR = { hechas: 0, mb: 0, async todo() {
   }
 } };
 if(PRUEBA)window.__juego.companeros = NENES.filter(n=>typeof MODELO_DE[n.userData.nombre]==="string");
-if(PRUEBA)window.__juego.bosqueTest={alturas:{suelo,hT,CAMINITOS},
+if(PRUEBA)window.__juego.pintarVidas=pintarVidas;
+if(PRUEBA)window.__juego.bosqueTest={alturas:{suelo,hT,CAMINITOS},PART,coronas:BOSQUE?.coronas,
   CORRER,palanca,flor,flores,imagenFirme,COMPACTAR,FIRMES,KAYKIT,acciones,tirar,HABLA,cargarVoz,despertarAudio,PANTALLA,LAGUNA,PUEBLO,CASAS,MESAS,SENDEROS,AVION,TRAJES,COSAS,KIOSCO,ARTICULOS,tienda,elegirTienda,elegirEstante,comprar,abrirTienda,cerrarTienda,listaTienda,CAPA,santino,LETRAS,MORRAL,VIDEO,GALERIA,hablarVecino,RECREO,MONTES,PASARELA,omitir:LLEGADA.omitir,lugarEstable,completarDiez,
   siguiente:sigLinea, aplicar:aplicarActos,puente:PUENTE,
   camino(){
@@ -15858,6 +15996,7 @@ if(PRUEBA)window.__juego.bosqueTest={alturas:{suelo,hT,CAMINITOS},
 if (PRUEBA || PASEO || VISITA) await PORLUGAR.todo();
 { const c = document.getElementById("carga"); if (c) { c.classList.add("sale"); setTimeout(() => c.remove(), 700); } }
 PORLUGAR.preparado = new Promise((r) => setTimeout(() => LUZ.preparar().then(r), 60));
+PORLUGAR.preparado.then(() => setTimeout(SINRED.arrancar, 1500));
 if (CELU) PORLUGAR.preparado.then(() => setTimeout(() => COMPACTAR.todo(), 900));
 if (PRUEBA) import("./prueba.js?" + Date.now()).catch((e) => console.error("prueba", e));
 // Recorrido de cámara para ver la aldea sin leer o modificar una partida.

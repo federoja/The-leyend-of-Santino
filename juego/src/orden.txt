@@ -10,8 +10,10 @@
 04-zonas-base.js
 05-pagina-y-estilos.js
 06-sonido-dialogos.js
+06a-sin-red.js
 06b-videos.js
-07-estado.js
+07-estado.js
+07a-tapa.js
 07b-zonas.js
 08-personajes.js
 08b-kaykit.js
