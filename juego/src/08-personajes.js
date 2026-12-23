@@ -3,6 +3,14 @@ import {cargarInsignias, vestir, reposoNatural, duracionSaludo, adaptarSaludo, r
 const retratosVivos = new Map();
 const MODELOS = "../vista-previa/modelos/";
 const loader = new GLTFLoader();
+// En el celu las imágenes de los modelos se dejan como vienen, comprimidas, en vez de pasarlas a ImageBitmap
+// (que vive en la memoria de video y se pierde: ver imagenFirme). Tampoco hay que volver a comprimirlas.
+loader.register((parser) => {
+  if (CELU && parser.textureLoader.isImageBitmapLoader) {
+    const t = new THREE.TextureLoader(parser.options.manager); t.setCrossOrigin(parser.options.crossOrigin); parser.textureLoader = t;
+  }
+  return { name: "SANTINO_FOTOS" };
+});
 loader.setMeshoptDecoder(MeshoptDecoder);
 // celulares con poca memoria (iPhone 11 y anteriores, o ?liviano=1): texturas a 1024 en vez de 2048
 // (las copias _m las arma herramientas/achicar_texturas.py) y calidad baja de arranque
@@ -30,7 +38,9 @@ function achicarTex(t, max = 512) {
 // Las imágenes de los modelos llegan como ImageBitmap, que vive en la memoria de video: si el teléfono la vacía,
 // se pierden y al volver a subirlas quedan negras (le pasaba a Santino en el iPhone 11). Se guardan como una foto
 // comprimida, que se puede volver a dibujar siempre y ocupa mucho menos.
-const FIRMES = { hechas: new WeakSet(), van: 0, fallas: 0 };
+// Comprimir lleva su tiempo: lo que llega durante la primera carga espera a que se vea el menú (COMPACTAR, en 28).
+const FIRMES = { hechas: new WeakSet(), van: 0, fallas: 0, espera: [] };
+const firmar = (t, alfa) => FIRMES.espera ? FIRMES.espera.push([t, alfa]) : imagenFirme(t, alfa);
 function imagenFirme(t, alfa) {
   const fuente = t.source, im = fuente.data;
   if (!im || !im.width || im.width * im.height < 128 * 128 || im instanceof HTMLImageElement || FIRMES.hechas.has(fuente)) return;
@@ -62,7 +72,7 @@ function imagenFirme(t, alfa) {
       if (LIVIANO) achicarTex(m[k], limite);
       else if (url.startsWith(MODELOS + "asset%20kaykit/")) achicarTex(m[k], 512); // son muestras de colores lisos
       else if (CELU) achicarTex(m[k], 1024);
-      if (CELU) imagenFirme(m[k], m.transparent || m.alphaTest > 0);
+      if (CELU) firmar(m[k], m.transparent || m.alphaTest > 0);
       if (m[k].isTexture && url.includes("?v=atlas2")) m[k].anisotropy = Math.max(1, detalle);
     } });
     return g;
@@ -71,7 +81,7 @@ function imagenFirme(t, alfa) {
 loader.adelantar(`${MODELOS}santino_quieto.glb`);
 for (const n of ["bosque_a_j", "bosque_b_j"]) loader.adelantar(archivo(n));
 loader.adelantar("aldea.glb");
-for (const p of ["CombatMelee", "MovementAdvanced", "MovementBasic", "General", "Simulation", "UAL"]) fuenteKay(loader, p).catch(() => {});
+for (const p of ["Simulation", "UAL"]) fuenteKay(loader, p).catch(() => {}); // los de KayKit vienen todos en acciones.glb
 const piezasElenco = cargarInsignias(loader);
 const gradSuave = new THREE.DataTexture(new Uint8Array([150, 215, 255]), 3, 1, THREE.RedFormat);
 gradSuave.minFilter = gradSuave.magFilter = THREE.NearestFilter; gradSuave.needsUpdate = true;
@@ -221,7 +231,7 @@ const KAYKIT = [
   ["golpe3", "CombatMelee", "Melee_1H_Attack_Jump_Chop", 1], ["giro", "CombatMelee", "Melee_2H_Attack_Spin", 1],
   ["cargar", "CombatMelee", "Melee_Blocking", 0], ["rodar", "MovementAdvanced", "Dodge_Forward", 1],
   ["saltar", "MovementBasic", "Jump_Idle", 0], ["dolor", "General", "Hit_A", 1],
-  ["festejo", "Simulation", "Cheering", 1], ["saludo", "Simulation", "Waving", 1], ["agarrar", "General", "PickUp", 1],
+  ["festejo", "Simulation", "Cheering", 1], ["saludo", "Simulation", "Waving", 1],
   ["salita", "Simulation", "Sit_Chair_Idle", 0],
   ["acostado", "Simulation", "Lie_Idle", 0, 1], ["levantarse", "Simulation", "Lie_StandUp", 1, 1],
   // de la Universal Animation Library (Quaternius)
@@ -476,6 +486,7 @@ function ropa(k, mapa, pelo, remera) {
     });
     x.putImageData(D, 0, 0);
     const t = new THREE.CanvasTexture(x.canvas); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = mapa.wrapS; t.wrapT = mapa.wrapT; t.anisotropy = mapa.anisotropy;
+    y.canvas.width = 0; if (CELU) firmar(t, false);
     return new THREE.MeshToonMaterial({ map: t, gradientMap: gradSuave });
   })());
 }

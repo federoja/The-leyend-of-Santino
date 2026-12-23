@@ -26,9 +26,12 @@ const KER = (() => {
     body.cine #k-hud { visibility: hidden; }
     body.minijuego #objetivo, body.minijuego #mapa, body.minijuego #mapa-aro, body.minijuego #b-ayuda { visibility: hidden !important; }
     body.minijuego #mensaje { top: calc(var(--k) * 13px) !important; } body.minijuego #k-hud { top: calc(var(--k) * 62px); }
-    #k-salir { display: none; position: absolute; right: calc(var(--k) * 46px); top: calc(var(--k) * 12px); min-width: calc(var(--k) * 92px); height: calc(var(--k) * 44px); align-items: center; justify-content: center; border-radius: calc(var(--k) * 22px); background: #ae3f39 !important; border: 2px solid #ffcf6a; color: #fff7da; font: bold calc(var(--k) * 17px) "Trebuchet MS", sans-serif; }
+    #k-salir { display: none; position: absolute; right: calc(var(--k) * 46px); top: calc(var(--k) * 12px); width: calc(var(--k) * 58px); height: calc(var(--k) * 58px); align-items: flex-end; justify-content: flex-end; background: url(hud/bt_volver.webp) center / contain no-repeat !important; border: 0; font: bold calc(var(--k) * 14px) "Trebuchet MS", sans-serif; }
+    #k-salir:active { transform: scale(.9); }
+    #b-timbre { position: fixed; left: 50%; bottom: 9%; width: calc(var(--k, 1) * 116px); height: calc(var(--k, 1) * 116px); margin-left: calc(var(--k, 1) * -58px); padding: 0; border: 0; background: url(hud/bt_campana.webp) center / contain no-repeat; z-index: 150; pointer-events: auto; touch-action: manipulation; animation: timbre 1.1s ease-in-out infinite; }
+    @keyframes timbre { 0%, 45%, 100% { transform: none; } 8%, 24% { transform: scale(1.09) rotate(-7deg); } 16%, 32% { transform: scale(1.09) rotate(7deg); } }
     body.minijuego #k-salir { display: flex; } body.cine #k-salir { display: none; }
-    body.compu #k-salir::after { content: "X"; margin-left: .5em; padding: 0 .35em; border-radius: .3em; background: #fff6dc; color: #4a2a10; }
+    body.compu #k-salir::after { content: "X"; padding: 0 .35em; border-radius: .3em; background: #fff6dc; color: #4a2a10; }
     /* en cada juego quedan solo los controles que se usan */
     body[data-ker]:not([data-ker=mancha], [data-ker=escondida]) :is(#b-escudo, #b-correr), body[data-ker]:not([data-ker=escondida]) #perras { display: none !important; }
     body[data-ker=escondida] #perras div:first-child { display: none !important; }
@@ -42,7 +45,7 @@ const KER = (() => {
     #ojos.ver { opacity: .97; }
     #ojos span { font-size: calc(var(--k) * 54px); margin-bottom: 8%; }
   </style>`);
-  document.getElementById("hud").insertAdjacentHTML("beforeend", `<div id="k-hud"><div class="t"></div><div class="barra"><div class="zona"></div><div class="marca"></div></div></div><div class="btn" id="k-salir">✕ Salir</div>`);
+  document.getElementById("hud").insertAdjacentHTML("beforeend", `<div id="k-hud"><div class="t"></div><div class="barra"><div class="zona"></div><div class="marca"></div></div></div><div class="btn" id="k-salir" role="button" aria-label="Salir del juego"></div>`);
   document.body.insertAdjacentHTML("beforeend", `<div id="k-grande"></div><div id="ojos"><span>🙈</span></div>`);
   const elOjos = document.getElementById("ojos");
   const elK = document.getElementById("k-hud"), elT = elK.querySelector(".t"), elBarra = elK.querySelector(".barra"), elZona = elK.querySelector(".zona"), elMarca = elK.querySelector(".marca"), elGrande = document.getElementById("k-grande");

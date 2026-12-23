@@ -213,6 +213,8 @@ const PUEBLO=await (async()=>{
   plano.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
   plano.hidden=true;elMapa.prepend(plano);
   const ctx=plano.getContext("2d");
+  // copia chica para el plano: la textura grande se comprime después de cargar (COMPACTAR, en 28)
+  const calle=document.createElement("canvas");calle.width=calle.height=288;calle.getContext("2d").drawImage(c,0,0,288,288);
   let ultimo="";
   function minimapa(dst){
     const cerca=!enCueva&&Math.hypot(J.x-cx,J.z-cz)<49;
@@ -225,7 +227,7 @@ const PUEBLO=await (async()=>{
     ultimo=clave;
     ctx.setTransform(1,0,0,1,144-px,144-pz);
     ctx.clearRect(px-144,pz-144,288,288);
-    ctx.drawImage(c,-144,-144,288,288);
+    ctx.drawImage(calle,-144,-144);
     ctx.fillStyle="#ae5946";
     for(const [x,z] of casas)ctx.fillRect(x*3-11,z*3-8,22,16);
     ctx.fillStyle="#933e39";ctx.fillRect(-40,91,62,23);

@@ -22,7 +22,7 @@ const HUESOS = (() => {
   const postura=["Head","Spine01","Spine02","L_Forearm","R_Forearm","L_Upperarm","R_Upperarm","L_Thigh","R_Thigh","L_Calf","R_Calf","L_Foot","R_Foot"]
     .map(k=>de(santino)[k]).filter(Boolean).map(h=>[h,new THREE.Quaternion()]);
   let baseY=0,aplicada=false;
-  S.contacto=0;S.impacto=0;S.torsion=0;
+  S.contacto=0;S.impacto=0;S.torsion=0;S.quieto=1;
   const posesFamilia=[];
   let escucha=0,asiente=0;
   function restaurar(){
@@ -92,6 +92,15 @@ const HUESOS = (() => {
     girar(santino,h.L_Foot,1,0,0,.25*sube);girar(santino,h.R_Foot,1,0,0,.4*sube+.4*planea);
     girar(santino,h.L_Upperarm,0,0,1,.1*sube);girar(santino,h.R_Upperarm,0,0,1,-.1*sube);
     girar(santino,h.Spine02,1,0,0,-.1*sube+.1*baja);
+  }
+  // Juntar algo: la mano izquierda (la de la espada no) baja a buscarlo y lo lleva al morral. Va encima de lo
+  // que esté haciendo: corriendo es apenas un manotazo, parado se agacha. Nunca frena a Santino.
+  function juntar(h,k,quieto){
+    const s=THREE.MathUtils.smoothstep, baja=s(k,0,.32)*(1-s(k,.42,.85)), guarda=s(k,.38,.62)*(1-s(k,.72,1)), f=.45+.55*quieto;
+    if(quieto>.05)amortiguar(h,1.5*baja*quieto);
+    girar(santino,h.Spine01,1,0,0,.34*baja*f);girar(santino,h.Spine02,1,0,0,.36*baja*f);girar(santino,h.Spine02,0,1,0,-.22*baja+.2*guarda);
+    girar(santino,h.Head,1,0,0,-.2*baja*f);
+    girar(santino,h.L_Upperarm,1,0,0,-.95*baja-.35*guarda);girar(santino,h.L_Forearm,1,0,0,-.25*baja-1.35*guarda);
   }
   const ejeEsp = new THREE.Vector3(1, 0, 0), qEsp = new THREE.Quaternion();
   // Los chicos: elige la animacion segun lo que estan haciendo y suma los giros que pide el juego (cabeza, brazos al dibujar o levantar la mano)
@@ -212,6 +221,10 @@ const HUESOS = (() => {
         girar(santino, h.L_Upperarm, 0, 0, 1, 1.1 * a); girar(santino, h.R_Upperarm, 0, 0, 1, -0.25 * a);
         girar(santino, h.Spine02, 1, 0, 0, -0.12 * a);
       }
+      if(J.junta>0){
+        J.junta=Math.max(0,J.junta-dt);S.quieto+=((mov<.4?1:0)-S.quieto)*k(12);
+        if(a<.2&&J.ataque<=0&&J.giro<=0&&J.rueda<=0&&!J.planea&&gestoT<=0)juntar(h,1-J.junta/.55,S.quieto);
+      }else S.quieto=mov<.4?1:0;
       // la espada se bambolea un poco al arrancar, frenar y girar (resorte), salvo cuando pega
       const acel = dt > 0 ? (mov - S.vel) / dt : 0; S.vel = mov;
       const empuje = J.ataque > 0 || J.giro > 0 ? 0 : Math.max(-0.5, Math.min(0.5, -acel * 0.012 + giro * 0.02));
@@ -570,9 +583,25 @@ function aparte() {
   }
 }
 if (OP.calidad === 0 || OP.calidad === 1 || OP.calidad === 2) ponerCalidad(OP.calidad); else { OP.calidad = "auto"; if (LIVIANO) ponerCalidad(2); }
+// En el celu, los dibujos hechos con código (calles, murales, carteles, maderas) quedaban enteros en la memoria
+// además de su copia en la placa de video. Con el menú ya en pantalla se guardan comprimidos, de a uno.
+// Los que se siguen pintando llevan userData.viva.
+const COMPACTAR = { hechas: 0, mb: 0, async todo() {
+  const vistas = new Map(), espera = FIRMES.espera || []; FIRMES.espera = null;
+  for (const [t, alfa] of espera) if (t.source.data?.width) vistas.set(t.source, { t, alfa, mb: t.source.data.width * t.source.data.height * 4e-6 });
+  scene.traverse((o) => { for (const m of [].concat(o.material || [])) for (const k of ["map", "emissiveMap", "alphaMap"]) {
+    const t = m[k], c = t?.source?.data;
+    if (!(c instanceof HTMLCanvasElement) || t.userData.viva || c.width * c.height < 128 * 128) continue;
+    vistas.set(t.source, { t, alfa: vistas.get(t.source)?.alfa || m.transparent || m.alphaTest > 0 || k === "alphaMap", mb: c.width * c.height * 4e-6 });
+  } });
+  for (const { t, alfa, mb } of [...vistas.values()].sort((a, b) => b.mb - a.mb)) {
+    imagenFirme(t, alfa); this.hechas++; this.mb += mb;
+    for (let i = 0; i < 40 && FIRMES.van; i++) await new Promise((r) => setTimeout(r, 25));
+  }
+} };
 if(PRUEBA)window.__juego.companeros = NENES.filter(n=>typeof MODELO_DE[n.userData.nombre]==="string");
 if(PRUEBA)window.__juego.bosqueTest={alturas:{suelo,hT,CAMINITOS},
-  CORRER,palanca,flor,flores,imagenFirme,HABLA,cargarVoz,despertarAudio,PANTALLA,LAGUNA,PUEBLO,CASAS,MESAS,SENDEROS,AVION,TRAJES,LETRAS,MORRAL,VIDEO,GALERIA,hablarVecino,RECREO,MONTES,PASARELA,omitir:LLEGADA.omitir,lugarEstable,completarDiez,
+  CORRER,palanca,flor,flores,imagenFirme,COMPACTAR,FIRMES,KAYKIT,acciones,tirar,HABLA,cargarVoz,despertarAudio,PANTALLA,LAGUNA,PUEBLO,CASAS,MESAS,SENDEROS,AVION,TRAJES,LETRAS,MORRAL,VIDEO,GALERIA,hablarVecino,RECREO,MONTES,PASARELA,omitir:LLEGADA.omitir,lugarEstable,completarDiez,
   siguiente:sigLinea, aplicar:aplicarActos,puente:PUENTE,
   camino(){
     let muestras=0;
@@ -591,4 +620,5 @@ if(PRUEBA)window.__juego.bosqueTest={alturas:{suelo,hT,CAMINITOS},
 if (PRUEBA || PASEO || VISITA) await PORLUGAR.todo();
 { const c = document.getElementById("carga"); if (c) { c.classList.add("sale"); setTimeout(() => c.remove(), 700); } }
 PORLUGAR.preparado = new Promise((r) => setTimeout(() => LUZ.preparar().then(r), 60));
+if (CELU) PORLUGAR.preparado.then(() => setTimeout(() => COMPACTAR.todo(), 900));
 if (PRUEBA) import("./prueba.js?" + Date.now()).catch((e) => console.error("prueba", e));

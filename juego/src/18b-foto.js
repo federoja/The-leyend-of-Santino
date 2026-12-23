@@ -18,6 +18,7 @@ const FOTO = (() => {
         color:#fff7d9;background:linear-gradient(#287688,#15465f);border-radius:1.25em;font:inherit;text-decoration:none;cursor:pointer}
       #foto button:active,#foto a:active {transform:translateY(2px)}
       #foto button[aria-pressed="true"],#foto a {background:linear-gradient(#ffea98,#ffa932);color:#583015}
+      #foto #f-volver {width:calc(var(--b)*1.35);height:calc(var(--b)*1.35);padding:0;border:0;box-shadow:none;border-radius:50%;background:url(hud/bt_volver.webp) center/contain no-repeat}
       #foto .zoom {border-radius:50%;padding:0;font-size:calc(var(--b)*.65);line-height:1}
       #foto #disparo {background:radial-gradient(circle at 40% 26%,#ffae7d,#e14932 64%);width:calc(var(--b)*1.3);
         height:calc(var(--b)*1.3);border-radius:50%;box-shadow:0 0 0 4px #fff5da,0 4px 0 5px #754628; border:3px solid #7b291d}
@@ -39,7 +40,7 @@ const FOTO = (() => {
     </style>
     <dialog id="foto" aria-label="Foto de la aventura">
       <section>
-        <button id="f-volver">Volver</button>
+        <button id="f-volver" aria-label="Volver"></button>
         <button class="ajustar" id="f-frente">Frente</button>
         <button class="ajustar" id="f-postal" aria-pressed="true">Postal</button>
         <button class="resultado" id="f-otra">Otra</button>

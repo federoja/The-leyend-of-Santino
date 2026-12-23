@@ -165,7 +165,7 @@ document.body.insertAdjacentHTML("beforeend", `
   <div id="niebla"><div class="humo"><i></i><i></i><i></i><i></i><i></i></div></div>
   <div id="tienda"><div class="caja">
     <h2><span>🛒 Kiosco</span><span id="t-monedas"></span></h2>
-    <div id="t-items"></div><p id="t-msg"></p><button id="t-salir">Salir</button>
+    <div id="t-items"></div><p id="t-msg"></p><button id="t-salir"><img src="hud/bt_volver.webp" alt="">Salir</button>
   </div></div>`);
 const hud = document.getElementById("hud");
 hud.insertAdjacentHTML("beforeend", `<div id="mensaje"></div><div id="dialogo"><u class="ret"></u><b></b><span></span><i>▶</i></div>`);

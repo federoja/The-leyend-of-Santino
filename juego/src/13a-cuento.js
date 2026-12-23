@@ -1,7 +1,7 @@
 // Friso del fondo de la sala. El paisaje anticipa el camino que imagina Santino.
 function pintarSalita(sala,pared){
-  const lienzo=document.createElement("canvas");lienzo.width=2048;lienzo.height=640;
-  const x=lienzo.getContext("2d"),azar=mulberry32(705);
+  const lienzo=document.createElement("canvas");lienzo.width=LIVIANO?1024:2048;lienzo.height=lienzo.width/3.2;
+  const x=lienzo.getContext("2d"),azar=mulberry32(705);x.scale(lienzo.width/2048,lienzo.width/2048);
   const oval=(a,b,r,s,col)=>{x.fillStyle=col;x.beginPath();x.ellipse(a,b,r,s,0,0,Math.PI*2);x.fill()};
   const poli=(col,...p)=>{x.fillStyle=col;x.beginPath();for(let i=0;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.closePath();x.fill()};
   const caja=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};

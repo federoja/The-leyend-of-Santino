@@ -362,8 +362,7 @@ const PLAZA=(()=>{
   }
   function sonar(){
     const btn=document.createElement("button");
-    btn.textContent="🔔 Tocar el timbre";
-    btn.style.cssText="position:fixed;left:50%;bottom:15%;transform:translateX(-50%);padding:13px 22px;background:#253264;color:#fff6ce;border:3px solid #ffca49;border-radius:40px;font:800 clamp(17px,3vw,28px) system-ui;box-shadow:0 5px #642e3c;z-index:150;pointer-events:auto;white-space:nowrap";
+    btn.id="b-timbre";btn.setAttribute("aria-label","Tocar el timbre");
     document.body.append(btn);PLAZA.boton=btn;
     return new Promise(resolve=>{
       let listo=false;

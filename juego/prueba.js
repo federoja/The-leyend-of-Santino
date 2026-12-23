@@ -617,6 +617,19 @@ async function correr() {
     if(PANTALLA.perdidas)mal.push("se perdió la pantalla "+PANTALLA.perdidas+" veces");
     return [!mal.length,mal.join(", ")];
   });
+  await paso("Los dibujos hechos con código se guardan comprimidos",async()=>{
+    const {COMPACTAR,FIRMES}=g.bosqueTest;await COMPACTAR.todo();
+    for(let i=0;i<40&&FIRMES.van;i++)await esperar(100);
+    return [COMPACTAR.hechas>40&&!FIRMES.van&&!FIRMES.fallas,COMPACTAR.hechas+" dibujos, "+COMPACTAR.mb.toFixed(0)+" MB, fallas "+FIRMES.fallas];
+  });
+  await paso("Están todos los movimientos de Santino",async()=>{
+    const faltan=g.bosqueTest.KAYKIT.map(k=>k[0]).filter(k=>!g.bosqueTest.acciones[k]);return [!faltan.length,faltan.join(", ")];
+  });
+  await paso("Junta una moneda con la mano sin quedarse trabado",async()=>{
+    const antes=g.P.monedas;g.J.junta=0;g.bosqueTest.tirar("moneda",g.J.x+.5,g.J.z);let max=0;
+    for(let i=0;i<150&&(g.P.monedas===antes||g.J.junta>0||!max);i++){max=Math.max(max,g.J.junta||0);await esperar(20);}
+    return [max>.3&&g.P.monedas>antes&&g.J.junta===0,"gesto "+max.toFixed(2)+", monedas +"+(g.P.monedas-antes)];
+  });
   await paso("Todas las zonas llegaron completas",async()=>{
     const faltan=g.PORLUGAR.cola.map(e=>e.nombre), sin=g.companeros.filter(n=>!n.userData.modelo).map(n=>n.userData.nombre);
     const jefes=g.JEFE.lista.filter(b=>!b.vela.mats.size).map(b=>b.id);
@@ -791,7 +804,7 @@ async function correr() {
       if(!await esperarT(()=>g.estado().dlg))return [false,"Diálogo "+j];
       g.bosqueTest.siguiente();await esperar(180);
     }
-    const boton=()=>[...document.querySelectorAll("button")].find(b=>b.textContent.includes("Tocar el timbre"));
+    const boton=()=>[...document.querySelectorAll("button")].find(b=>b.getAttribute("aria-label")==="Tocar el timbre");
     if(!await esperarT(boton))return [false,"Campana"];
     boton().click();
     return await esperarT(()=>g.estado().dlg&&g.estado().quien==="Martina")&&!boton();

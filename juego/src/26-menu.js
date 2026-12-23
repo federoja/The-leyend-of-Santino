@@ -435,6 +435,8 @@ function actualizar(dt, t) {
     const s = sueltos[i]; s.edad += dt;
     const dx = J.x - s.x, dz = J.z - s.z, d = Math.hypot(dx, dz) || 0.001;
     const viene = s.directo ? s.edad > 0.6 : s.edad > 0.5 && d < (P.iman ? 6 : 1.7);
+    // el gesto de juntar arranca cuando ya casi lo tiene; si llegan varios juntos no vuelve a empezar
+    if (viene && d < 1.5 && !s.mano) { s.mano = true; if (!(J.junta > 0.12)) J.junta = 0.55; }
     if (viene) {
       const paso = Math.min(d, (s.directo ? 13 : 8) * dt);
       s.x += dx / d * paso; s.z += dz / d * paso; s.y += (0.55 + J.alto - s.y) * Math.min(1, dt * 8);

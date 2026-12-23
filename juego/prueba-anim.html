@@ -35,17 +35,17 @@ for (const [i, f] of quien.entries()) {
   const { p, g } = await modelo(f, f.startsWith("santino") ? 1.17 : 1.7);
   p.position.x = (i - (quien.length - 1) / 2) * 1.4;
   const mix = new THREE.AnimationMixer(g), clips = [];
-  for (const s of lista) { const [paq, nom] = s.split(":"); const c = reanimar(g, await fuente(loader, paq), nom); if (c) clips.push(c); }
+  for (const s of lista) { const [paq, nom] = s.split(":"); const c = reanimar(g, await fuente(loader, paq, true), nom); if (c) clips.push(c); }
   actores.push({ mix, clips, p, f, alto: f.startsWith("santino") ? 1.17 : 1.7 });
 }
 // el maniqui de KayKit al lado, para comparar
-const kay = await fuente(loader, "General");
+const kay = await fuente(loader, "General", true);
 let mq = null;
 if (q.has("maniqui")) {
   const gl = await loader.loadAsync("../vista-previa/modelos/asset%20kaykit/KayKit_Character_Animations_1.1/Mannequin%20Character/characters/Mannequin_Medium.glb");
   mq = { g: gl.scene, mix: new THREE.AnimationMixer(gl.scene), gltfs: {} };
   gl.scene.position.x = -1.6; scene.add(gl.scene);
-  for (const s of lista) { const paq = s.split(":")[0]; mq.gltfs[paq] = await fuente(loader, paq); }
+  for (const s of lista) { const paq = s.split(":")[0]; mq.gltfs[paq] = await fuente(loader, paq, true); }
 }
 let idx = +(q.get("i") ?? 0), tFijo = q.has("t") ? +q.get("t") : null;
 function poner() {

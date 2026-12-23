@@ -23,6 +23,7 @@ for (let i = 0; i < 5; i++) {
 function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const rnd = mulberry32(7);
 const R = (a, b) => a + (b - a) * rnd();
+const hip = (a, b) => Math.sqrt(a * a + b * b); // como Math.hypot, que es varias veces más lento: se llama cientos de miles de veces al armar el mundo
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // tierras nuevas (paso 2): el Pueblo del Guardapolvo al oeste y la Laguna de los Colores al este
@@ -33,11 +34,11 @@ const TIERRAS = [
 function hTierra(x, z) {
   let h = -99;
   for (const t of TIERRAS) {
-    const d = Math.hypot(x - t.c[0], z - t.c[1]); if (d > t.r) continue;
+    const d = hip(x - t.c[0], z - t.c[1]); if (d > t.r) continue;
     const k = smooth(t.r, t.r * 0.62, d);
     let y = -9.5 + (t.alto + 9.5) * k;
     y += (2.6 * Math.sin(x * 0.045 + 1.3) * Math.cos(z * 0.05 - 0.7) + 1.2 * Math.sin(x * 0.11 + z * 0.08)) * k * smooth(t.plano, t.plano + 22, d);
-    if (t.hoyo) y -= 3.6 * smooth(t.hoyo[2] + 4, t.hoyo[2] - 6, Math.hypot(x - t.hoyo[0], z - t.hoyo[1]));
+    if (t.hoyo) y -= 3.6 * smooth(t.hoyo[2] + 4, t.hoyo[2] - 6, hip(x - t.hoyo[0], z - t.hoyo[1]));
     h = Math.max(h, y);
   }
   return h;
@@ -54,7 +55,7 @@ function tintaSuelo(x, z, h, c) {
 function hT(x, z) { return Math.max(hBase(x, z), hTierra(x, z)); }
 const NIVEL_PATIO=-3.6;
 function hBase(x, z) {
-  const d = Math.hypot(x, z);
+  const d = hip(x, z);
   const f = smooth(8, 90, d);
   let h = 7 * Math.sin(x * 0.013 + 1) * Math.cos(z * 0.011)
         + 3.500 * Math.sin(x * 0.031) * Math.sin(z * 0.027 + 2)
@@ -63,7 +64,7 @@ function hBase(x, z) {
   const cauce = x < -87 && x > -113 && Math.abs(z+171)<27
     ? 2.86*smooth(12,6,Math.abs(x+100+(z+171)*.127))*smooth(26,11,Math.abs(z+171)) : 0;
   const natural=h*f-d*.034-cauce;
-  const distancia=Math.hypot(x-62,z+128);
+  const distancia=hip(x-62,z+128);
   return distancia>31?natural:natural+(NIVEL_PATIO-natural)*smooth(31,21.6,distancia);
 }
 const pathX = (z) => 7 * Math.sin(z * 0.028) * smooth(0, 30, -z);
@@ -100,11 +101,11 @@ const CAMINITOS = [
 ];
 const SUBIDA=[[pathX(-96),-96],[41,-95],[72,-101],[94,-103],[109,-115],[136,-170]];
 CAMINITOS.push(...DESVIOS,...LIBROS,SUBIDA,[[72,-101],[75,-105],[71.9,-110.85]]);
-const CAM_GRILLA = new Map();
+const CAM_GRILLA = new Map(), casillero = (i, j) => (i + 4096) * 8192 + j + 4096;
 for (const ps of CAMINITOS) {
   const c = new THREE.CatmullRomCurve3(ps.map(([x, z]) => new THREE.Vector3(x, 0, z)));
   for (const p of c.getSpacedPoints(Math.ceil(c.getLength() / 1.2))) {
-    const k = Math.floor(p.x / 4) + "," + Math.floor(p.z / 4);
+    const k = casillero(Math.floor(p.x / 4), Math.floor(p.z / 4));
     if (!CAM_GRILLA.has(k)) CAM_GRILLA.set(k, []);
     CAM_GRILLA.get(k).push([p.x, p.z]);
   }
@@ -115,8 +116,8 @@ function enCamino(x, z, m = 0) {
   const R = 1.3 + 0.7 + m;
   for (let i = Math.floor((x - R) / 4); i <= Math.floor((x + R) / 4); i++)
     for (let j = Math.floor((z - R) / 4); j <= Math.floor((z + R) / 4); j++) {
-      const l = CAM_GRILLA.get(i + "," + j); if (!l) continue;
-      for (const [px, pz] of l) if (Math.hypot(x - px, z - pz) < R) return true;
+      const l = CAM_GRILLA.get(casillero(i, j)); if (!l) continue;
+      for (const p of l) { const a = x - p[0], b = z - p[1]; if (a * a + b * b < R * R) return true; }
     }
   return false;
 }

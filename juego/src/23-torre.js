@@ -262,7 +262,7 @@ const DUN = await (async () => {
     const m = new THREE.Mesh(new THREE.CircleGeometry(0.85, 32), new THREE.MeshBasicMaterial({ map: t, color: 0xffffff }));
     m.rotation.x = -Math.PI / 2; m.position.set(wx, y + 0.04, wz); pisos[1].g.add(m); return { l, x: wx, z: wz, m };
   });
-  const cartelC = document.createElement("canvas"); cartelC.width = 512; cartelC.height = 160; const cartelT = new THREE.CanvasTexture(cartelC); cartelT.colorSpace = THREE.SRGBColorSpace;
+  const cartelC = document.createElement("canvas"); cartelC.width = 512; cartelC.height = 160; const cartelT = new THREE.CanvasTexture(cartelC); cartelT.colorSpace = THREE.SRGBColorSpace; cartelT.userData.viva = true;
   const cartel3d = new THREE.Sprite(new THREE.SpriteMaterial({ map: cartelT, depthTest: false })); cartel3d.scale.set(3.2, .96, 1); cartel3d.renderOrder = 4;
   { const [wx, wz, y] = L(1, 0, -7.6); cartel3d.position.set(wx, y + 3.36, wz + .42); pisos[1].g.add(cartel3d); }
   function pintarPalabra() {

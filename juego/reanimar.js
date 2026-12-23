@@ -21,9 +21,12 @@ for (const [a, b] of [["l", "L"], ["r", "R"]]) Object.assign(MAPA_UAL, {
 });
 
 const cache = new Map();
-export function fuente(loader, paquete) {
-  if (!cache.has(paquete)) cache.set(paquete, loader.loadAsync(paquete === "UAL" ? "../vista-previa/modelos/animaciones_ual.glb" : KAY + paquete + ".glb"));
-  return cache.get(paquete);
+// acciones.glb trae juntos solo los movimientos de KayKit que usa el juego (herramientas/acciones.py).
+// "entero" baja el paquete original, para probar movimientos nuevos en prueba-anim.html.
+export function fuente(loader, paquete, entero = false) {
+  const url = paquete === "UAL" ? "../vista-previa/modelos/animaciones_ual.glb" : entero ? KAY + paquete + ".glb" : "acciones.glb";
+  if (!cache.has(url)) cache.set(url, loader.loadAsync(url));
+  return cache.get(url);
 }
 
 const huesos = (raiz) => { const h = {}; raiz.traverse((o) => { if (o.isBone && !h[o.name]) h[o.name] = o; }); return h; };

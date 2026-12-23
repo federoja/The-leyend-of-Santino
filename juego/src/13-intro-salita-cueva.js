@@ -64,7 +64,7 @@ const dib = (() => {
   nube.forEach(([nx, ny, r]) => tr("#51437a", 12, arco(nx, ny, r, 0, 6.5, 18)));
   tr("#6b5c9c", 18, zig(486, 672, () => 70, () => 140, 12));
   tr("#ffe14a", 10, [[548, 92], [566, 102]]); tr("#ffe14a", 10, [[612, 92], [594, 102]]);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.userData.viva = true; // se sigue pintando
   let hecho = 0;
   return {
     c, tex,

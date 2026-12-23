@@ -83,6 +83,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   #t-items .it em { background: rgba(60,30,10,.55); color: #fff6dc; font-size: calc(var(--k) * 14px); }
   #t-items .it.sel em { background: rgba(255,255,255,.55); color: #5a3414; }
   #t-msg { font-size: calc(var(--k) * 15px); color: #fff6dc; text-shadow: 0 1px 0 #3a1e08; }
+  #t-salir { display: inline-flex; align-items: center; gap: .4em; } #t-salir img { height: 1.7em; margin: -.3em 0; }
   #t-salir { background: url(hud/placa_oro.webp) center / 100% 100% no-repeat; border: 0; box-shadow: none; color: #5a3414; text-shadow: 0 1px 0 #fff3b0; font-size: calc(var(--k) * 17px); padding: calc(var(--k) * 7px) calc(var(--k) * 34px); }
 </style>`);
 // todo el HUD crece o se achica con la pantalla (la medida base es el iPhone apaisado)
