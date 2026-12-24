@@ -1,6 +1,6 @@
 # The Legend of Santino para Nintendo Switch
 
-Versión 0.6 — 24 de diciembre de 2026
+Versión 0.6.1 — 24 de diciembre de 2026
 
 **Para bajarlo:** entrá a [`santino.nro`](santino.nro) y tocá el botón de descarga (*Download raw file*).
 
@@ -10,7 +10,7 @@ Versión 0.6 — 24 de diciembre de 2026
 2. Abrí el menú homebrew **manteniendo apretado R mientras abrís cualquier juego**. Así la consola le da toda la memoria. Desde el Álbum tiene mucho menos lugar.
 3. La partida guardada no se pierde: está aparte, en `switch/santino/data`.
 
-## Qué cambió en la 0.6
+## Qué cambió en la 0.6.1
 
 - Chispa volvió a tener las alas celestes (se veían negras) y su propia luz.
 - Los jefes se despiden: vuelven chiquitos, dicen lo suyo y se van. Antes hablaban sin estar.
