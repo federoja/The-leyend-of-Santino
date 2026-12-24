@@ -1,6 +1,6 @@
 # The Legend of Santino para Nintendo Switch
 
-Versión 0.8 — 24 de diciembre de 2026
+Versión 0.9 — 24 de diciembre de 2026
 
 **Para bajarlo:** entrá a [`santino.nro`](santino.nro) y tocá el botón de descarga (*Download raw file*).
 
@@ -10,6 +10,17 @@ Versión 0.8 — 24 de diciembre de 2026
 2. Abrí el menú homebrew **manteniendo apretado R mientras abrís cualquier juego**. Así la consola le da toda la memoria. Desde el Álbum tiene mucho menos lugar.
 3. La partida guardada no se pierde: está aparte, en `switch/santino/data`.
 
+## Qué cambió en la 0.9
+
+- **Animales nuevos**: conejos y ovejas en la Pradera, pájaros en la Pradera, el Pueblo y el Recreo, ardillas en el Bosque, pingüinos en las Montañas, patos y peces en la Laguna. Respiran, pestañean y pasean. Acercándose despacio, con **A** se los acaricia, y después siguen a Santino un rato. Los pájaros salen volando si corrés hacia ellos.
+- **Nubes en el cielo**, que pasan despacio y toman el color de cada tierra. Cuando aparece la Nube de los Nervios se ponen negras. En el Bosque, que es de noche, hay estrellas.
+- **Viento**: los árboles, las flores y los pastos se mueven.
+- **Caras más limpias**: sin rayitas negras en la nariz y la boca, con una sonrisa bien dibujada y un borde de luz del lado del sol.
+- **Títulos de capítulo** nuevos, con una raya que se abre.
+- **Cámaras**: en los puentes ya no se mete un poste delante de la cara, el vuelo de la Laguna termina limpio y la cámara se arrima cuando Santino acaricia un animal.
+- **Polvo** al correr y al caer, del color del piso.
+- La Nube, cuando se hace amiga, también cambia de cara en los diálogos y festeja contenta.
+
 ## Qué cambió en la 0.8
 
 - **Caras vivas.** Todos pestañean (también Chispa, Kira, Lola y los borrones), mueven la boca cuando hablan, sonríen con los ojos y giran la cabeza para mirar a Santino.
@@ -18,11 +29,5 @@ Versión 0.8 — 24 de diciembre de 2026
 - **Los jefes** tienen entrada y derrota de cine, y se despiden contentos.
 - **El final**: la Nube cambia de cara cuando se hace amiga, y la cámara da la vuelta al festejo.
 - **Modelos rehechos**: el borrón, el borrón grande, el ladrón y el gólem tienen el cuerpo nuevo, liso y con el contorno limpio. Los otros bichos también se ven más prolijos.
-
-## Qué cambió en la 0.7
-
-- **La revancha con los jefes.** Después del final, el Garabato, el Borrón Gigante y el Trompo quedan chiquitos y amigos en su lugar. Si les hablás, crecen y pelean otra vez. Ganándoles a los tres, Santino consigue la capa de los valientes.
-- **Más liviano**, sobre todo el recreo y la Pradera: los chicos que no se ven o están lejos gastan menos en moverse, y lo que está a más de 90 metros usa su versión simple.
-- Menos dibujos por cuadro en la vuelta al mundo, el humo, los molinos y los borrones que están lejos.
 
 Si algo se cierra o se traba, en `switch/santino/data/registro.txt` queda anotado qué estaba haciendo.
