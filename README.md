@@ -1,6 +1,6 @@
 # The Legend of Santino para Nintendo Switch
 
-Versión 0.6.1 — 24 de diciembre de 2026
+Versión 0.7 — 24 de diciembre de 2026
 
 **Para bajarlo:** entrá a [`santino.nro`](santino.nro) y tocá el botón de descarga (*Download raw file*).
 
@@ -9,6 +9,12 @@ Versión 0.6.1 — 24 de diciembre de 2026
 1. Copiá `santino.nro` a la tarjeta, en `switch/santino/santino.nro` (reemplazá el que está).
 2. Abrí el menú homebrew **manteniendo apretado R mientras abrís cualquier juego**. Así la consola le da toda la memoria. Desde el Álbum tiene mucho menos lugar.
 3. La partida guardada no se pierde: está aparte, en `switch/santino/data`.
+
+## Qué cambió en la 0.7
+
+- **La revancha con los jefes.** Después del final, el Garabato, el Borrón Gigante y el Trompo quedan chiquitos y amigos en su lugar. Si les hablás, crecen y pelean otra vez. Ganándoles a los tres, Santino consigue la capa de los valientes.
+- **Más liviano**, sobre todo el recreo y la Pradera: los chicos que no se ven o están lejos gastan menos en moverse, y lo que está a más de 90 metros usa su versión simple.
+- Menos dibujos por cuadro en la vuelta al mundo, el humo, los molinos y los borrones que están lejos.
 
 ## Qué cambió en la 0.6.1
 
