@@ -1,6 +1,6 @@
 # The Legend of Santino para Nintendo Switch
 
-Versión 0.12 — 25 de diciembre de 2026
+Versión 0.13 — 25 de diciembre de 2026
 
 **Para bajarlo:** entrá a [`santino.nro`](santino.nro) y tocá el botón de descarga (*Download raw file*).
 
@@ -9,6 +9,12 @@ Versión 0.12 — 25 de diciembre de 2026
 1. Copiá `santino.nro` a la tarjeta, en `switch/santino/santino.nro` (reemplazá el que está).
 2. Abrí el menú homebrew **manteniendo apretado R mientras abrís cualquier juego**. Así la consola le da toda la memoria. Desde el Álbum tiene mucho menos lugar.
 3. La partida guardada no se pierde: está aparte, en `switch/santino/data`.
+
+## Qué cambió en la 0.13
+
+- **Más fluido**, sin sacar nada de lo que se ve. El mundo está vuelto a cortar para que la consola dibuje menos, los personajes usan un cuerpo más liviano cuando están lejos (se nota más en el Valle del Recreo, que está lleno de chicos) y el juego ya no gasta tiempo en lo que está lejos y nadie mira.
+- **Se ajusta solo a la consola**: las primeras dos veces que se abre mide dos maneras de dibujar, y desde la tercera usa la más rápida. No hay que tocar nada.
+- Con el botón **−** se ven los FPS y también en qué se va el tiempo (lógica, mandar y placa).
 
 ## Qué cambió en la 0.12
 
