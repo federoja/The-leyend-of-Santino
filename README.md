@@ -1,6 +1,6 @@
 # The Legend of Santino para Nintendo Switch
 
-Versión 0.11 — 24 de diciembre de 2026
+Versión 0.12 — 25 de diciembre de 2026
 
 **Para bajarlo:** entrá a [`santino.nro`](santino.nro) y tocá el botón de descarga (*Download raw file*).
 
@@ -9,6 +9,11 @@ Versión 0.11 — 24 de diciembre de 2026
 1. Copiá `santino.nro` a la tarjeta, en `switch/santino/santino.nro` (reemplazá el que está).
 2. Abrí el menú homebrew **manteniendo apretado R mientras abrís cualquier juego**. Así la consola le da toda la memoria. Desde el Álbum tiene mucho menos lugar.
 3. La partida guardada no se pierde: está aparte, en `switch/santino/data`.
+
+## Qué cambió en la 0.12
+
+- **Voces para todo lo nuevo**: hablan Don Crayón y los Crayoncitos, y tienen audio los rincones, las misiones (los patitos, la carrera del abuelo y las luciérnagas), el arbolito de Navidad y la revancha de los tres jefes.
+- **Más ayuda para el que todavía no lee**: Chispa dice en voz alta cómo se consigue cada traje, y también habla en el juego de llegar a diez y en el de ordenar las bolsas y los peces.
 
 ## Qué cambió en la 0.11
 
