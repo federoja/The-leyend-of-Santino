@@ -1,6 +1,6 @@
 # The Legend of Santino para Nintendo Switch
 
-Versión 0.9 — 24 de diciembre de 2026
+Versión 0.10 — 24 de diciembre de 2026
 
 **Para bajarlo:** entrá a [`santino.nro`](santino.nro) y tocá el botón de descarga (*Download raw file*).
 
@@ -9,6 +9,15 @@ Versión 0.9 — 24 de diciembre de 2026
 1. Copiá `santino.nro` a la tarjeta, en `switch/santino/santino.nro` (reemplazá el que está).
 2. Abrí el menú homebrew **manteniendo apretado R mientras abrís cualquier juego**. Así la consola le da toda la memoria. Desde el Álbum tiene mucho menos lugar.
 3. La partida guardada no se pierde: está aparte, en `switch/santino/data`.
+
+## Qué cambió en la 0.10
+
+- **Menos tirones** al empezar la aventura, en la cinemática y al salir de la cueva: lo pesado se carga antes, en la pantalla del comienzo.
+- **Pantallas de carga con dibujos**, cuatro como máximo: al abrir, al jugar o continuar, después de la cinemática (el dibujo de Santino) y al salir de la cueva. Entre una tierra y otra no hay ninguna.
+- **El mundo ya no está vacío fuera de la Pradera**: bosquecitos, jacarandás, pinos, flores al costado de los caminos y totoras en las orillas. También hay más conejos, ovejas y pájaros.
+- **Ocho rincones para descubrir**: el campo de girasoles, el picnic de los barriletes, el campamento, los fardos de paja, el botecito del abuelo, las piedras musicales, la playita y el puesto de limonada. Cada uno da monedas, y hay un premio por encontrar los ocho.
+- **Mini mapa nuevo**: con los puentes, el agua de la Laguna, el arcoíris a la Torre, los árboles y un "?" donde hay un rincón sin descubrir.
+- Al llegar al Bosque ya no se ve un pedazo de camino sin dibujo.
 
 ## Qué cambió en la 0.9
 
