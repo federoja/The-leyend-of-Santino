@@ -1,14 +1,23 @@
 # The Legend of Santino para Nintendo Switch
 
-Versión 0.16 — 25 de diciembre de 2026
+Versión 0.17 — 25 de diciembre de 2026
 
 **Para bajarlo:** entrá a [`santino.nro`](santino.nro) y tocá el botón de descarga (*Download raw file*).
+
+**¿Ya tenés instalada la 0.16?** No hace falta bajar todo: bajá [`parche-0.16.pck`](parche-0.16.pck) (300 KB) y ponelo al lado del juego, en `switch/santino/`. Si en la pausa aparece el salvavidas de "Estoy trabado", quedó. Si no aparece, bajá el juego completo.
 
 ## Cómo ponerlo en la consola
 
 1. Copiá `santino.nro` a la tarjeta, en `switch/santino/santino.nro` (reemplazá el que está).
 2. Abrí el menú homebrew **manteniendo apretado R mientras abrís cualquier juego**. Así la consola le da toda la memoria. Desde el Álbum tiene mucho menos lugar.
 3. La partida guardada no se pierde: está aparte, en `switch/santino/data`.
+
+## Qué cambió en la 0.17
+
+- **Santino ya no se cae al agua ni queda trabado** en la plaza de la Torre, las Montañas y los puentes. Las barandas ahora frenan de verdad, y si empuja contra una, se desliza en vez de quedarse duro.
+- **"Estoy trabado" en la pausa** (el salvavidas): lo saca de donde está o lo lleva a cualquier tierra que ya conozca.
+- **Rescate solo**: si igual queda encerrado, el juego lo devuelve a tierra firme. También al tocar Continuar, si la partida se guardó en un mal lugar.
+- La sombra ya no sale para arriba como un pico al borde de las plataformas.
 
 ## Qué cambió en la 0.16
 
@@ -34,7 +43,7 @@ Versión 0.16 — 25 de diciembre de 2026
 - **Sin el botón Salir** en la portada: se sale con HOME, como en cualquier juego de la consola.
 - **Otra forma de dibujar**: el juego mide las dos que tiene la primera vez que se entra al mundo, con la pantalla de carga puesta, y se queda con la más rápida. Ya no hace falta abrirlo tres veces.
 - **Examen de la consola**: en Opciones, con "Ver FPS" en sí. Mide en unos segundos qué es lo que más pesa en ese lugar y lo muestra para sacarle una foto (también queda en `switch/santino/data/examen.txt`).
-- **Arreglos en un archivo chico**: si al lado de `santino.nro` hay un parche con el número de la versión (por ejemplo `parche-0.16.pck`), el juego lo usa. No hace falta bajar todo de nuevo por un cambio chico.
+- **Arreglos en un archivo chico**: si al lado de `santino.nro` hay un parche con el número de la versión (por ejemplo `parche-0.17.pck`), el juego lo usa. No hace falta bajar todo de nuevo por un cambio chico.
 
 ## Qué cambió en la 0.13
 
