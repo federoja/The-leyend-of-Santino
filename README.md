@@ -1,6 +1,6 @@
 # The Legend of Santino para Nintendo Switch
 
-Versión 0.10 — 24 de diciembre de 2026
+Versión 0.11 — 24 de diciembre de 2026
 
 **Para bajarlo:** entrá a [`santino.nro`](santino.nro) y tocá el botón de descarga (*Download raw file*).
 
@@ -9,6 +9,12 @@ Versión 0.10 — 24 de diciembre de 2026
 1. Copiá `santino.nro` a la tarjeta, en `switch/santino/santino.nro` (reemplazá el que está).
 2. Abrí el menú homebrew **manteniendo apretado R mientras abrís cualquier juego**. Así la consola le da toda la memoria. Desde el Álbum tiene mucho menos lugar.
 3. La partida guardada no se pierde: está aparte, en `switch/santino/data`.
+
+## Qué cambió en la 0.11
+
+- **Los Crayoncitos**: 40 crayones chiquitos y vergonzosos escondidos por todas las tierras, cada uno de un color. Hay piedras raras para levantar, flores que saltan, globos para pinchar, carreras hasta un aro, brillitos que se escapan y Crayoncitos que corren de árbol en árbol. Cada uno da una semilla de color. Cuando hay uno cerca se lo oye reír y aparece en el mini mapa.
+- **Don Crayón** vive al lado del crayón gigante de la Pradera y cambia las semillas por premios: un corazón más (3), la capa de colores (8), un brotecito para la cabeza (15), un Crayoncito que acompaña a Santino (25) y la corona de crayones con fiesta (40). También da pistas de dónde faltan.
+- **Los rincones ahora tienen juegos**: pescar en el botecito, juntar caracoles en la playita, treparse a los fardos, espantar a los pájaros de los girasoles, descubrir qué se mueve en la canasta del picnic y tocar la canción de las piedras.
 
 ## Qué cambió en la 0.10
 
