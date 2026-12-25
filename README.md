@@ -1,6 +1,6 @@
 # The Legend of Santino para Nintendo Switch
 
-Versión 0.13 — 25 de diciembre de 2026
+Versión 0.14 — 25 de diciembre de 2026
 
 **Para bajarlo:** entrá a [`santino.nro`](santino.nro) y tocá el botón de descarga (*Download raw file*).
 
@@ -10,10 +10,17 @@ Versión 0.13 — 25 de diciembre de 2026
 2. Abrí el menú homebrew **manteniendo apretado R mientras abrís cualquier juego**. Así la consola le da toda la memoria. Desde el Álbum tiene mucho menos lugar.
 3. La partida guardada no se pierde: está aparte, en `switch/santino/data`.
 
+## Qué cambió en la 0.14
+
+- **Pausa nueva**: casilleros grandes con dibujo, para entenderla sin leer, con la postal de la tierra donde está Santino y lo que lleva juntado. Opciones, jugar de a dos y las preguntas también cambiaron.
+- **Sin el botón Salir** en la portada: se sale con HOME, como en cualquier juego de la consola.
+- **Otra forma de dibujar**: el juego mide las dos que tiene la primera vez que se entra al mundo, con la pantalla de carga puesta, y se queda con la más rápida. Ya no hace falta abrirlo tres veces.
+- **Examen de la consola**: en Opciones, con "Ver FPS" en sí. Mide en unos segundos qué es lo que más pesa en ese lugar y lo muestra para sacarle una foto (también queda en `switch/santino/data/examen.txt`).
+- **Arreglos en un archivo chico**: si al lado de `santino.nro` hay un `parche-0.14.pck`, el juego lo usa. No hace falta bajar todo de nuevo por un cambio chico.
+
 ## Qué cambió en la 0.13
 
 - **Más fluido**, sin sacar nada de lo que se ve. El mundo está vuelto a cortar para que la consola dibuje menos, los personajes usan un cuerpo más liviano cuando están lejos (se nota más en el Valle del Recreo, que está lleno de chicos) y el juego ya no gasta tiempo en lo que está lejos y nadie mira.
-- **Se ajusta solo a la consola**: las primeras dos veces que se abre mide dos maneras de dibujar, y desde la tercera usa la más rápida. No hay que tocar nada.
 - Con el botón **−** se ven los FPS y también en qué se va el tiempo (lógica, mandar y placa).
 
 ## Qué cambió en la 0.12
